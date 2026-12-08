@@ -1,0 +1,306 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Menu, X } from 'lucide-react';
+import { Link, useRouter } from '../lib/router';
+
+const ARCHIVE_LINKS = [
+  { to: '/articles', label: 'Articles & Essays', desc: 'Commentary, opinion pieces & technical prose' },
+  { to: '/talks', label: 'Talks & Events', desc: 'Keynotes, panels & institutional lectures' },
+  { to: '/awards', label: 'Awards & Recognition', desc: 'Science academy fellowships & honors' },
+  { to: '/resources', label: 'Resources', desc: 'Approved reports, briefings & guides' },
+];
+
+export function PublicLayout({ children }: { children: React.ReactNode }) {
+  const { pathname } = useRouter();
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setArchiveOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setArchiveOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setArchiveOpen(false);
+        setMobileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  const isArchiveActive = ARCHIVE_LINKS.some((l) => pathname.startsWith(l.to));
+
+  const navLinkClass = (active: boolean) =>
+    `relative py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
+      active
+        ? 'text-[#0F5C5E] after:absolute after:inset-x-0 after:-bottom-1 after:h-[1.5px] after:bg-[#0F5C5E]'
+        : 'text-[#4A5B68] hover:text-[#14212B]'
+    }`;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#FBF9F4] text-[#14212B]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-[#0F5C5E] focus:px-4 focus:py-2 focus:text-sm focus:text-white"
+      >
+        Skip to main content
+      </a>
+
+      {/* Strict 3-Zone Top Bar Contract */}
+      <header className="sticky top-0 z-40 border-b border-[#E5E0D5] bg-[#FBF9F4]/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-5 sm:px-8">
+          {/* Zone 1: Single-line Brand Wordmark */}
+          <Link
+            to="/"
+            className="font-serif text-lg font-semibold tracking-tight text-[#14212B] whitespace-nowrap shrink-0 hover:text-[#0F5C5E] transition-colors"
+          >
+            Dr. M. N. Rajeevan
+          </Link>
+
+          {/* Zone 2: 5 clean single-line navigation links */}
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden md:flex items-center gap-7"
+          >
+            <Link
+              to="/about"
+              className={navLinkClass(pathname === '/about')}
+              ariaCurrent={pathname === '/about' ? 'page' : undefined}
+            >
+              About
+            </Link>
+            <Link
+              to="/research"
+              className={navLinkClass(pathname.startsWith('/research'))}
+              ariaCurrent={pathname.startsWith('/research') ? 'page' : undefined}
+            >
+              Research
+            </Link>
+            <Link
+              to="/publications"
+              className={navLinkClass(pathname.startsWith('/publications'))}
+              ariaCurrent={pathname.startsWith('/publications') ? 'page' : undefined}
+            >
+              Publications
+            </Link>
+            <Link
+              to="/media"
+              className={navLinkClass(pathname.startsWith('/media'))}
+              ariaCurrent={pathname.startsWith('/media') ? 'page' : undefined}
+            >
+              Media
+            </Link>
+
+            <div className="relative" ref={dropdownRef}>
+              <button
+                type="button"
+                aria-expanded={archiveOpen}
+                aria-haspopup="menu"
+                onClick={() => setArchiveOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-1 py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                  isArchiveActive || archiveOpen
+                    ? 'text-[#0F5C5E]'
+                    : 'text-[#4A5B68] hover:text-[#14212B]'
+                }`}
+              >
+                <span>Archive</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                    archiveOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {archiveOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-3 w-72 border border-[#E5E0D5] bg-white p-2 shadow-sm"
+                >
+                  {ARCHIVE_LINKS.map((item) => {
+                    const active = pathname.startsWith(item.to);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        className={`block px-3.5 py-2.5 transition-colors ${
+                          active
+                            ? 'bg-[#F2EFE8] text-[#0F5C5E]'
+                            : 'text-[#14212B] hover:bg-[#FBF9F4]'
+                        }`}
+                      >
+                        <div className="text-sm font-medium">{item.label}</div>
+                        <div className="mt-0.5 text-xs text-[#4A5B68]">{item.desc}</div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </nav>
+
+          {/* Zone 3: Single Primary Action + Mobile Menu Trigger */}
+          <div className="flex items-center gap-3 shrink-0">
+            <Link
+              to="/connect"
+              className="hidden sm:inline-flex items-center justify-center bg-[#0F5C5E] px-4 py-2 text-sm font-medium text-white whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#0B4648]"
+            >
+              Connect
+            </Link>
+            <button
+              type="button"
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((prev) => !prev)}
+              className="inline-flex h-11 w-11 items-center justify-center border border-[#E5E0D5] bg-white text-[#14212B] md:hidden"
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Navigation Drawer */}
+        {mobileOpen && (
+          <nav
+            aria-label="Mobile Navigation"
+            className="border-t border-[#E5E0D5] bg-[#FBF9F4] px-5 py-5 md:hidden"
+          >
+            <div className="flex flex-col space-y-1">
+              {[
+                { to: '/', label: 'Home' },
+                { to: '/about', label: 'About' },
+                { to: '/research', label: 'Research' },
+                { to: '/publications', label: 'Publications' },
+                { to: '/articles', label: 'Articles & Essays' },
+                { to: '/media', label: 'Media' },
+                { to: '/talks', label: 'Talks & Events' },
+                { to: '/awards', label: 'Awards & Recognition' },
+                { to: '/resources', label: 'Resources' },
+                { to: '/connect', label: 'Connect / Request a Time Slot' },
+              ].map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className={`py-2.5 text-sm font-medium border-b border-[#E5E0D5]/60 last:border-b-0 ${
+                    pathname === link.to ? 'text-[#0F5C5E]' : 'text-[#14212B]'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          </nav>
+        )}
+      </header>
+
+      <main id="main-content" className="flex-1">
+        {children}
+      </main>
+
+      {/* Editorial Footer */}
+      <footer className="mt-20 border-t border-[#E5E0D5] bg-[#F2EFE8]/70">
+        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
+          <div className="grid gap-10 md:grid-cols-12">
+            <div className="md:col-span-5">
+              <p className="font-serif text-xl font-semibold text-[#14212B]">
+                Dr. Madhavan Nair Rajeevan
+              </p>
+              <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#4A5B68]">
+                Independent academic and professional portfolio consolidating climate research,
+                peer-reviewed publications, lectures, institutional leadership, and office
+                enquiries.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#4A5B68]">
+                <a
+                  href="https://scholar.google.com/citations?user=ibTFfv8AAAAJ&hl=en"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"
+                >
+                  Google Scholar
+                </a>
+                <span aria-hidden="true">·</span>
+                <a
+                  href="https://www.linkedin.com/in/madhavan-nair-rajeevan-38822526/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"
+                >
+                  LinkedIn
+                </a>
+                <span aria-hidden="true">·</span>
+                <Link
+                  to="/connect"
+                  className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"
+                >
+                  Office Enquiries
+                </Link>
+              </div>
+            </div>
+
+            <div className="md:col-span-3">
+              <h2 className="font-sans text-xs font-semibold tracking-wider text-[#4A5B68]">
+                Portfolio Sections
+              </h2>
+              <ul className="mt-4 space-y-2.5 text-sm text-[#14212B]">
+                <li><Link to="/about" className="hover:text-[#0F5C5E]">About &amp; Biography</Link></li>
+                <li><Link to="/research" className="hover:text-[#0F5C5E]">Research Programs</Link></li>
+                <li><Link to="/publications" className="hover:text-[#0F5C5E]">Publications Archive</Link></li>
+                <li><Link to="/articles" className="hover:text-[#0F5C5E]">Articles &amp; Essays</Link></li>
+                <li><Link to="/media" className="hover:text-[#0F5C5E]">Media &amp; Lectures</Link></li>
+              </ul>
+            </div>
+
+            <div className="md:col-span-4">
+              <h2 className="font-sans text-xs font-semibold tracking-wider text-[#4A5B68]">
+                Archive &amp; Governance
+              </h2>
+              <ul className="mt-4 space-y-2.5 text-sm text-[#14212B]">
+                <li><Link to="/talks" className="hover:text-[#0F5C5E]">Talks &amp; Events</Link></li>
+                <li><Link to="/awards" className="hover:text-[#0F5C5E]">Awards &amp; Recognition</Link></li>
+                <li><Link to="/resources" className="hover:text-[#0F5C5E]">Approved Resources</Link></li>
+                <li><Link to="/connect" className="hover:text-[#0F5C5E]">Request a Time Slot</Link></li>
+                <li>
+                  <Link
+                    to="/admin"
+                    className="text-[#4A5B68] hover:text-[#0F5C5E]"
+                  >
+                    Office Portal (Admin CMS)
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-12 flex flex-col gap-3 border-t border-[#E5E0D5] pt-6 text-xs text-[#4A5B68] sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              © {new Date().getFullYear()} Office of Dr. Madhavan Nair Rajeevan. Personal academic
+              portfolio independent of Atria University’s institutional portal.
+            </p>
+            <div className="flex items-center gap-3">
+              <a href="/sitemap.xml" className="hover:text-[#0F5C5E]">
+                Sitemap
+              </a>
+              <span aria-hidden="true">·</span>
+              <Link to="/connect" className="hover:text-[#0F5C5E]">
+                Privacy Notice
+              </Link>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

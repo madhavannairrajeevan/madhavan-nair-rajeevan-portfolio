@@ -1,0 +1,280 @@
+export type UserRole =
+  | 'super_admin'
+  | 'publisher'
+  | 'editor'
+  | 'pa_coordinator'
+  | 'vc_viewer';
+
+export type ContentType =
+  | 'publication'
+  | 'research'
+  | 'article'
+  | 'media'
+  | 'talk_event'
+  | 'award'
+  | 'resource';
+
+export type ContentStatus =
+  | 'draft'
+  | 'review'
+  | 'published'
+  | 'unpublished'
+  | 'archived';
+
+export type VerificationStatus = 'verified' | 'pending_office_review';
+
+export type PublicationType =
+  | 'Journal Article'
+  | 'Book'
+  | 'Book Chapter'
+  | 'Conference Paper'
+  | 'Technical Report'
+  | 'Monograph';
+
+export type MediaProvider = 'youtube' | 'podcast' | 'webinar' | 'interview' | 'external';
+
+export type MeetingMode = 'online' | 'in_person' | 'phone';
+
+export type MeetingStatus =
+  | 'New'
+  | 'Under Review'
+  | 'More Information Required'
+  | 'Proposed'
+  | 'Confirmed'
+  | 'Declined'
+  | 'Cancelled'
+  | 'Closed';
+
+export type RoutingMode = 'PA_EMAIL' | 'VC_EMAIL';
+
+export type NotificationStatus = 'sent' | 'logged_pending_smtp' | 'failed';
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  status: 'active' | 'inactive';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicationAuthor {
+  authorName: string;
+  authorOrder: number;
+  affiliation?: string;
+}
+
+export interface PublicationDetails {
+  publicationType: PublicationType;
+  journalOrSource: string;
+  publicationYear: number;
+  doi?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  abstract: string;
+  sourceUrl?: string;
+  researchArea: string;
+  authors: PublicationAuthor[];
+  pdfAssetId?: string | null;
+  pdfAuthorizedForPublic?: boolean;
+}
+
+export interface ResearchDetails {
+  researchArea: string;
+  collaborators: string[];
+  startDate?: string;
+  endDate?: string;
+  projectStatus: 'Active' | 'Completed' | 'Institutional Program';
+  externalUrl?: string;
+  imageUrl?: string;
+  relatedSlugs?: string[];
+}
+
+export interface MediaDetails {
+  provider: MediaProvider;
+  mediaType: 'YouTube Video' | 'Podcast' | 'Interview' | 'Lecture' | 'Webinar';
+  externalUrl: string;
+  embedUrl?: string | null;
+  thumbnailUrl?: string;
+  duration?: string;
+  recordedDate?: string;
+}
+
+export interface TalkEventDetails {
+  eventName: string;
+  eventDate: string;
+  venue: string;
+  eventType: 'Keynote' | 'Conference' | 'Panel' | 'Lecture' | 'Workshop' | 'Institutional Event';
+  role: string;
+  externalUrl?: string;
+}
+
+export interface AwardDetails {
+  awardingBody: string;
+  year: number;
+  category: 'Academy Fellowship' | 'National Honor' | 'International Recognition' | 'Medal & Award';
+  sourceUrl?: string;
+}
+
+export interface ResourceDetails {
+  resourceType: 'Report' | 'Presentation' | 'Policy Brief' | 'Dataset Guide' | 'Curriculum Vitae';
+  fileSizeLabel?: string;
+  publishedYear: number;
+  assetId?: string | null;
+  externalUrl?: string;
+  distributionAuthorized: boolean;
+}
+
+export interface ContentItem {
+  id: string;
+  contentType: ContentType;
+  title: string;
+  slug: string;
+  summary: string;
+  body: string;
+  status: ContentStatus;
+  featured: boolean;
+  verificationStatus: VerificationStatus;
+  tags: string[];
+  externalSourceUrl?: string;
+  publication?: PublicationDetails;
+  research?: ResearchDetails;
+  media?: MediaDetails;
+  talkEvent?: TalkEventDetails;
+  award?: AwardDetails;
+  resource?: ResourceDetails;
+  createdBy: string;
+  updatedBy: string;
+  publishedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AssetRecord {
+  id: string;
+  storagePath: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  checksum: string;
+  accessLevel: 'public' | 'private';
+  category: 'portrait' | 'document' | 'image' | 'cv';
+  uploadedBy: string;
+  createdAt: string;
+}
+
+export interface PreferredSlot {
+  date: string;
+  startTime: string;
+  endTime: string;
+  timezone: string;
+}
+
+export interface MeetingRequestRecord {
+  id: string;
+  referenceCode: string;
+  requesterName: string;
+  requesterEmail: string;
+  phone?: string;
+  organization?: string;
+  designation?: string;
+  purpose: string;
+  message: string;
+  preferredSlots: PreferredSlot[];
+  alternativeAvailability?: string;
+  meetingMode: MeetingMode;
+  timezone: string;
+  consentAccepted: boolean;
+  routingMode: RoutingMode;
+  routedRecipient: string;
+  notificationStatus: NotificationStatus;
+  notificationLog: string;
+  status: MeetingStatus;
+  assignedTo?: string;
+  internalNotes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EnquiryRecord {
+  id: string;
+  referenceCode: string;
+  name: string;
+  email: string;
+  organization?: string;
+  subject: string;
+  message: string;
+  consentAccepted: boolean;
+  status: 'New' | 'In Review' | 'Responded' | 'Closed';
+  internalNotes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CareerMilestone {
+  id: string;
+  period: string;
+  role: string;
+  institution: string;
+  location: string;
+  summary: string;
+  verificationStatus: VerificationStatus;
+}
+
+export interface EducationItem {
+  degree: string;
+  institution: string;
+  year: string;
+  notes?: string;
+  verificationStatus: VerificationStatus;
+}
+
+export interface ProfileSettings {
+  fullName: string;
+  shortName: string;
+  designation: string;
+  institution: string;
+  location: string;
+  heroStatement: string;
+  biographyLead: string;
+  biographyParagraphs: string[];
+  researchPhilosophy: string;
+  googleScholarUrl: string;
+  linkedInUrl: string;
+  portraitAssetId: string | null;
+  cvAssetId: string | null;
+  cvApprovedForPublic: boolean;
+  officeEmailDisplay: string;
+  officeAddressDisplay: string;
+  careerMilestones: CareerMilestone[];
+  education: EducationItem[];
+}
+
+export interface RoutingSettings {
+  routingMode: RoutingMode;
+  paEmail: string;
+  vcEmail: string;
+  officeTimezone: string;
+  acknowledgementEnabled: boolean;
+}
+
+export interface SiteSettings {
+  profile: ProfileSettings;
+  routing: RoutingSettings;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  actorId: string;
+  actorName: string;
+  actorRole: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  summary: string;
+  timestamp: string;
+}
