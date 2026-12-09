@@ -5,8 +5,10 @@ import type {
   ContentStatus,
   ContentType,
   EnquiryRecord,
+  InfrastructureStatus,
   MeetingRequestRecord,
   MeetingStatus,
+  NotificationStatus,
   ProfileSettings,
   RoutingSettings,
   SiteSettings,
@@ -268,6 +270,16 @@ export const api = {
     ),
   getSettings: (token: string) =>
     requestJson<{ settings: SiteSettings }>('/api/admin/settings', {}, token),
+  getInfrastructure: (token: string) =>
+    requestJson<{ infrastructure: InfrastructureStatus }>('/api/admin/infrastructure', {}, token),
+  testEmailRouting: (token: string) =>
+    requestJson<{
+      result: {
+        routedRecipient: string;
+        notificationStatus: NotificationStatus;
+        notificationLog: string;
+      };
+    }>('/api/admin/settings/test-email', { method: 'POST' }, token),
   updateRoutingSettings: (token: string, payload: RoutingSettings) =>
     requestJson<{ settings: SiteSettings }>(
       '/api/admin/settings/routing',

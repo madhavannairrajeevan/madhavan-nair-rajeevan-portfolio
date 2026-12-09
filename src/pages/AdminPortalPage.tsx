@@ -25,6 +25,7 @@ import type {
   ContentStatus,
   ContentType,
   EnquiryRecord,
+  InfrastructureStatus,
   MeetingRequestRecord,
   MeetingStatus,
   RoutingMode,
@@ -110,6 +111,8 @@ export function AdminPortalPage({
   const [newUserPass, setNewUserPass] = useState('');
 
   const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [infrastructure, setInfrastructure] = useState<InfrastructureStatus | null>(null);
+  const [testingEmail, setTestingEmail] = useState(false);
   const [routingMode, setRoutingMode] = useState<RoutingMode>('PA_EMAIL');
   const [paEmail, setPaEmail] = useState('');
   const [vcEmail, setVcEmail] = useState('');
@@ -153,8 +156,12 @@ export function AdminPortalPage({
         setUsers(usersRes.items);
       }
       if (canPerformRoleAction(activeUser.role, 'settings:manage')) {
-        const setRes = await api.getSettings(activeToken);
+        const [setRes, infraRes] = await Promise.all([
+          api.getSettings(activeToken),
+          api.getInfrastructure(activeToken),
+        ]);
         setSettings(setRes.settings);
+        setInfrastructure(infraRes.infrastructure);
         setRoutingMode(setRes.settings.routing.routingMode);
         setPaEmail(setRes.settings.routing.paEmail);
         setVcEmail(setRes.settings.routing.vcEmail);
@@ -351,6 +358,23 @@ export function AdminPortalPage({
       await loadDashboardData(token, user);
     } catch (err) {
       showNotice('error', err instanceof ApiError ? err.message : 'Failed to save routing settings.');
+    }
+  };
+
+  const handleSendTestEmail = async () => {
+    if (!token || !user) return;
+    setTestingEmail(true);
+    try {
+      const { result } = await api.testEmailRouting(token);
+      showNotice(
+        result.notificationStatus === 'sent' ? 'success' : 'error',
+        result.notificationLog
+      );
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Failed to run email test.');
+    } finally {
+      setTestingEmail(false);
     }
   };
 
@@ -717,6 +741,7 @@ export function AdminPortalPage({
                         ['article', 'Add Article / Essay'],
                         ['media', 'Add Video / Podcast'],
                         ['talk_event', 'Add Talk / Event'],
+                        ['gallery', 'Add Gallery Photo'],
                       ] as const
                     ).map(([type, label]) => (
                       <button
@@ -822,6 +847,7 @@ export function AdminPortalPage({
                       <option value="talk_event">Talks &amp; Events</option>
                       <option value="award">Awards</option>
                       <option value="resource">Resources</option>
+                      <option value="gallery">Photo Gallery</option>
                     </select>
                     <select
                       aria-label="Filter by lifecycle status"
@@ -1448,13 +1474,108 @@ export function AdminPortalPage({
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  className="bg-[#0F5C5E] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648]"
-                >
-                  Save Routing Configuration
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    className="bg-[#0F5C5E] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648]"
+                  >
+                    Save Routing Configuration
+                  </button>
+                  <button
+                    type="button"
+                    disabled={testingEmail}
+                    onClick={handleSendTestEmail}
+                    className="border border-[#0F5C5E] bg-white px-5 py-2.5 text-sm font-medium text-[#0F5C5E] hover:bg-[#0F5C5E]/5 disabled:opacity-60"
+                  >
+                    {testingEmail ? 'Sending Test...' : 'Send Live Test Email'}
+                  </button>
+                </div>
               </form>
+
+              {/* Production Infrastructure Readiness (Supabase, Email, Vercel) */}
+              {infrastructure && (
+                <section className="space-y-4 border border-[#E5E0D5] bg-white p-6">
+                  <div className="border-b border-[#E5E0D5] pb-3">
+                    <h2 className="font-serif text-xl font-medium text-[#14212B]">
+                      Production Infrastructure Readiness
+                    </h2>
+                    <p className="mt-1 text-xs text-[#4A5B68]">
+                      Managed PostgreSQL &amp; Storage (Supabase), live transactional email
+                      (Resend / SMTP / Amazon SES), and Vercel production hosting status.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div className="border border-[#E5E0D5] bg-[#FBF9F4] p-4 text-xs">
+                      <p className="font-medium text-[#14212B]">Managed Database &amp; Storage</p>
+                      <p
+                        className={`mt-1.5 font-mono ${
+                          infrastructure.database.configured ? 'text-[#166534]' : 'text-[#9A6B2F]'
+                        }`}
+                      >
+                        {infrastructure.database.configured
+                          ? 'Supabase PostgreSQL Live'
+                          : 'Local Fallback (Set SUPABASE_URL)'}
+                      </p>
+                      <p className="mt-2 leading-relaxed text-[#4A5B68]">
+                        Buckets:{' '}
+                        <span className="font-mono text-[#14212B]">
+                          {infrastructure.database.publicBucket}
+                        </span>{' '}
+                        /{' '}
+                        <span className="font-mono text-[#14212B]">
+                          {infrastructure.database.privateBucket}
+                        </span>
+                        . RLS SQL migration ready in{' '}
+                        <span className="font-mono">supabase/migrations/</span>.
+                      </p>
+                      <p className="mt-1.5 text-[#4A5B68]">
+                        {infrastructure.database.automatedBackupsNote}
+                      </p>
+                    </div>
+
+                    <div className="border border-[#E5E0D5] bg-[#FBF9F4] p-4 text-xs">
+                      <p className="font-medium text-[#14212B]">Transactional Email Delivery</p>
+                      <p
+                        className={`mt-1.5 font-mono ${
+                          infrastructure.email.configured ? 'text-[#166534]' : 'text-[#9A6B2F]'
+                        }`}
+                      >
+                        {infrastructure.email.provider === 'resend'
+                          ? 'Resend API Active'
+                          : infrastructure.email.provider === 'smtp_or_ses'
+                          ? 'SMTP / Amazon SES Active'
+                          : 'Dashboard Queue (Set Resend/SMTP)'}
+                      </p>
+                      <p className="mt-2 leading-relaxed text-[#4A5B68]">
+                        {infrastructure.email.fromAddress
+                          ? `Sender: ${infrastructure.email.fromAddress}`
+                          : 'Configure RESEND_API_KEY + EMAIL_FROM or SMTP_HOST/SMTP_FROM with SPF, DKIM, and DMARC DNS records.'}
+                      </p>
+                    </div>
+
+                    <div className="border border-[#E5E0D5] bg-[#FBF9F4] p-4 text-xs">
+                      <p className="font-medium text-[#14212B]">Hosting &amp; Custom Domain</p>
+                      <p
+                        className={`mt-1.5 font-mono ${
+                          infrastructure.hosting.vercelDeployment
+                            ? 'text-[#166534]'
+                            : 'text-[#0F5C5E]'
+                        }`}
+                      >
+                        {infrastructure.hosting.vercelDeployment
+                          ? 'Running on Vercel'
+                          : 'Vercel Deployment Ready'}
+                      </p>
+                      <p className="mt-2 leading-relaxed text-[#4A5B68] break-all">
+                        {infrastructure.hosting.appUrl
+                          ? `Domain: ${infrastructure.hosting.appUrl}`
+                          : 'Configured with vercel.json, api/index.ts, HSTS/CSP headers, and /api/health.'}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              )}
             </div>
           )}
 

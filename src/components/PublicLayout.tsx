@@ -7,6 +7,7 @@ const ARCHIVE_LINKS = [
   { to: '/talks', label: 'Talks & Events', desc: 'Keynotes, panels & institutional lectures' },
   { to: '/awards', label: 'Awards & Recognition', desc: 'Science academy fellowships & honors' },
   { to: '/resources', label: 'Resources', desc: 'Approved reports, briefings & guides' },
+  { to: '/gallery', label: 'Photo Gallery', desc: 'Institutional portraits, conferences & field photography' },
 ];
 
 export function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -188,6 +189,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                 { to: '/talks', label: 'Talks & Events' },
                 { to: '/awards', label: 'Awards & Recognition' },
                 { to: '/resources', label: 'Resources' },
+                { to: '/gallery', label: 'Photo Gallery' },
                 { to: '/connect', label: 'Connect / Request a Time Slot' },
               ].map((link) => (
                 <Link
@@ -271,30 +273,23 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                 <li><Link to="/talks" className="hover:text-[#0F5C5E]">Talks &amp; Events</Link></li>
                 <li><Link to="/awards" className="hover:text-[#0F5C5E]">Awards &amp; Recognition</Link></li>
                 <li><Link to="/resources" className="hover:text-[#0F5C5E]">Approved Resources</Link></li>
+                <li><Link to="/gallery" className="hover:text-[#0F5C5E]">Photo Gallery</Link></li>
                 <li><Link to="/connect" className="hover:text-[#0F5C5E]">Request a Time Slot</Link></li>
-                <li>
-                  <Link
-                    to="/admin"
-                    className="text-[#4A5B68] hover:text-[#0F5C5E]"
-                  >
-                    Office Portal (Admin CMS)
-                  </Link>
-                </li>
               </ul>
             </div>
           </div>
 
           <div className="mt-12 flex flex-col gap-3 border-t border-[#E5E0D5] pt-6 text-xs text-[#4A5B68] sm:flex-row sm:items-center sm:justify-between">
             <p>
-              © {new Date().getFullYear()} Office of Dr. Madhavan Nair Rajeevan. Personal academic
-              portfolio independent of Atria University’s institutional portal.
+              © {new Date().getFullYear()} Office of Dr. Madhavan Nair Rajeevan. All rights
+              reserved.
             </p>
             <div className="flex items-center gap-3">
-              <a href="/sitemap.xml" className="hover:text-[#0F5C5E]">
+              <Link to="/sitemap" className="hover:text-[#0F5C5E]">
                 Sitemap
-              </a>
+              </Link>
               <span aria-hidden="true">·</span>
-              <Link to="/connect" className="hover:text-[#0F5C5E]">
+              <Link to="/privacy" className="hover:text-[#0F5C5E]">
                 Privacy Notice
               </Link>
             </div>

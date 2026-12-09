@@ -7,6 +7,19 @@ function inferDimensions(aspectClass: string): { width: number; height: number }
   return { width: 1600, height: 1000 };
 }
 
+const BUNDLED_IMAGES = import.meta.glob('/src/assets/images/*', {
+  eager: true,
+  import: 'default',
+}) as Record<string, string>;
+
+export function resolveEditorialImageUrl(src?: string | null): string | null {
+  if (!src) return null;
+  if (BUNDLED_IMAGES[src]) {
+    return BUNDLED_IMAGES[src];
+  }
+  return src;
+}
+
 export function EditorialImage({
   src,
   alt,
@@ -33,6 +46,7 @@ export function EditorialImage({
   priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = resolveEditorialImageUrl(src);
   const inferred = inferDimensions(aspectClass);
   const imgWidth = width ?? inferred.width;
   const imgHeight = height ?? inferred.height;
@@ -42,9 +56,9 @@ export function EditorialImage({
       <div
         className={`relative overflow-hidden ${bordered ? 'border border-[#E5E0D5] ' : ''}bg-[#ECE8DF] ${aspectClass}`}
       >
-        {src && !failed ? (
+        {resolvedSrc && !failed ? (
           <img
-            src={src}
+            src={resolvedSrc}
             alt={alt}
             width={imgWidth}
             height={imgHeight}

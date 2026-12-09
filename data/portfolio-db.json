@@ -1111,6 +1111,162 @@
       "publishedAt": "2026-10-06T08:00:00.000Z",
       "createdAt": "2026-12-01T09:00:00.000Z",
       "updatedAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+      "id": "gal-official-portrait",
+      "contentType": "gallery",
+      "title": "Vice Chancellor Official Portrait — Atria University",
+      "slug": "vice-chancellor-official-portrait-atria-university",
+      "summary": "Official studio portrait of Dr. Madhavan Nair Rajeevan, Vice Chancellor of Atria University, Bengaluru.",
+      "body": "Official institutional portrait used across university communications, scientific symposium profiles, and academic keynote announcements.",
+      "status": "published",
+      "featured": true,
+      "verificationStatus": "verified",
+      "tags": [
+        "Portrait",
+        "Atria University",
+        "Leadership"
+      ],
+      "gallery": {
+        "imageUrl": "/assets/aistudio/citations_dea0e816.jpg",
+        "assetId": null,
+        "altText": "Studio portrait of Dr. Madhavan Nair Rajeevan wearing a navy waistcoat with the Atria University emblem against a warm wood backdrop.",
+        "caption": "Dr. Madhavan Nair Rajeevan, Vice Chancellor of Atria University, Bengaluru.",
+        "category": "Institutional Leadership",
+        "capturedDate": "2025",
+        "location": "Atria University, Bengaluru",
+        "photographerCredit": "Office of the Vice Chancellor"
+      },
+      "createdBy": "usr-super-admin",
+      "updatedBy": "usr-super-admin",
+      "publishedAt": "2026-10-10T08:00:00.000Z",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+      "id": "gal-university-lecture",
+      "contentType": "gallery",
+      "title": "Distinguished Lecture & Interdisciplinary Academic Forum",
+      "slug": "distinguished-lecture-academic-forum",
+      "summary": "Academic auditorium setting representing climate science colloquia, faculty symposiums, and university convocation addresses.",
+      "body": "Editorial placeholder photograph representing university lecture halls and national science symposiums. Additional archival event photographs can be uploaded by the VC Office through the Media Library.",
+      "status": "published",
+      "featured": true,
+      "verificationStatus": "pending_office_review",
+      "tags": [
+        "Keynote",
+        "Lecture Hall",
+        "Academic Forum"
+      ],
+      "gallery": {
+        "imageUrl": "/src/assets/images/media_university_lecture_1796714513852.jpg",
+        "assetId": null,
+        "altText": "Warm wood-paneled university lecture auditorium prepared for an academic climate science colloquium.",
+        "caption": "Academic symposium and climate leadership colloquium setting — ready for official VC Office event photography.",
+        "category": "Scientific Conferences",
+        "capturedDate": "2025",
+        "location": "Bengaluru & New Delhi",
+        "photographerCredit": "Editorial Archive (Pending Office Event Photos)"
+      },
+      "createdBy": "usr-publisher",
+      "updatedBy": "usr-publisher",
+      "publishedAt": "2026-10-09T08:00:00.000Z",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+      "id": "gal-monsoon-atmosphere",
+      "contentType": "gallery",
+      "title": "Southwest Monsoon Convection Over the Western Ghats",
+      "slug": "southwest-monsoon-convection-western-ghats",
+      "summary": "Atmospheric clouds advancing across India’s Western Ghats—central to Dr. Rajeevan’s four-decade scholarship in monsoon dynamics.",
+      "body": "Illustrates the convective cloud systems and orographic rainfall regimes studied through IMD’s high-resolution gridded rainfall archives and active–break monsoon spell diagnostics.",
+      "status": "published",
+      "featured": true,
+      "verificationStatus": "verified",
+      "tags": [
+        "Monsoon Clouds",
+        "Western Ghats",
+        "Atmospheric Physics"
+      ],
+      "gallery": {
+        "imageUrl": "/src/assets/images/hero_monsoon_atmosphere_1796714514344.jpg",
+        "assetId": null,
+        "altText": "Deep layered southwest monsoon rain clouds moving across the misty ridges of the Western Ghats in India.",
+        "caption": "Southwest monsoon atmospheric convection across the Western Ghats orographic barrier.",
+        "category": "Field & Ocean Science",
+        "capturedDate": "2024",
+        "location": "Western Ghats, India",
+        "photographerCredit": "Atmospheric Science Archive"
+      },
+      "createdBy": "usr-super-admin",
+      "updatedBy": "usr-super-admin",
+      "publishedAt": "2026-10-08T08:00:00.000Z",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+      "id": "gal-weather-radar",
+      "contentType": "gallery",
+      "title": "Doppler Weather Radar & Operational Atmospheric Observation",
+      "slug": "doppler-weather-radar-atmospheric-observation",
+      "summary": "Observational meteorology infrastructure supporting high-resolution extreme rainfall monitoring and severe weather warnings.",
+      "body": "Highlights India’s modernization of atmospheric radar networks, upper-air observations, and real-time weather prediction infrastructure expanded during Dr. Rajeevan’s tenure across IMD, NARL, IITM, and MoES.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Doppler Radar",
+        "Observations",
+        "MoES",
+        "IMD"
+      ],
+      "gallery": {
+        "imageUrl": "/src/assets/images/research_monsoon_radar_1796714515374.jpg",
+        "assetId": null,
+        "altText": "White spherical Doppler weather radar dome mounted at an atmospheric observatory beneath monsoon skies.",
+        "caption": "Observational radar instrumentation underpinning India’s operational monsoon and extreme-weather monitoring.",
+        "category": "Field & Ocean Science",
+        "capturedDate": "2024",
+        "location": "Indian Meteorological Observatory Network",
+        "photographerCredit": "Earth Observation Visual Archive"
+      },
+      "createdBy": "usr-super-admin",
+      "updatedBy": "usr-super-admin",
+      "publishedAt": "2026-10-07T08:00:00.000Z",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+      "id": "gal-deep-ocean",
+      "contentType": "gallery",
+      "title": "Indian Ocean Research & Deep Ocean Mission Frontiers",
+      "slug": "indian-ocean-research-deep-ocean-mission",
+      "summary": "Marine research vessel operations symbolizing ocean–atmosphere coupling studies and India’s Deep Ocean Mission.",
+      "body": "Represents oceanographic research expeditions examining Indian Ocean Dipole dynamics, Arabian Sea warming, and deep-sea marine science championed during Dr. Rajeevan’s leadership as Secretary, MoES.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Deep Ocean Mission",
+        "Indian Ocean",
+        "Oceanography"
+      ],
+      "gallery": {
+        "imageUrl": "/src/assets/images/research_deep_ocean_1796714514276.jpg",
+        "assetId": null,
+        "altText": "Oceanographic research vessel navigating deep teal waters of the Indian Ocean under a clear horizon.",
+        "caption": "Ocean–atmosphere observation and India’s Deep Ocean Mission exploration horizon.",
+        "category": "Field & Ocean Science",
+        "capturedDate": "2023",
+        "location": "Indian Ocean",
+        "photographerCredit": "Marine Science Visual Archive"
+      },
+      "createdBy": "usr-super-admin",
+      "updatedBy": "usr-super-admin",
+      "publishedAt": "2026-10-06T12:00:00.000Z",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
     }
   ],
   "assets": [],
