@@ -7,10 +7,13 @@ function inferDimensions(aspectClass: string): { width: number; height: number }
   return { width: 1600, height: 1000 };
 }
 
-const BUNDLED_IMAGES = import.meta.glob('/src/assets/images/*', {
-  eager: true,
-  import: 'default',
-}) as Record<string, string>;
+const BUNDLED_IMAGES = import.meta.glob(
+  ['/src/assets/images/*', '/src/assets/placeholder-portrait.svg'],
+  {
+    eager: true,
+    import: 'default',
+  }
+) as Record<string, string>;
 
 export function resolveEditorialImageUrl(src?: string | null): string | null {
   if (!src) return null;

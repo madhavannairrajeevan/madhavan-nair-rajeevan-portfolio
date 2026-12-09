@@ -165,6 +165,17 @@ export interface ContentItem {
   updatedAt: string;
 }
 
+export interface AssetVersionEntry {
+  version: number;
+  storagePath: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  checksum: string;
+  replacedAt: string;
+  replacedBy: string;
+}
+
 export interface AssetRecord {
   id: string;
   storagePath: string;
@@ -176,6 +187,8 @@ export interface AssetRecord {
   category: 'portrait' | 'document' | 'image' | 'cv';
   uploadedBy: string;
   createdAt: string;
+  version?: number;
+  previousVersions?: AssetVersionEntry[];
 }
 
 export interface PreferredSlot {
@@ -204,6 +217,9 @@ export interface MeetingRequestRecord {
   routedRecipient: string;
   notificationStatus: NotificationStatus;
   notificationLog: string;
+  retryCount?: number;
+  lastNotificationAttemptAt?: string | null;
+  anonymizedAt?: string | null;
   status: MeetingStatus;
   assignedTo?: string;
   internalNotes: string;
@@ -222,6 +238,7 @@ export interface EnquiryRecord {
   consentAccepted: boolean;
   status: 'New' | 'In Review' | 'Responded' | 'Closed';
   internalNotes: string;
+  anonymizedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -290,6 +307,16 @@ export interface AuditLogRecord {
   targetId: string;
   summary: string;
   timestamp: string;
+}
+
+export interface AnalyticsSummary {
+  pageViews: Record<string, number>;
+  publicationViews: Record<string, number>;
+  searchTerms: Record<string, number>;
+  outboundClicks: Record<string, number>;
+  meetingCompletions: number;
+  enquiryCompletions: number;
+  updatedAt: string;
 }
 
 export interface InfrastructureStatus {

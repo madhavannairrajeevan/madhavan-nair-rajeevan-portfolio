@@ -1,5 +1,10 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { AssetRecord } from '../src/shared/types.ts';
+import type {
+  AssetRecord,
+  AuditLogRecord,
+  ContentItem,
+  ContentType,
+} from '../src/shared/types.ts';
 import type { PortfolioDatabase } from './store.ts';
 
 export const SUPABASE_PUBLIC_BUCKET =
@@ -9,7 +14,8 @@ export const SUPABASE_PRIVATE_BUCKET =
 
 const STATE_SETTING_KEY = 'portfolio_app_state';
 
-let cachedClient: SupabaseClient | null = null;
+let cachedAdminClient: SupabaseClient | null = null;
+let cachedPublicClient: SupabaseClient | null = null;
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(
@@ -17,11 +23,18 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
+export function isSupabaseAuthEnabled(): boolean {
+  return Boolean(
+    isSupabaseConfigured() &&
+      (process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim())
+  );
+}
+
 export function getSupabaseAdminClient(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
-  if (cachedClient) return cachedClient;
+  if (cachedAdminClient) return cachedAdminClient;
 
-  cachedClient = createClient(
+  cachedAdminClient = createClient(
     process.env.SUPABASE_URL!.trim(),
     process.env.SUPABASE_SERVICE_ROLE_KEY!.trim(),
     {
@@ -31,9 +44,260 @@ export function getSupabaseAdminClient(): SupabaseClient | null {
       },
     }
   );
-  return cachedClient;
+  return cachedAdminClient;
 }
 
+export function getSupabaseAuthClient(): SupabaseClient | null {
+  if (!isSupabaseConfigured()) return null;
+  if (cachedPublicClient) return cachedPublicClient;
+
+  const key =
+    process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY!.trim();
+  cachedPublicClient = createClient(process.env.SUPABASE_URL!.trim(), key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+  return cachedPublicClient;
+}
+
+// ============================================================================
+// ROW MAPPERS (Normalized PostgreSQL <-> ContentItem Domain Model)
+// ============================================================================
+function mapRelationalRowToContentItem(row: Record<string, any>): ContentItem {
+  const meta = (row.metadata && typeof row.metadata === 'object' ? row.metadata : {}) as Record<
+    string,
+    any
+  >;
+  const pubRow = Array.isArray(row.publications) ? row.publications[0] : row.publications;
+  const resRow = Array.isArray(row.research_projects)
+    ? row.research_projects[0]
+    : row.research_projects;
+  const mediaRow = Array.isArray(row.media_items) ? row.media_items[0] : row.media_items;
+  const eventRow = Array.isArray(row.events) ? row.events[0] : row.events;
+  const galleryRow = Array.isArray(row.gallery_photos) ? row.gallery_photos[0] : row.gallery_photos;
+
+  const item: ContentItem = {
+    id: row.id,
+    contentType: row.content_type as ContentType,
+    title: row.title,
+    slug: row.slug,
+    summary: row.summary || '',
+    body: row.body || '',
+    status: row.status,
+    featured: Boolean(row.featured),
+    verificationStatus: row.verification_status || 'pending_office_review',
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    externalSourceUrl: row.external_source_url ?? undefined,
+    createdBy: row.created_by,
+    updatedBy: row.updated_by,
+    publishedAt: row.published_at ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+
+  if (pubRow) {
+    const authorsRaw = Array.isArray(pubRow.publication_authors) ? pubRow.publication_authors : [];
+    const authors = authorsRaw
+      .slice()
+      .sort((a: any, b: any) => (a.author_order ?? 1) - (b.author_order ?? 1))
+      .map((a: any) => ({
+        authorName: a.author_name,
+        authorOrder: a.author_order ?? 1,
+        affiliation: a.affiliation ?? undefined,
+      }));
+    item.publication = {
+      publicationType: pubRow.publication_type,
+      journalOrSource: pubRow.journal_or_source,
+      publicationYear: pubRow.publication_year,
+      doi: pubRow.doi ?? undefined,
+      volume: pubRow.volume ?? undefined,
+      issue: pubRow.issue ?? undefined,
+      pages: pubRow.pages ?? undefined,
+      abstract: pubRow.abstract || '',
+      sourceUrl: pubRow.source_url ?? undefined,
+      researchArea: pubRow.research_area || '',
+      authors,
+      pdfAssetId: pubRow.pdf_asset_id ?? null,
+      pdfAuthorizedForPublic: Boolean(pubRow.pdf_authorized_for_public),
+    };
+  }
+
+  if (resRow) {
+    item.research = {
+      researchArea: resRow.research_area,
+      collaborators: Array.isArray(resRow.collaborators) ? resRow.collaborators : [],
+      startDate: resRow.start_date ?? undefined,
+      endDate: resRow.end_date ?? undefined,
+      projectStatus: resRow.project_status,
+      externalUrl: resRow.external_url ?? undefined,
+      imageUrl: resRow.image_url ?? undefined,
+      relatedSlugs: Array.isArray(resRow.related_slugs) ? resRow.related_slugs : [],
+    };
+  }
+
+  if (mediaRow) {
+    item.media = {
+      provider: mediaRow.provider,
+      mediaType: mediaRow.media_type,
+      externalUrl: mediaRow.external_url,
+      embedUrl: mediaRow.embed_url ?? null,
+      thumbnailUrl: mediaRow.thumbnail_url ?? undefined,
+      duration: mediaRow.duration ?? undefined,
+      recordedDate: mediaRow.recorded_date ?? undefined,
+    };
+  }
+
+  if (eventRow) {
+    item.talkEvent = {
+      eventName: eventRow.event_name,
+      eventDate: eventRow.event_date,
+      venue: eventRow.venue,
+      eventType: eventRow.event_type,
+      role: eventRow.role,
+      externalUrl: eventRow.external_url ?? undefined,
+    };
+  }
+
+  if (galleryRow) {
+    item.gallery = {
+      imageUrl: galleryRow.image_url,
+      assetId: galleryRow.asset_id ?? null,
+      altText: galleryRow.alt_text,
+      caption: galleryRow.caption,
+      category: galleryRow.category,
+      capturedDate: galleryRow.captured_date ?? undefined,
+      location: galleryRow.location ?? undefined,
+      photographerCredit: galleryRow.photographer_credit ?? undefined,
+    };
+  }
+
+  if (meta.award) item.award = meta.award;
+  if (meta.resource) item.resource = meta.resource;
+
+  return item;
+}
+
+const CONTENT_SELECT = `
+  *,
+  publications(*, publication_authors(*)),
+  research_projects(*),
+  media_items(*),
+  events(*),
+  gallery_photos(*)
+`;
+
+// ============================================================================
+// NORMALIZED POSTGRESQL QUERIES (PRD Section 8.4: FTS, Indexes, Pagination)
+// ============================================================================
+export async function queryPublishedContentFromSupabase(params: {
+  type?: string;
+  q?: string;
+  year?: string;
+  publicationType?: string;
+  author?: string;
+  topic?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<{ items: ContentItem[]; total: number } | null> {
+  const client = getSupabaseAdminClient();
+  if (!client) return null;
+
+  try {
+    let query = client
+      .from('content_items')
+      .select(CONTENT_SELECT, { count: 'exact' })
+      .eq('status', 'published');
+
+    if (params.type) {
+      query = query.eq('content_type', params.type);
+    }
+
+    if (params.q && params.q.trim()) {
+      const term = params.q.trim();
+      query = query.textSearch('search_vector', term, {
+        type: 'websearch',
+        config: 'english',
+      });
+    }
+
+    if (params.topic && params.topic.trim()) {
+      query = query.contains('tags', [params.topic.trim()]);
+    }
+
+    const limit = Math.min(Math.max(params.limit ?? 100, 1), 200);
+    const offset = Math.max(params.offset ?? 0, 0);
+
+    const { data, error, count } = await query
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .range(offset, offset + limit - 1);
+
+    if (error) {
+      console.error('[supabase] Relational query failed:', error.message);
+      return null;
+    }
+
+    let items = (data ?? []).map(mapRelationalRowToContentItem);
+
+    // Apply child-table filters if requested
+    if (params.year) {
+      const yNum = Number(params.year);
+      if (!Number.isNaN(yNum)) {
+        items = items.filter((item) => {
+          const y =
+            item.publication?.publicationYear ??
+            item.award?.year ??
+            item.resource?.publishedYear;
+          return y === yNum;
+        });
+      }
+    }
+    if (params.publicationType) {
+      items = items.filter(
+        (item) => item.publication?.publicationType === params.publicationType
+      );
+    }
+    if (params.author) {
+      const authLower = params.author.trim().toLowerCase();
+      items = items.filter((item) =>
+        item.publication?.authors.some((a) =>
+          a.authorName.toLowerCase().includes(authLower)
+        )
+      );
+    }
+
+    return { items, total: count ?? items.length };
+  } catch (err) {
+    console.error('[supabase] Unexpected relational query error:', err);
+    return null;
+  }
+}
+
+export async function getPublishedContentBySlugFromSupabase(
+  slug: string
+): Promise<ContentItem | null> {
+  const client = getSupabaseAdminClient();
+  if (!client) return null;
+
+  try {
+    const { data, error } = await client
+      .from('content_items')
+      .select(CONTENT_SELECT)
+      .eq('slug', slug)
+      .eq('status', 'published')
+      .maybeSingle();
+
+    if (error || !data) return null;
+    return mapRelationalRowToContentItem(data);
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// FULL RELATIONAL SYNC & BOOTSTRAP HYDRATION
+// ============================================================================
 export async function loadPortfolioStateFromSupabase(): Promise<PortfolioDatabase | null> {
   const client = getSupabaseAdminClient();
   if (!client) return null;
@@ -70,7 +334,7 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
   try {
     const now = new Date().toISOString();
 
-    // 1. Persist canonical full state + public profile + routing settings
+    // 1. Persist canonical settings + state snapshot
     const settingsRows = [
       {
         key: STATE_SETTING_KEY,
@@ -101,7 +365,7 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
       return { ok: false, error: settingsErr.message };
     }
 
-    // 2. Mirror structured content items into normalized relational tables for SQL/BI queries & backups
+    // 2. Sync normalized content_items + all child tables
     if (db.contentItems.length > 0) {
       const contentRows = db.contentItems.map((item) => ({
         id: item.id,
@@ -127,9 +391,11 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
       }));
       await client.from('content_items').upsert(contentRows, { onConflict: 'id' });
 
-      const pubRows = db.contentItems
-        .filter((item) => item.contentType === 'publication' && item.publication)
-        .map((item) => ({
+      const pubItems = db.contentItems.filter(
+        (item) => item.contentType === 'publication' && item.publication
+      );
+      if (pubItems.length > 0) {
+        const pubRows = pubItems.map((item) => ({
           content_item_id: item.id,
           publication_type: item.publication!.publicationType,
           journal_or_source: item.publication!.journalOrSource,
@@ -144,8 +410,72 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
           pdf_asset_id: item.publication!.pdfAssetId ?? null,
           pdf_authorized_for_public: Boolean(item.publication!.pdfAuthorizedForPublic),
         }));
-      if (pubRows.length > 0) {
         await client.from('publications').upsert(pubRows, { onConflict: 'content_item_id' });
+
+        // Refresh publication_authors cleanly per publication
+        const pubIds = pubItems.map((p) => p.id);
+        await client.from('publication_authors').delete().in('publication_id', pubIds);
+        const authorRows = pubItems.flatMap((item) =>
+          (item.publication!.authors ?? []).map((a, index) => ({
+            publication_id: item.id,
+            author_name: a.authorName,
+            author_order: a.authorOrder || index + 1,
+            affiliation: a.affiliation ?? null,
+          }))
+        );
+        if (authorRows.length > 0) {
+          await client.from('publication_authors').insert(authorRows);
+        }
+      }
+
+      const researchRows = db.contentItems
+        .filter((item) => item.contentType === 'research' && item.research)
+        .map((item) => ({
+          content_item_id: item.id,
+          research_area: item.research!.researchArea,
+          collaborators: item.research!.collaborators ?? [],
+          start_date: item.research!.startDate ?? null,
+          end_date: item.research!.endDate ?? null,
+          project_status: item.research!.projectStatus,
+          external_url: item.research!.externalUrl ?? null,
+          image_url: item.research!.imageUrl ?? null,
+          related_slugs: item.research!.relatedSlugs ?? [],
+        }));
+      if (researchRows.length > 0) {
+        await client
+          .from('research_projects')
+          .upsert(researchRows, { onConflict: 'content_item_id' });
+      }
+
+      const mediaRows = db.contentItems
+        .filter((item) => item.contentType === 'media' && item.media)
+        .map((item) => ({
+          content_item_id: item.id,
+          provider: item.media!.provider,
+          media_type: item.media!.mediaType,
+          external_url: item.media!.externalUrl,
+          embed_url: item.media!.embedUrl ?? null,
+          thumbnail_url: item.media!.thumbnailUrl ?? null,
+          duration: item.media!.duration ?? null,
+          recorded_date: item.media!.recordedDate ?? null,
+        }));
+      if (mediaRows.length > 0) {
+        await client.from('media_items').upsert(mediaRows, { onConflict: 'content_item_id' });
+      }
+
+      const eventRows = db.contentItems
+        .filter((item) => item.contentType === 'talk_event' && item.talkEvent)
+        .map((item) => ({
+          content_item_id: item.id,
+          event_name: item.talkEvent!.eventName,
+          event_date: item.talkEvent!.eventDate,
+          venue: item.talkEvent!.venue,
+          event_type: item.talkEvent!.eventType,
+          role: item.talkEvent!.role,
+          external_url: item.talkEvent!.externalUrl ?? null,
+        }));
+      if (eventRows.length > 0) {
+        await client.from('events').upsert(eventRows, { onConflict: 'content_item_id' });
       }
 
       const galleryRows = db.contentItems
@@ -162,7 +492,9 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
           photographer_credit: item.gallery!.photographerCredit ?? null,
         }));
       if (galleryRows.length > 0) {
-        await client.from('gallery_photos').upsert(galleryRows, { onConflict: 'content_item_id' });
+        await client
+          .from('gallery_photos')
+          .upsert(galleryRows, { onConflict: 'content_item_id' });
       }
     }
 
@@ -186,6 +518,9 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
         routed_recipient: m.routedRecipient,
         notification_status: m.notificationStatus,
         notification_log: m.notificationLog,
+        retry_count: m.retryCount ?? 0,
+        last_notification_attempt_at: m.lastNotificationAttemptAt ?? null,
+        anonymized_at: m.anonymizedAt ?? null,
         status: m.status,
         assigned_to: m.assignedTo ?? null,
         internal_notes: m.internalNotes,
@@ -207,6 +542,7 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
         consent_accepted: e.consentAccepted,
         status: e.status,
         internal_notes: e.internalNotes,
+        anonymized_at: e.anonymizedAt ?? null,
         created_at: e.createdAt,
         updated_at: e.updatedAt,
       }));
@@ -225,6 +561,8 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
         access_level: a.accessLevel,
         category: a.category,
         uploaded_by: a.uploadedBy,
+        version: a.version ?? 1,
+        previous_versions: a.previousVersions ?? [],
         created_at: a.createdAt,
       }));
       await client.from('assets').upsert(assetRows, { onConflict: 'id' });
@@ -253,6 +591,58 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
   }
 }
 
+// ============================================================================
+// DISTRIBUTED RATE LIMITING & SESSION REVOCATION (Serverless-safe)
+// ============================================================================
+export async function checkDistributedRateLimitInSupabase(
+  key: string,
+  maxRequests: number,
+  windowMs: number
+): Promise<boolean | null> {
+  const client = getSupabaseAdminClient();
+  if (!client) return null;
+
+  try {
+    const { data, error } = await client.rpc('check_rate_limit', {
+      p_key: key,
+      p_max_requests: maxRequests,
+      p_window_ms: windowMs,
+    });
+    if (error || typeof data !== 'boolean') return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function revokeSessionInSupabase(sid: string, expiresAt: string): Promise<void> {
+  const client = getSupabaseAdminClient();
+  if (!client) return;
+  try {
+    await client.from('revoked_sessions').upsert({ sid, expires_at: expiresAt }, { onConflict: 'sid' });
+  } catch {
+    // Non-fatal fallback
+  }
+}
+
+export async function isSessionRevokedInSupabase(sid: string): Promise<boolean> {
+  const client = getSupabaseAdminClient();
+  if (!client) return false;
+  try {
+    const { data } = await client
+      .from('revoked_sessions')
+      .select('sid')
+      .eq('sid', sid)
+      .maybeSingle();
+    return Boolean(data?.sid);
+  } catch {
+    return false;
+  }
+}
+
+// ============================================================================
+// SUPABASE STORAGE HELPERS
+// ============================================================================
 export async function uploadBufferToSupabaseStorage(
   asset: AssetRecord,
   buffer: Buffer
@@ -281,7 +671,6 @@ export async function downloadAssetFromSupabaseStorage(
 
   const bucket = asset.accessLevel === 'public' ? SUPABASE_PUBLIC_BUCKET : SUPABASE_PRIVATE_BUCKET;
 
-  // For private assets, generate a short-lived signed URL (120s) or fetch securely on the server
   const { data, error } = await client.storage.from(bucket).download(asset.storagePath);
   if (error || !data) {
     return { ok: false, error: error?.message || 'File not found in Supabase Storage' };
@@ -316,6 +705,9 @@ export async function moveAssetBetweenSupabaseBuckets(
   }
 }
 
+// ============================================================================
+// SUPABASE AUTH & TOTP MFA HELPERS (PRD Section 7.4, 8.2, 10)
+// ============================================================================
 export async function verifySupabaseAuthUser(accessToken: string): Promise<{
   id: string;
   email: string;
@@ -332,5 +724,196 @@ export async function verifySupabaseAuthUser(accessToken: string): Promise<{
     };
   } catch {
     return null;
+  }
+}
+
+export async function signInViaSupabaseAuth(
+  email: string,
+  password: string
+): Promise<{
+  ok: boolean;
+  userId?: string;
+  email?: string;
+  accessToken?: string;
+  mfaRequired?: boolean;
+  factorId?: string;
+  error?: string;
+}> {
+  const authClient = getSupabaseAuthClient();
+  if (!authClient) return { ok: false, error: 'Supabase Auth not configured' };
+
+  try {
+    const { data, error } = await authClient.auth.signInWithPassword({ email, password });
+    if (error || !data.user || !data.session) {
+      return { ok: false, error: error?.message || 'Invalid Supabase credentials' };
+    }
+
+    // Check if user has a verified TOTP factor requiring MFA step-up (aal2)
+    const { data: aalData } = await authClient.auth.mfa.getAuthenticatorAssuranceLevel(
+      data.session.access_token
+    );
+    if (aalData && aalData.nextLevel === 'aal2' && aalData.currentLevel !== 'aal2') {
+      const { data: factors } = await authClient.auth.mfa.listFactors();
+      const totpFactor = factors?.totp?.find((f) => f.status === 'verified');
+      if (totpFactor) {
+        return {
+          ok: true,
+          userId: data.user.id,
+          email: data.user.email?.toLowerCase() ?? email,
+          accessToken: data.session.access_token,
+          mfaRequired: true,
+          factorId: totpFactor.id,
+        };
+      }
+    }
+
+    return {
+      ok: true,
+      userId: data.user.id,
+      email: data.user.email?.toLowerCase() ?? email,
+      accessToken: data.session.access_token,
+      mfaRequired: false,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Supabase sign-in failed',
+    };
+  }
+}
+
+export async function verifySupabaseMfaChallenge(
+  accessToken: string,
+  factorId: string,
+  code: string
+): Promise<{ ok: boolean; userId?: string; email?: string; error?: string }> {
+  const url = process.env.SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) return { ok: false, error: 'Supabase Auth not configured' };
+
+  try {
+    const scopedClient = createClient(url, key, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data: challenge, error: challengeErr } = await scopedClient.auth.mfa.challenge({
+      factorId,
+    });
+    if (challengeErr || !challenge) {
+      return { ok: false, error: challengeErr?.message || 'Unable to start MFA challenge' };
+    }
+
+    const { error: verifyErr } = await scopedClient.auth.mfa.verify({
+      factorId,
+      challengeId: challenge.id,
+      code: code.trim(),
+    });
+    if (verifyErr) {
+      return { ok: false, error: verifyErr.message || 'Invalid MFA verification code' };
+    }
+
+    const verifiedUser = await verifySupabaseAuthUser(accessToken);
+    if (!verifiedUser) {
+      return { ok: false, error: 'Unable to verify MFA session user' };
+    }
+    return { ok: true, userId: verifiedUser.id, email: verifiedUser.email };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'MFA verification failed' };
+  }
+}
+
+export async function provisionSupabaseAuthUser(input: {
+  email: string;
+  password: string;
+  displayName: string;
+  role: string;
+}): Promise<{ ok: boolean; userId?: string; error?: string }> {
+  const client = getSupabaseAdminClient();
+  if (!client) return { ok: false, error: 'Supabase not configured' };
+
+  try {
+    const { data, error } = await client.auth.admin.createUser({
+      email: input.email,
+      password: input.password,
+      email_confirm: true,
+      user_metadata: { display_name: input.displayName, role: input.role },
+    });
+    if (error || !data.user) {
+      return { ok: false, error: error?.message || 'Could not create Supabase Auth user' };
+    }
+
+    await client.from('profiles').upsert(
+      {
+        id: data.user.id,
+        email: input.email.toLowerCase(),
+        display_name: input.displayName,
+        role: input.role,
+        status: 'active',
+      },
+      { onConflict: 'email' }
+    );
+
+    return { ok: true, userId: data.user.id };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Supabase user provisioning failed',
+    };
+  }
+}
+
+export async function sendSupabasePasswordRecovery(
+  email: string,
+  redirectTo?: string
+): Promise<{ ok: boolean; error?: string }> {
+  const authClient = getSupabaseAuthClient();
+  if (!authClient) return { ok: false, error: 'Supabase Auth not configured' };
+
+  try {
+    const { error } = await authClient.auth.resetPasswordForEmail(
+      email,
+      redirectTo ? { redirectTo } : undefined
+    );
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Password recovery failed',
+    };
+  }
+}
+
+export async function logAuditToSupabase(entry: AuditLogRecord): Promise<void> {
+  const client = getSupabaseAdminClient();
+  if (!client) return;
+  try {
+    await client.from('audit_logs').insert({
+      id: entry.id,
+      actor_id: entry.actorId,
+      actor_name: entry.actorName,
+      actor_role: entry.actorRole,
+      action: entry.action,
+      target_type: entry.targetType,
+      target_id: entry.targetId,
+      summary: entry.summary,
+      timestamp: entry.timestamp,
+    });
+  } catch {
+    // Synced with saveDb as well
+  }
+}
+
+export async function deleteMeetingOrEnquiryRecordsFromSupabase(
+  table: 'meeting_requests' | 'enquiries',
+  ids: string[]
+): Promise<void> {
+  const client = getSupabaseAdminClient();
+  if (!client || ids.length === 0) return;
+  try {
+    await client.from(table).delete().in('id', ids);
+  } catch {
+    // Non-fatal
   }
 }

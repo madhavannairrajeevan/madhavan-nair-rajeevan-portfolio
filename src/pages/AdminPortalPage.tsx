@@ -18,6 +18,7 @@ import { api, ApiError, type AdminOverviewResponse, type AuthStatusResponse } fr
 import { Link, usePageSeo } from '../lib/router';
 import { canPerformRoleAction } from '../shared/validation';
 import { AdminContentEditor } from '../components/AdminContentEditor';
+import { TurnstileWidget } from '../components/TurnstileWidget';
 import type {
   AssetRecord,
   AuditLogRecord,
@@ -81,7 +82,15 @@ export function AdminPortalPage({
   const [displayName, setDisplayName] = useState('Office Super Administrator');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authInfo, setAuthInfo] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const [mfaChallenge, setMfaChallenge] = useState<{ factorId: string; token: string } | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [resetMode, setResetMode] = useState(false);
+  const [retryingEmail, setRetryingEmail] = useState(false);
+  const [runningRetention, setRunningRetention] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   // Dashboard State
   const [tab, setTab] = useState<AdminTab>('overview');
@@ -119,6 +128,14 @@ export function AdminPortalPage({
   const [officeTz, setOfficeTz] = useState('Asia/Kolkata');
 
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [analytics, setAnalytics] = useState<{
+    totalPageViews: number;
+    meetingCompletions: number;
+    enquiryCompletions: number;
+    topPages: Array<{ label: string; count: number }>;
+    topPublications: Array<{ label: string; count: number }>;
+    topSearchTerms: Array<{ label: string; count: number }>;
+  } | null>(null);
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   usePageSeo({
@@ -131,6 +148,9 @@ export function AdminPortalPage({
       .getAuthStatus(token)
       .then((res) => {
         setAuthStatus(res);
+        if (res.authenticated && res.user && !token) {
+          onLogin('cookie-session', res.user);
+        }
       })
       .finally(() => setLoadingAuth(false));
   }, [token]);
@@ -145,6 +165,11 @@ export function AdminPortalPage({
 
       const assetsRes = await api.getAssets(activeToken);
       setAssets(assetsRes.items);
+
+      if (canPerformRoleAction(activeUser.role, 'content:read_all')) {
+        const analyticsRes = await api.getAnalytics(activeToken);
+        setAnalytics(analyticsRes.summary);
+      }
 
       if (canPerformRoleAction(activeUser.role, 'meetings:view')) {
         const mtgRes = await api.getAdminMeetings(activeToken);
@@ -207,13 +232,60 @@ export function AdminPortalPage({
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
+    setAuthInfo(null);
     setAuthBusy(true);
     try {
-      const res = await api.login({ email, password });
-      onLogin(res.token, res.user);
-      setPassword('');
+      const res = await api.login({ email, password, turnstileToken });
+      if (res.mfaRequired && res.factorId && res.mfaChallengeToken) {
+        setMfaChallenge({ factorId: res.factorId, token: res.mfaChallengeToken });
+        setPassword('');
+        setTurnstileReset((n) => n + 1);
+        return;
+      }
+      if (res.token && res.user) {
+        onLogin(res.token, res.user);
+        setPassword('');
+      }
     } catch (err) {
+      setTurnstileReset((n) => n + 1);
       setAuthError(err instanceof ApiError ? err.message : 'Sign-in failed.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleVerifyMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaChallenge) return;
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      const res = await api.verifyMfa({
+        mfaChallengeToken: mfaChallenge.token,
+        factorId: mfaChallenge.factorId,
+        code: mfaCode,
+      });
+      setMfaChallenge(null);
+      setMfaCode('');
+      onLogin(res.token, res.user);
+    } catch (err) {
+      setAuthError(err instanceof ApiError ? err.message : 'MFA verification failed.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthInfo(null);
+    setAuthBusy(true);
+    try {
+      const res = await api.requestPasswordReset(email);
+      setAuthInfo(res.message);
+      setResetMode(false);
+    } catch (err) {
+      setAuthError(err instanceof ApiError ? err.message : 'Unable to request password recovery.');
     } finally {
       setAuthBusy(false);
     }
@@ -252,12 +324,76 @@ export function AdminPortalPage({
     }
   };
 
+  const handleRetryNotification = async () => {
+    if (!token || !user || !selectedMeeting) return;
+    setRetryingEmail(true);
+    try {
+      const res = await api.retryMeetingNotification(token, selectedMeeting.id);
+      setSelectedMeeting(res.item);
+      showNotice(
+        res.item.notificationStatus === 'sent' ? 'success' : 'error',
+        res.item.notificationLog
+      );
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Retry failed.');
+    } finally {
+      setRetryingEmail(false);
+    }
+  };
+
+  const handleReplaceAsset = async (asset: AssetRecord, file: File) => {
+    if (!token || !user) return;
+    setUploadStatusMsg(`Replacing "${asset.originalName}"...`);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const base64Data = typeof reader.result === 'string' ? reader.result : '';
+        await api.replaceAsset(token, asset.id, {
+          originalName: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          base64Data,
+        });
+        setUploadStatusMsg(null);
+        showNotice('success', `Replaced "${asset.originalName}" with "${file.name}".`);
+        await loadDashboardData(token, user);
+      } catch (err) {
+        setUploadStatusMsg(null);
+        showNotice('error', err instanceof ApiError ? err.message : 'File replacement rejected.');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRetentionCleanup = async () => {
+    if (!token || !user) return;
+    setRunningRetention(true);
+    try {
+      const res = await api.runRetentionCleanup(token);
+      showNotice(
+        'success',
+        `Retention policy (${res.retentionDays} days): anonymized ${res.anonymizedMeetings} meeting(s) and ${res.anonymizedEnquiries} enquiry record(s).`
+      );
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Retention cleanup failed.');
+    } finally {
+      setRunningRetention(false);
+    }
+  };
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!token || !user) return;
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploadStatusMsg('Validating & uploading file...');
+    setUploadStatusMsg('Reading file (0%)...');
     const reader = new FileReader();
+    reader.onprogress = (evt) => {
+      if (evt.lengthComputable) {
+        const pct = Math.min(95, Math.round((evt.loaded / evt.total) * 100));
+        setUploadStatusMsg(`Reading & validating "${file.name}" (${pct}%)...`);
+      }
+    };
     reader.onload = async () => {
       try {
         const base64Data = typeof reader.result === 'string' ? reader.result : '';
@@ -423,73 +559,176 @@ export function AdminPortalPage({
               </div>
             )}
 
-            <form
-              onSubmit={isBootstrap ? handleBootstrap : handleSignIn}
-              className="mt-6 space-y-4"
-            >
-              <div>
-                <label htmlFor="adm-email" className="block text-xs font-medium text-[#14212B]">
-                  Administrator Email
-                </label>
-                <input
-                  id="adm-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
-                />
+            {authInfo && (
+              <div
+                role="status"
+                className="mt-5 border border-[#0F5C5E]/35 bg-[#F0FDFA] px-3.5 py-2.5 text-xs text-[#0F5C5E]"
+              >
+                {authInfo}
               </div>
+            )}
 
-              {isBootstrap && (
+            {mfaChallenge ? (
+              <form onSubmit={handleVerifyMfa} className="mt-6 space-y-4">
                 <div>
-                  <label htmlFor="adm-name" className="block text-xs font-medium text-[#14212B]">
-                    Display Name
+                  <label htmlFor="adm-mfa" className="block text-xs font-medium text-[#14212B]">
+                    Authenticator Verification Code (TOTP)
                   </label>
                   <input
-                    id="adm-name"
+                    id="adm-mfa"
                     type="text"
+                    inputMode="numeric"
+                    pattern="\d{6}"
+                    maxLength={6}
                     required
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value)}
+                    placeholder="123456"
+                    className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 font-mono text-sm tracking-widest text-[#14212B]"
+                  />
+                </div>
+                {!isBootstrap && (
+                  <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="w-full bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648] disabled:opacity-60"
+                >
+                  {authBusy ? 'Verifying MFA...' : 'Verify & Enter Office Portal'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMfaChallenge(null);
+                    setMfaCode('');
+                  }}
+                  className="w-full text-center text-xs text-[#4A5B68] hover:underline"
+                >
+                  Cancel and return to sign-in
+                </button>
+              </form>
+            ) : resetMode && !isBootstrap ? (
+              <form onSubmit={handlePasswordReset} className="mt-6 space-y-4">
+                <div>
+                  <label htmlFor="adm-reset-email" className="block text-xs font-medium text-[#14212B]">
+                    Registered Staff Email
+                  </label>
+                  <input
+                    id="adm-reset-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
                   />
                 </div>
-              )}
+                {!isBootstrap && (
+                  <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
+                )}
 
-              <div>
-                <label htmlFor="adm-pass" className="block text-xs font-medium text-[#14212B]">
-                  {isBootstrap ? 'Choose Strong Password (min 8 chars)' : 'Password'}
-                </label>
-                <input
-                  id="adm-pass"
-                  type="password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={authBusy}
-                className="w-full bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648] disabled:opacity-60"
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="w-full bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648] disabled:opacity-60"
+                >
+                  {authBusy ? 'Sending Recovery...' : 'Send Password Recovery Link'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResetMode(false)}
+                  className="w-full text-center text-xs text-[#4A5B68] hover:underline"
+                >
+                  Back to Sign-In
+                </button>
+              </form>
+            ) : (
+              <form
+                onSubmit={isBootstrap ? handleBootstrap : handleSignIn}
+                className="mt-6 space-y-4"
               >
-                {authBusy
-                  ? 'Verifying...'
-                  : isBootstrap
-                  ? 'Claim Super Admin & Enter CMS'
-                  : 'Sign In to Office Portal'}
-              </button>
-            </form>
+                <div>
+                  <label htmlFor="adm-email" className="block text-xs font-medium text-[#14212B]">
+                    Administrator Email
+                  </label>
+                  <input
+                    id="adm-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
+                  />
+                </div>
+
+                {isBootstrap && (
+                  <div>
+                    <label htmlFor="adm-name" className="block text-xs font-medium text-[#14212B]">
+                      Display Name
+                    </label>
+                    <input
+                      id="adm-name"
+                      type="text"
+                      required
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="adm-pass" className="block text-xs font-medium text-[#14212B]">
+                    {isBootstrap ? 'Choose Strong Password (min 8 chars)' : 'Password'}
+                  </label>
+                  <input
+                    id="adm-pass"
+                    type="password"
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
+                  />
+                </div>
+
+                {!isBootstrap && (
+                  <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="w-full bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648] disabled:opacity-60"
+                >
+                  {authBusy
+                    ? 'Verifying...'
+                    : isBootstrap
+                    ? 'Claim Super Admin & Enter CMS'
+                    : 'Sign In to Office Portal'}
+                </button>
+
+                {!isBootstrap && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthError(null);
+                      setResetMode(true);
+                    }}
+                    className="w-full text-center text-xs text-[#0F5C5E] hover:underline"
+                  >
+                    Forgot password or need recovery?
+                  </button>
+                )}
+              </form>
+            )}
           </div>
         </div>
 
         <p className="mt-8 text-center text-xs text-[#4A5B68]">
-          Protected workspace · Session tokens held strictly in memory · All actions logged.
+          Protected workspace · HttpOnly signed session cookies &amp; RBAC enforced · All actions logged.
         </p>
       </div>
     );
@@ -556,6 +795,7 @@ export function AdminPortalPage({
               <button
                 key={item.id}
                 type="button"
+                aria-current={tab === item.id ? 'page' : undefined}
                 onClick={() => {
                   setTab(item.id);
                   setEditingItem(undefined);
@@ -636,6 +876,7 @@ export function AdminPortalPage({
               <button
                 key={item.id}
                 type="button"
+                aria-current={tab === item.id ? 'page' : undefined}
                 onClick={() => {
                   setTab(item.id);
                   setEditingItem(undefined);
@@ -653,6 +894,7 @@ export function AdminPortalPage({
           {banner && (
             <div
               role="status"
+              aria-live="polite"
               className={`mb-6 border px-4 py-3 text-sm ${
                 banner.kind === 'success'
                   ? 'border-[#166534]/30 bg-[#F0FDF4] text-[#166534]'
@@ -757,6 +999,75 @@ export function AdminPortalPage({
                         + {label}
                       </button>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Privacy-Conscious Site Analytics (Zero-PII Aggregates, PRD §12.3) */}
+              {analytics && (
+                <div className="border border-[#E5E0D5] bg-white p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E0D5] pb-3">
+                    <div>
+                      <h2 className="font-serif text-lg font-medium text-[#14212B]">
+                        Privacy-Conscious Analytics (Zero-PII)
+                      </h2>
+                      <p className="text-xs text-[#4A5B68]">
+                        Aggregate page views, popular publications, search terms, and Connect
+                        completions without cookies or visitor PII.
+                      </p>
+                    </div>
+                    <div className="flex gap-4 font-mono text-xs text-[#0F5C5E]">
+                      <span>Views: {analytics.totalPageViews}</span>
+                      <span>Meetings: {analytics.meetingCompletions}</span>
+                      <span>Enquiries: {analytics.enquiryCompletions}</span>
+                    </div>
+                  </div>
+                  <div className="mt-4 grid gap-4 md:grid-cols-3 text-xs">
+                    <div>
+                      <p className="font-medium text-[#14212B]">Top Public Pages</p>
+                      <ul className="mt-2 space-y-1 text-[#4A5B68]">
+                        {analytics.topPages.length === 0 ? (
+                          <li>No page view aggregates recorded yet.</li>
+                        ) : (
+                          analytics.topPages.slice(0, 5).map((p) => (
+                            <li key={p.label} className="flex justify-between font-mono">
+                              <span className="truncate">{p.label}</span>
+                              <span>{p.count}</span>
+                            </li>
+                          ))
+                        )}
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="font-medium text-[#14212B]">Popular Publications</p>
+                      <ul className="mt-2 space-y-1 text-[#4A5B68]">
+                        {analytics.topPublications.length === 0 ? (
+                          <li>No publication views recorded yet.</li>
+                        ) : (
+                          analytics.topPublications.slice(0, 5).map((p) => (
+                            <li key={p.label} className="flex justify-between font-mono">
+                              <span className="truncate">{p.label}</span>
+                              <span>{p.count}</span>
+                            </li>
+                          ))
+                        )}
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="font-medium text-[#14212B]">Top Search Terms</p>
+                      <ul className="mt-2 space-y-1 text-[#4A5B68]">
+                        {analytics.topSearchTerms.length === 0 ? (
+                          <li>No search queries recorded yet.</li>
+                        ) : (
+                          analytics.topSearchTerms.slice(0, 5).map((p) => (
+                            <li key={p.label} className="flex justify-between font-mono">
+                              <span className="truncate">{p.label}</span>
+                              <span>{p.count}</span>
+                            </li>
+                          ))
+                        )}
+                      </ul>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1082,6 +1393,19 @@ export function AdminPortalPage({
                       <div className="border border-[#E5E0D5] bg-[#FBF9F4] p-3 text-xs text-[#4A5B68]">
                         <strong className="text-[#14212B]">Routing Log:</strong>{' '}
                         {selectedMeeting.notificationLog}
+                        {selectedMeeting.notificationStatus !== 'sent' &&
+                          canPerformRoleAction(user.role, 'meetings:manage') && (
+                            <div className="mt-2">
+                              <button
+                                type="button"
+                                disabled={retryingEmail}
+                                onClick={handleRetryNotification}
+                                className="border border-[#0F5C5E] bg-white px-3 py-1 text-xs font-medium text-[#0F5C5E] hover:bg-[#0F5C5E]/5 disabled:opacity-60"
+                              >
+                                {retryingEmail ? 'Retrying...' : 'Retry Email Notification'}
+                              </button>
+                            </div>
+                          )}
                       </div>
 
                       {canPerformRoleAction(user.role, 'meetings:manage') && (
@@ -1244,7 +1568,12 @@ export function AdminPortalPage({
                         className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs"
                       >
                         <div>
-                          <p className="font-medium text-sm text-[#14212B]">{asset.originalName}</p>
+                          <p className="font-medium text-sm text-[#14212B]">
+                            {asset.originalName}{' '}
+                            <span className="ml-1 font-mono text-xs text-[#4A5B68]">
+                              v{asset.version ?? 1}
+                            </span>
+                          </p>
                           <p className="mt-0.5 font-mono text-[#4A5B68]">
                             {asset.mimeType} · {Math.max(1, Math.round(asset.sizeBytes / 1024))} KB ·{' '}
                             {asset.accessLevel} · SHA256:{asset.checksum}
@@ -1258,6 +1587,21 @@ export function AdminPortalPage({
                           >
                             Make {asset.accessLevel === 'public' ? 'Private' : 'Public'}
                           </button>
+                          {canPerformRoleAction(user.role, 'media:upload') && (
+                            <label className="cursor-pointer font-medium text-[#4A5B68] hover:text-[#0F5C5E] hover:underline">
+                              Replace File
+                              <input
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png,.webp"
+                                onChange={(ev) => {
+                                  const f = ev.target.files?.[0];
+                                  if (f) void handleReplaceAsset(asset, f);
+                                  ev.target.value = '';
+                                }}
+                                className="sr-only"
+                              />
+                            </label>
+                          )}
                           {canPerformRoleAction(user.role, 'settings:manage') &&
                             asset.mimeType.startsWith('image/') && (
                               <button
@@ -1573,6 +1917,25 @@ export function AdminPortalPage({
                           : 'Configured with vercel.json, api/index.ts, HSTS/CSP headers, and /api/health.'}
                       </p>
                     </div>
+                  </div>
+                  <div className="border-t border-[#E5E0D5] pt-4 flex flex-wrap items-center justify-between gap-4">
+                    <div className="text-xs text-[#4A5B68]">
+                      <p className="font-medium text-[#14212B]">
+                        Data Retention &amp; Privacy Anonymization (PRD §10.1)
+                      </p>
+                      <p className="mt-0.5">
+                        Anonymize requester PII on closed, declined, or cancelled requests older than
+                        the configured retention period.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={runningRetention}
+                      onClick={handleRetentionCleanup}
+                      className="border border-[#B45309]/40 bg-[#FFFBEB] px-4 py-2 text-xs font-medium text-[#92400E] hover:bg-[#FEF3C7] disabled:opacity-60"
+                    >
+                      {runningRetention ? 'Running Policy...' : 'Run Retention Cleanup'}
+                    </button>
                   </div>
                 </section>
               )}

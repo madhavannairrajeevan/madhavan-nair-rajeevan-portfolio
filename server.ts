@@ -28,14 +28,16 @@ import type {
   UserRole,
 } from './src/shared/types.ts';
 import {
+  clearSessionCookie,
   createSession,
-  extractBearerToken,
+  extractSessionToken,
   hashPassword,
   isEnvPasscodeConfigured,
   requireAuth,
   requirePermission,
   resolveSessionUser,
   revokeSession,
+  setSessionCookie,
   timingSafeStringEqual,
   verifyPassword,
   type AuthRequest,
@@ -53,12 +55,20 @@ import {
   UPLOADS_DIR,
 } from './server/store.ts';
 import {
+  checkDistributedRateLimitInSupabase,
   downloadAssetFromSupabaseStorage,
+  getPublishedContentBySlugFromSupabase,
+  isSupabaseAuthEnabled,
   isSupabaseConfigured,
   moveAssetBetweenSupabaseBuckets,
+  provisionSupabaseAuthUser,
+  queryPublishedContentFromSupabase,
+  sendSupabasePasswordRecovery,
+  signInViaSupabaseAuth,
   SUPABASE_PRIVATE_BUCKET,
   SUPABASE_PUBLIC_BUCKET,
   uploadBufferToSupabaseStorage,
+  verifySupabaseMfaChallenge,
 } from './server/supabase.ts';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -141,6 +151,54 @@ function checkRateLimit(key: string, maxRequests: number, windowMs: number): boo
   list.push(now);
   rateBuckets.set(key, list);
   return true;
+}
+
+async function checkRateLimitAsync(
+  key: string,
+  maxRequests: number,
+  windowMs: number
+): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    const distributedAllowed = await checkDistributedRateLimitInSupabase(
+      key,
+      maxRequests,
+      windowMs
+    );
+    if (typeof distributedAllowed === 'boolean') {
+      return distributedAllowed;
+    }
+  }
+  return checkRateLimit(key, maxRequests, windowMs);
+}
+
+async function verifyTurnstileIfConfigured(
+  token: unknown,
+  remoteIp: string
+): Promise<{ ok: boolean; error?: string }> {
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  if (!secret) return { ok: true };
+  if (typeof token !== 'string' || !token.trim()) {
+    return { ok: false, error: 'Please complete the bot-protection verification check.' };
+  }
+  try {
+    const body = new URLSearchParams({
+      secret,
+      response: token.trim(),
+      remoteip: remoteIp,
+    });
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+    });
+    const data = (await res.json()) as { success?: boolean };
+    if (!data.success) {
+      return { ok: false, error: 'Bot verification failed. Please retry and submit again.' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Unable to verify anti-bot check right now. Please try again.' };
+  }
 }
 
 function getClientIp(req: Request): string {
@@ -266,7 +324,7 @@ app.get('/api/public/profile', (_req, res) => {
   });
 });
 
-app.get('/api/public/content', (req, res) => {
+app.get('/api/public/content', async (req, res) => {
   const db = getDb();
   const type = typeof req.query.type === 'string' ? req.query.type : '';
   const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
@@ -274,6 +332,8 @@ app.get('/api/public/content', (req, res) => {
   const pubType = typeof req.query.publicationType === 'string' ? req.query.publicationType.trim() : '';
   const author = typeof req.query.author === 'string' ? req.query.author.trim().toLowerCase() : '';
   const topic = typeof req.query.topic === 'string' ? req.query.topic.trim().toLowerCase() : '';
+  const limit = req.query.limit ? Math.min(Math.max(Number(req.query.limit) || 100, 1), 200) : 100;
+  const offset = req.query.offset ? Math.max(Number(req.query.offset) || 0, 0) : 0;
 
   let items = db.contentItems.filter((item) => item.status === 'published');
 
@@ -306,6 +366,28 @@ app.get('/api/public/content', (req, res) => {
         .filter((v): v is string => Boolean(v))
     )
   ).sort();
+
+  // Prefer normalized PostgreSQL + GIN full-text search when Supabase is configured
+  if (isSupabaseConfigured()) {
+    const remoteResult = await queryPublishedContentFromSupabase({
+      type: type || undefined,
+      q: q || undefined,
+      year: year || undefined,
+      publicationType: pubType || undefined,
+      author: author || undefined,
+      topic: topic || undefined,
+      limit,
+      offset,
+    });
+    if (remoteResult) {
+      res.json({
+        items: remoteResult.items.map(sanitizePublicContent),
+        total: remoteResult.total,
+        facets: { years, publicationTypes, researchAreas },
+      });
+      return;
+    }
+  }
 
   if (q) {
     items = items.filter((item) => {
@@ -368,9 +450,12 @@ app.get('/api/public/content', (req, res) => {
     return (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt);
   });
 
+  const total = items.length;
+  const pagedItems = items.slice(offset, offset + limit);
+
   res.json({
-    items: items.map(sanitizePublicContent),
-    total: items.length,
+    items: pagedItems.map(sanitizePublicContent),
+    total,
     facets: {
       years,
       publicationTypes,
@@ -379,10 +464,15 @@ app.get('/api/public/content', (req, res) => {
   });
 });
 
-app.get('/api/public/content/:slug', (req, res) => {
+app.get('/api/public/content/:slug', async (req, res) => {
   const db = getDb();
   const slug = req.params.slug;
-  const item = db.contentItems.find((i) => i.slug === slug && i.status === 'published');
+  let item = isSupabaseConfigured()
+    ? await getPublishedContentBySlugFromSupabase(slug)
+    : undefined;
+  if (!item) {
+    item = db.contentItems.find((i) => i.slug === slug && i.status === 'published') ?? null;
+  }
   if (!item) {
     res.status(404).json({ error: 'Published record not found.' });
     return;
@@ -413,8 +503,14 @@ app.get('/api/public/content/:slug', (req, res) => {
 // ============================================================================
 app.post('/api/connect/meeting-request', async (req, res) => {
   const ip = getClientIp(req);
-  if (!checkRateLimit(`meeting:${ip}`, 10, 10 * 60 * 1000)) {
+  if (!(await checkRateLimitAsync(`meeting:${ip}`, 10, 10 * 60 * 1000))) {
     res.status(429).json({ error: 'Too many requests. Please wait a few minutes before submitting again.' });
+    return;
+  }
+
+  const turnstile = await verifyTurnstileIfConfigured(req.body?.turnstileToken, ip);
+  if (!turnstile.ok) {
+    res.status(400).json({ error: turnstile.error });
     return;
   }
 
@@ -462,6 +558,8 @@ app.post('/api/connect/meeting-request', async (req, res) => {
     routedRecipient: notification.routedRecipient,
     notificationStatus: notification.notificationStatus,
     notificationLog: notification.notificationLog,
+    retryCount: 0,
+    lastNotificationAttemptAt: now,
     status: 'New',
     assignedTo:
       db.siteSettings.routing.routingMode === 'VC_EMAIL'
@@ -473,6 +571,19 @@ app.post('/api/connect/meeting-request', async (req, res) => {
   };
 
   db.meetingRequests.unshift(record);
+  if (!db.analytics) {
+    db.analytics = {
+      pageViews: {},
+      publicationViews: {},
+      searchTerms: {},
+      outboundClicks: {},
+      meetingCompletions: 0,
+      enquiryCompletions: 0,
+      updatedAt: now,
+    };
+  }
+  db.analytics.meetingCompletions += 1;
+  db.analytics.updatedAt = now;
   saveDb(db);
 
   res.status(201).json({
@@ -484,10 +595,16 @@ app.post('/api/connect/meeting-request', async (req, res) => {
   });
 });
 
-app.post('/api/connect/enquiry', (req, res) => {
+app.post('/api/connect/enquiry', async (req, res) => {
   const ip = getClientIp(req);
-  if (!checkRateLimit(`enquiry:${ip}`, 10, 10 * 60 * 1000)) {
+  if (!(await checkRateLimitAsync(`enquiry:${ip}`, 10, 10 * 60 * 1000))) {
     res.status(429).json({ error: 'Too many submissions. Please wait a few minutes.' });
+    return;
+  }
+
+  const turnstile = await verifyTurnstileIfConfigured(req.body?.turnstileToken, ip);
+  if (!turnstile.ok) {
+    res.status(400).json({ error: turnstile.error });
     return;
   }
 
@@ -519,6 +636,19 @@ app.post('/api/connect/enquiry', (req, res) => {
   };
 
   db.enquiries.unshift(record);
+  if (!db.analytics) {
+    db.analytics = {
+      pageViews: {},
+      publicationViews: {},
+      searchTerms: {},
+      outboundClicks: {},
+      meetingCompletions: 0,
+      enquiryCompletions: 0,
+      updatedAt: now,
+    };
+  }
+  db.analytics.enquiryCompletions += 1;
+  db.analytics.updatedAt = now;
   saveDb(db);
 
   res.status(201).json({
@@ -531,12 +661,93 @@ app.post('/api/connect/enquiry', (req, res) => {
 });
 
 // ============================================================================
-// AUTHENTICATION ROUTES (First-Run Super Admin Claim + Staff Login)
+// PRIVACY-CONSCIOUS ZERO-PII ANALYTICS (PRD Section 10.1 & 12.3)
 // ============================================================================
-app.get('/api/auth/status', (req, res) => {
+function ensureAnalytics(db: ReturnType<typeof getDb>) {
+  if (!db.analytics) {
+    db.analytics = {
+      pageViews: {},
+      publicationViews: {},
+      searchTerms: {},
+      outboundClicks: {},
+      meetingCompletions: 0,
+      enquiryCompletions: 0,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+  return db.analytics;
+}
+
+function incrementBoundedCounter(map: Record<string, number>, rawKey: string, maxKeys = 100) {
+  const key = rawKey.trim().slice(0, 120);
+  if (!key) return;
+  if (!(key in map) && Object.keys(map).length >= maxKeys) return;
+  map[key] = (map[key] ?? 0) + 1;
+}
+
+app.post('/api/public/analytics/event', async (req, res) => {
+  const ip = getClientIp(req);
+  if (!(await checkRateLimitAsync(`analytics:${ip}`, 120, 60 * 1000))) {
+    res.status(204).end();
+    return;
+  }
+
+  const eventType = typeof req.body?.eventType === 'string' ? req.body.eventType : '';
+  const target = typeof req.body?.target === 'string' ? req.body.target.trim() : '';
+  if (!target || target.startsWith('/admin')) {
+    res.status(204).end();
+    return;
+  }
+
   const db = getDb();
-  const token = extractBearerToken(req);
-  const user = token ? resolveSessionUser(token) : null;
+  const analytics = ensureAnalytics(db);
+  if (eventType === 'page_view' && target.startsWith('/')) {
+    incrementBoundedCounter(analytics.pageViews, target.split('?')[0]);
+  } else if (eventType === 'publication_view') {
+    incrementBoundedCounter(analytics.publicationViews, target);
+  } else if (eventType === 'search_query') {
+    incrementBoundedCounter(analytics.searchTerms, target.toLowerCase().slice(0, 60));
+  } else if (eventType === 'outbound_click') {
+    incrementBoundedCounter(analytics.outboundClicks, target);
+  } else {
+    res.status(400).json({ error: 'Unsupported analytics event type.' });
+    return;
+  }
+  analytics.updatedAt = new Date().toISOString();
+  saveDb(db);
+  res.status(204).end();
+});
+
+app.get('/api/admin/analytics', requireAuth, requirePermission('content:read_all'), (_req, res) => {
+  const db = getDb();
+  const analytics = ensureAnalytics(db);
+  const topEntries = (map: Record<string, number>, limit = 8) =>
+    Object.entries(map)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, limit)
+      .map(([label, count]) => ({ label, count }));
+
+  res.json({
+    summary: {
+      totalPageViews: Object.values(analytics.pageViews).reduce((s, n) => s + n, 0),
+      meetingCompletions: analytics.meetingCompletions,
+      enquiryCompletions: analytics.enquiryCompletions,
+      topPages: topEntries(analytics.pageViews),
+      topPublications: topEntries(analytics.publicationViews),
+      topSearchTerms: topEntries(analytics.searchTerms),
+      topOutboundClicks: topEntries(analytics.outboundClicks),
+      updatedAt: analytics.updatedAt,
+    },
+  });
+});
+
+// ============================================================================
+// AUTHENTICATION ROUTES (First-Run Super Admin Claim + Staff Login + MFA)
+// ============================================================================
+app.get('/api/auth/status', async (req, res) => {
+  const db = getDb();
+  const { token } = extractSessionToken(req);
+  const user = token ? await resolveSessionUser(token) : null;
   const envConfigured = isEnvPasscodeConfigured();
   const needsBootstrap = !envConfigured && !db.adminBootstrapped;
 
@@ -548,7 +759,7 @@ app.get('/api/auth/status', (req, res) => {
   });
 });
 
-app.post('/api/auth/bootstrap', (req, res) => {
+app.post('/api/auth/bootstrap', async (req, res) => {
   const db = getDb();
   if (isEnvPasscodeConfigured() || db.adminBootstrapped) {
     res.status(409).json({ error: 'Administrator account is already initialized. Please sign in.' });
@@ -576,6 +787,15 @@ app.post('/api/auth/bootstrap', (req, res) => {
     adminProfile.updatedAt = now;
   }
 
+  if (isSupabaseConfigured()) {
+    await provisionSupabaseAuthUser({
+      email,
+      password,
+      displayName: adminProfile?.displayName || 'Office Super Administrator',
+      role: 'super_admin',
+    });
+  }
+
   const { salt, hash } = hashPassword(password);
   db.credentials = db.credentials.filter((c) => c.userId !== 'usr-super-admin');
   db.credentials.push({ userId: 'usr-super-admin', passwordSalt: salt, passwordHash: hash });
@@ -593,6 +813,7 @@ app.post('/api/auth/bootstrap', (req, res) => {
   saveDb(db);
 
   const session = createSession('usr-super-admin');
+  setSessionCookie(req, res, session.token);
   res.status(201).json({
     token: session.token,
     expiresAt: session.expiresAt,
@@ -600,10 +821,16 @@ app.post('/api/auth/bootstrap', (req, res) => {
   });
 });
 
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
   const ip = getClientIp(req);
-  if (!checkRateLimit(`login:${ip}`, 15, 10 * 60 * 1000)) {
+  if (!(await checkRateLimitAsync(`login:${ip}`, 15, 10 * 60 * 1000))) {
     res.status(429).json({ error: 'Too many sign-in attempts. Please try again later.' });
+    return;
+  }
+
+  const turnstile = await verifyTurnstileIfConfigured(req.body?.turnstileToken, ip);
+  if (!turnstile.ok) {
+    res.status(400).json({ error: turnstile.error });
     return;
   }
 
@@ -628,8 +855,43 @@ app.post('/api/auth/login', (req, res) => {
       });
       saveDb(db);
       const session = createSession(admin.id);
+      setSessionCookie(req, res, session.token);
       res.json({ token: session.token, expiresAt: session.expiresAt, user: admin });
       return;
+    }
+  }
+
+  // Try Supabase Auth when configured (supports TOTP MFA enforcement)
+  if (isSupabaseAuthEnabled() && email && password) {
+    const supaRes = await signInViaSupabaseAuth(email, password);
+    if (supaRes.ok && supaRes.email) {
+      const matchedProfile = db.profiles.find(
+        (p) => p.status === 'active' && p.email.toLowerCase() === supaRes.email
+      );
+      if (matchedProfile) {
+        if (supaRes.mfaRequired && supaRes.factorId && supaRes.accessToken) {
+          res.json({
+            mfaRequired: true,
+            factorId: supaRes.factorId,
+            mfaChallengeToken: supaRes.accessToken,
+          });
+          return;
+        }
+        recordAuditLog(db, {
+          actorId: matchedProfile.id,
+          actorName: matchedProfile.displayName,
+          actorRole: matchedProfile.role,
+          action: 'ADMIN_LOGIN',
+          targetType: 'session',
+          targetId: matchedProfile.id,
+          summary: `${matchedProfile.displayName} (${matchedProfile.role}) signed in via Supabase Auth.`,
+        });
+        saveDb(db);
+        const session = createSession(matchedProfile.id);
+        setSessionCookie(req, res, session.token);
+        res.json({ token: session.token, expiresAt: session.expiresAt, user: matchedProfile });
+        return;
+      }
     }
   }
 
@@ -663,13 +925,94 @@ app.post('/api/auth/login', (req, res) => {
   saveDb(db);
 
   const session = createSession(user.id);
+  setSessionCookie(req, res, session.token);
   res.json({ token: session.token, expiresAt: session.expiresAt, user });
 });
 
-app.post('/api/auth/logout', requireAuth, (req: AuthRequest, res) => {
-  if (req.authToken) {
-    revokeSession(req.authToken);
+app.post('/api/auth/mfa/verify', async (req, res) => {
+  const mfaChallengeToken =
+    typeof req.body?.mfaChallengeToken === 'string' ? req.body.mfaChallengeToken : '';
+  const factorId = typeof req.body?.factorId === 'string' ? req.body.factorId : '';
+  const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+
+  if (!mfaChallengeToken || !factorId || !/^\d{6}$/.test(code)) {
+    res.status(400).json({ error: 'Enter a valid 6-digit authenticator code.' });
+    return;
   }
+
+  const verified = await verifySupabaseMfaChallenge(mfaChallengeToken, factorId, code);
+  if (!verified.ok || !verified.email) {
+    res.status(401).json({ error: verified.error || 'MFA verification failed.' });
+    return;
+  }
+
+  const db = getDb();
+  const user = db.profiles.find(
+    (p) => p.status === 'active' && p.email.toLowerCase() === verified.email
+  );
+  if (!user) {
+    res.status(403).json({ error: 'Account is inactive or not authorized for Office CMS.' });
+    return;
+  }
+
+  recordAuditLog(db, {
+    actorId: user.id,
+    actorName: user.displayName,
+    actorRole: user.role,
+    action: 'ADMIN_LOGIN_MFA',
+    targetType: 'session',
+    targetId: user.id,
+    summary: `${user.displayName} completed TOTP MFA verification.`,
+  });
+  saveDb(db);
+
+  const session = createSession(user.id);
+  setSessionCookie(req, res, session.token);
+  res.json({ token: session.token, expiresAt: session.expiresAt, user });
+});
+
+app.post('/api/auth/password-reset', async (req, res) => {
+  const ip = getClientIp(req);
+  if (!(await checkRateLimitAsync(`pwreset:${ip}`, 5, 15 * 60 * 1000))) {
+    res.status(429).json({ error: 'Too many reset requests. Please try again later.' });
+    return;
+  }
+
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (!email || !email.includes('@')) {
+    res.status(400).json({ error: 'Enter a valid email address.' });
+    return;
+  }
+
+  if (isSupabaseAuthEnabled()) {
+    const appUrl = (process.env.APP_URL || '').replace(/\/$/, '');
+    await sendSupabasePasswordRecovery(email, appUrl ? `${appUrl}/admin` : undefined);
+  }
+
+  const db = getDb();
+  recordAuditLog(db, {
+    actorId: 'anonymous',
+    actorName: email,
+    actorRole: 'unknown',
+    action: 'PASSWORD_RESET_REQUESTED',
+    targetType: 'session',
+    targetId: email,
+    summary: `Password recovery requested for ${email}.`,
+  });
+  saveDb(db);
+
+  res.json({
+    ok: true,
+    message:
+      'If this address is registered in Supabase Auth, a password recovery link has been sent. Otherwise, contact your Super Admin for a credential reset.',
+  });
+});
+
+app.post('/api/auth/logout', requireAuth, async (req: AuthRequest, res) => {
+  if (req.authToken) {
+    await revokeSession(req.authToken);
+  }
+  clearSessionCookie(req, res);
   const db = getDb();
   if (req.authUser) {
     recordAuditLog(db, {
@@ -698,8 +1041,8 @@ app.get('/api/assets/:id', async (req, res) => {
   }
 
   if (asset.accessLevel === 'private') {
-    const token = extractBearerToken(req);
-    const user = token ? resolveSessionUser(token) : null;
+    const { token } = extractSessionToken(req);
+    const user = token ? await resolveSessionUser(token) : null;
     if (!user) {
       res.status(403).json({ error: 'This document is restricted to authorized office personnel.' });
       return;
@@ -1096,6 +1439,48 @@ app.patch('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:ma
   res.json({ item });
 });
 
+app.post('/api/admin/meetings/:id/retry-notification', requireAuth, requirePermission('meetings:manage'), async (req: AuthRequest, res) => {
+  const db = getDb();
+  const item = db.meetingRequests.find((m) => m.id === req.params.id);
+  if (!item) {
+    res.status(404).json({ error: 'Meeting request not found.' });
+    return;
+  }
+
+  const notification = await dispatchMeetingNotification(
+    {
+      referenceCode: item.referenceCode,
+      requesterName: item.requesterName,
+      requesterEmail: item.requesterEmail,
+      purpose: item.purpose,
+      meetingMode: item.meetingMode,
+      preferredSlots: item.preferredSlots,
+    },
+    db.siteSettings.routing
+  );
+
+  item.routingMode = db.siteSettings.routing.routingMode;
+  item.routedRecipient = notification.routedRecipient;
+  item.notificationStatus = notification.notificationStatus;
+  item.notificationLog = notification.notificationLog;
+  item.retryCount = (item.retryCount ?? 0) + 1;
+  item.lastNotificationAttemptAt = new Date().toISOString();
+  item.updatedAt = item.lastNotificationAttemptAt;
+
+  recordAuditLog(db, {
+    actorId: req.authUser!.id,
+    actorName: req.authUser!.displayName,
+    actorRole: req.authUser!.role,
+    action: 'MEETING_NOTIFICATION_RETRIED',
+    targetType: 'meeting_request',
+    targetId: item.referenceCode,
+    summary: `Retried email notification #${item.retryCount} (${item.notificationStatus}): ${item.notificationLog}`,
+  });
+  saveDb(db);
+
+  res.json({ item });
+});
+
 app.patch('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:manage'), (req: AuthRequest, res) => {
   const db = getDb();
   const item = db.enquiries.find((e) => e.id === req.params.id);
@@ -1238,13 +1623,106 @@ app.patch('/api/admin/assets/:id', requireAuth, requirePermission('media:upload'
   res.json({ item: asset });
 });
 
+app.post('/api/admin/assets/:id/replace', requireAuth, requirePermission('media:upload'), async (req: AuthRequest, res) => {
+  const db = getDb();
+  const asset = db.assets.find((a) => a.id === req.params.id);
+  if (!asset) {
+    res.status(404).json({ error: 'Asset not found.' });
+    return;
+  }
+
+  const originalName = typeof req.body?.originalName === 'string' ? req.body.originalName.trim() : '';
+  const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : '';
+  const base64Data = typeof req.body?.base64Data === 'string' ? req.body.base64Data : '';
+
+  if (!originalName || !mimeType || !base64Data) {
+    res.status(400).json({ error: 'Replacement file name, content type, and payload are required.' });
+    return;
+  }
+
+  let buffer: Buffer;
+  try {
+    const cleanB64 = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
+    buffer = Buffer.from(cleanB64, 'base64');
+  } catch {
+    res.status(400).json({ error: 'Malformed replacement file payload.' });
+    return;
+  }
+
+  const check = validateUploadedFile(originalName, mimeType, buffer);
+  if (!check.valid) {
+    res.status(400).json({ error: check.error });
+    return;
+  }
+
+  const now = new Date().toISOString();
+  const prevVersion = asset.version ?? 1;
+  const nextVersion = prevVersion + 1;
+  const history = asset.previousVersions ?? [];
+  history.unshift({
+    version: prevVersion,
+    storagePath: asset.storagePath,
+    originalName: asset.originalName,
+    mimeType: asset.mimeType,
+    sizeBytes: asset.sizeBytes,
+    checksum: asset.checksum,
+    replacedAt: now,
+    replacedBy: req.authUser!.displayName,
+  });
+
+  const ext = path.extname(originalName).toLowerCase() || '.bin';
+  const nextStoragePath = `${asset.id}-v${nextVersion}${ext}`;
+  const nextChecksum = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 16);
+
+  const updatedAsset: AssetRecord = {
+    ...asset,
+    storagePath: nextStoragePath,
+    originalName,
+    mimeType,
+    sizeBytes: buffer.byteLength,
+    checksum: nextChecksum,
+    version: nextVersion,
+    previousVersions: history.slice(0, 20),
+  };
+
+  if (isSupabaseConfigured()) {
+    const uploaded = await uploadBufferToSupabaseStorage(updatedAsset, buffer);
+    if (!uploaded.ok) {
+      res.status(502).json({ error: `Supabase Storage replacement failed: ${uploaded.error}` });
+      return;
+    }
+  } else {
+    const targetPath = path.resolve(UPLOADS_DIR, nextStoragePath);
+    if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid upload path.' });
+      return;
+    }
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    fs.writeFileSync(targetPath, buffer);
+  }
+
+  Object.assign(asset, updatedAsset);
+  recordAuditLog(db, {
+    actorId: req.authUser!.id,
+    actorName: req.authUser!.displayName,
+    actorRole: req.authUser!.role,
+    action: 'ASSET_REPLACED',
+    targetType: 'asset',
+    targetId: asset.id,
+    summary: `Replaced "${asset.originalName}" (v${nextVersion}, ${Math.round(asset.sizeBytes / 1024)} KB).`,
+  });
+  saveDb(db);
+
+  res.json({ item: asset });
+});
+
 // USERS & RBAC (Super Admin only)
 app.get('/api/admin/users', requireAuth, requirePermission('users:manage'), (_req, res) => {
   const db = getDb();
   res.json({ items: db.profiles });
 });
 
-app.post('/api/admin/users', requireAuth, requirePermission('users:manage'), (req: AuthRequest, res) => {
+app.post('/api/admin/users', requireAuth, requirePermission('users:manage'), async (req: AuthRequest, res) => {
   const db = getDb();
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const displayName = typeof req.body?.displayName === 'string' ? req.body.displayName.trim() : '';
@@ -1272,9 +1750,17 @@ app.post('/api/admin/users', requireAuth, requirePermission('users:manage'), (re
     return;
   }
 
+  let provisionedId = `usr-${crypto.randomUUID().slice(0, 8)}`;
+  if (isSupabaseConfigured()) {
+    const supaRes = await provisionSupabaseAuthUser({ email, password, displayName, role });
+    if (supaRes.ok && supaRes.userId) {
+      provisionedId = supaRes.userId;
+    }
+  }
+
   const now = new Date().toISOString();
   const newUser: UserProfile = {
-    id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+    id: provisionedId,
     email,
     displayName,
     role,
@@ -1454,6 +1940,60 @@ app.post('/api/admin/settings/test-email', requireAuth, requirePermission('setti
   res.json({ result });
 });
 
+// DATA RETENTION & ANONYMIZATION (PRD Section 10.1 — Super Admin only)
+app.post('/api/admin/retention/cleanup', requireAuth, requirePermission('settings:manage'), (req: AuthRequest, res) => {
+  const db = getDb();
+  const envDays = Number(process.env.MEETING_RETENTION_DAYS || 365);
+  const requestedDays = Number(req.body?.retentionDays);
+  const retentionDays =
+    Number.isFinite(requestedDays) && requestedDays >= 30 ? Math.floor(requestedDays) : envDays;
+  const cutoffMs = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
+  const nowIso = new Date().toISOString();
+
+  let anonymizedMeetings = 0;
+  for (const m of db.meetingRequests) {
+    const isTerminal = ['Closed', 'Declined', 'Cancelled'].includes(m.status);
+    const updatedMs = new Date(m.updatedAt).getTime();
+    if (isTerminal && !m.anonymizedAt && updatedMs < cutoffMs) {
+      m.requesterName = 'Anonymized Requester';
+      m.requesterEmail = `anonymized+${m.referenceCode.toLowerCase()}@redacted.local`;
+      m.phone = '';
+      m.organization = '';
+      m.designation = '';
+      m.message = '[Redacted per office data retention policy]';
+      m.alternativeAvailability = '';
+      m.anonymizedAt = nowIso;
+      anonymizedMeetings += 1;
+    }
+  }
+
+  let anonymizedEnquiries = 0;
+  for (const e of db.enquiries) {
+    const updatedMs = new Date(e.updatedAt).getTime();
+    if (e.status === 'Closed' && !e.anonymizedAt && updatedMs < cutoffMs) {
+      e.name = 'Anonymized Sender';
+      e.email = `anonymized+${e.referenceCode.toLowerCase()}@redacted.local`;
+      e.organization = '';
+      e.message = '[Redacted per office data retention policy]';
+      e.anonymizedAt = nowIso;
+      anonymizedEnquiries += 1;
+    }
+  }
+
+  recordAuditLog(db, {
+    actorId: req.authUser!.id,
+    actorName: req.authUser!.displayName,
+    actorRole: req.authUser!.role,
+    action: 'RETENTION_CLEANUP_EXECUTED',
+    targetType: 'privacy_retention',
+    targetId: `${retentionDays}d`,
+    summary: `Executed ${retentionDays}-day retention policy: anonymized ${anonymizedMeetings} meeting(s) and ${anonymizedEnquiries} enquiry record(s).`,
+  });
+  saveDb(db);
+
+  res.json({ anonymizedMeetings, anonymizedEnquiries, retentionDays });
+});
+
 // AUDIT LOGS
 app.get('/api/admin/audit-logs', requireAuth, requirePermission('audit:view'), (_req, res) => {
   const db = getDb();
@@ -1465,8 +2005,91 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API route not found.' });
 });
 
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function injectRouteSeoIntoHtml(html: string, req: Request): string {
+  const db = getDb();
+  const reqPath = req.path || '/';
+  const baseUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  const canonicalUrl = `${baseUrl}${reqPath}`;
+
+  let title = 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio';
+  let description =
+    'Official academic and professional portfolio of Dr. Madhavan Nair Rajeevan — climate research, peer-reviewed publications, lectures, leadership, and office enquiries.';
+  let extraJsonLd: Record<string, unknown> | null = null;
+
+  const detailMatch = reqPath.match(/^\/(publications|research|articles|media)\/([^/]+)$/);
+  if (detailMatch) {
+    const slug = decodeURIComponent(detailMatch[2]);
+    const item = db.contentItems.find((i) => i.slug === slug && i.status === 'published');
+    if (item) {
+      title = `${item.title} — Dr. Madhavan Nair Rajeevan`;
+      description = item.summary || description;
+      if (item.contentType === 'publication' && item.publication) {
+        extraJsonLd = {
+          '@context': 'https://schema.org',
+          '@type': 'ScholarlyArticle',
+          headline: item.title,
+          description: item.summary,
+          datePublished: String(item.publication.publicationYear),
+          isPartOf: { '@type': 'Periodical', name: item.publication.journalOrSource },
+          author: item.publication.authors.map((a) => ({ '@type': 'Person', name: a.authorName })),
+          url: canonicalUrl,
+        };
+      } else if (item.contentType === 'article') {
+        extraJsonLd = {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: item.title,
+          description: item.summary,
+          datePublished: item.publishedAt || item.createdAt,
+          author: { '@type': 'Person', name: 'Dr. Madhavan Nair Rajeevan' },
+          url: canonicalUrl,
+        };
+      }
+    }
+  } else if (reqPath === '/about') {
+    title = 'About & Career — Dr. Madhavan Nair Rajeevan';
+  } else if (reqPath === '/publications') {
+    title = 'Publications Archive — Dr. Madhavan Nair Rajeevan';
+  } else if (reqPath === '/research') {
+    title = 'Research Programs — Dr. Madhavan Nair Rajeevan';
+  } else if (reqPath === '/connect') {
+    title = 'Connect & Request a Meeting — Office of Dr. Madhavan Nair Rajeevan';
+  }
+
+  let updated = html
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtmlAttr(title)}</title>`)
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
+      `<meta name="description" content="${escapeHtmlAttr(description)}" />`
+    )
+    .replace(
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:title" content="${escapeHtmlAttr(title)}" />`
+    )
+    .replace(
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:description" content="${escapeHtmlAttr(description)}" />`
+    );
+
+  const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />`;
+  const jsonLdTag = extraJsonLd
+    ? `<script type="application/ld+json">${JSON.stringify(extraJsonLd).replace(/</g, '\\u003c')}</script>`
+    : '';
+
+  updated = updated.replace('</head>', `  ${canonicalTag}\n  ${jsonLdTag}\n  </head>`);
+  return updated;
+}
+
 // ============================================================================
-// VITE DEV MIDDLEWARE / PRODUCTION STATIC DIST SERVER (Skipped on Vercel)
+// VITE DEV MIDDLEWARE / PRODUCTION STATIC DIST SERVER (Skipped on Vercel/tests)
 // ============================================================================
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
@@ -1479,9 +2102,15 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    const indexPath = path.join(distDir, 'index.html');
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', (req, res) => {
+      if (!fs.existsSync(indexPath)) {
+        res.status(404).send('Production build not found.');
+        return;
+      }
+      const rawHtml = fs.readFileSync(indexPath, 'utf-8');
+      res.type('text/html').send(injectRouteSeoIntoHtml(rawHtml, req));
     });
   }
 
@@ -1490,7 +2119,7 @@ async function startServer() {
   });
 }
 
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
   startServer();
 }
 

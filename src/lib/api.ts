@@ -77,13 +77,14 @@ async function requestJson<T>(
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'X-Requested-With': 'fetch',
     ...(options.headers as Record<string, string> | undefined),
   };
-  if (token) {
+  if (token && token !== 'cookie-session') {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(url, { ...options, headers, credentials: 'include' });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new ApiError(
@@ -121,9 +122,18 @@ export const api = {
     requestJson<{ item: ContentItem; related: ContentItem[] }>(
       `/api/public/content/${encodeURIComponent(slug)}`
     ),
+  trackAnalyticsEvent: (eventType: 'page_view' | 'publication_view' | 'search_query' | 'outbound_click', target: string) => {
+    if (!target || typeof window === 'undefined') return;
+    void fetch('/api/public/analytics/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventType, target }),
+      keepalive: true,
+    }).catch(() => {});
+  },
 
   // Connect
-  submitMeetingRequest: (payload: MeetingRequestInput) =>
+  submitMeetingRequest: (payload: MeetingRequestInput & { turnstileToken?: string }) =>
     requestJson<{
       referenceCode: string;
       status: string;
@@ -133,7 +143,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  submitEnquiry: (payload: EnquiryInput) =>
+  submitEnquiry: (payload: EnquiryInput & { turnstileToken?: string }) =>
     requestJson<{
       referenceCode: string;
       status: string;
@@ -152,10 +162,27 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  login: (payload: { email: string; password: string }) =>
-    requestJson<{ token: string; expiresAt: string; user: UserProfile }>('/api/auth/login', {
+  login: (payload: { email: string; password: string; turnstileToken?: string }) =>
+    requestJson<{
+      token?: string;
+      expiresAt?: string;
+      user?: UserProfile;
+      mfaRequired?: boolean;
+      factorId?: string;
+      mfaChallengeToken?: string;
+    }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  verifyMfa: (payload: { mfaChallengeToken: string; factorId: string; code: string }) =>
+    requestJson<{ token: string; expiresAt: string; user: UserProfile }>('/api/auth/mfa/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  requestPasswordReset: (email: string) =>
+    requestJson<{ ok: boolean; message: string }>('/api/auth/password-reset', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
     }),
   logout: (token: string) =>
     requestJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }, token),
@@ -241,10 +268,32 @@ export const api = {
       { method: 'POST', body: JSON.stringify(payload) },
       token
     ),
+  replaceAsset: (
+    token: string,
+    id: string,
+    payload: { originalName: string; mimeType: string; base64Data: string }
+  ) =>
+    requestJson<{ item: AssetRecord }>(
+      `/api/admin/assets/${encodeURIComponent(id)}/replace`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      token
+    ),
   updateAssetAccess: (token: string, id: string, accessLevel: 'public' | 'private') =>
     requestJson<{ item: AssetRecord }>(
       `/api/admin/assets/${encodeURIComponent(id)}`,
       { method: 'PATCH', body: JSON.stringify({ accessLevel }) },
+      token
+    ),
+  retryMeetingNotification: (token: string, id: string) =>
+    requestJson<{ item: MeetingRequestRecord }>(
+      `/api/admin/meetings/${encodeURIComponent(id)}/retry-notification`,
+      { method: 'POST' },
+      token
+    ),
+  runRetentionCleanup: (token: string, retentionDays?: number) =>
+    requestJson<{ anonymizedMeetings: number; anonymizedEnquiries: number; retentionDays: number }>(
+      '/api/admin/retention/cleanup',
+      { method: 'POST', body: JSON.stringify({ retentionDays }) },
       token
     ),
   getUsers: (token: string) =>
@@ -294,4 +343,17 @@ export const api = {
     ),
   getAuditLogs: (token: string) =>
     requestJson<{ items: AuditLogRecord[] }>('/api/admin/audit-logs', {}, token),
+  getAnalytics: (token: string) =>
+    requestJson<{
+      summary: {
+        totalPageViews: number;
+        meetingCompletions: number;
+        enquiryCompletions: number;
+        topPages: Array<{ label: string; count: number }>;
+        topPublications: Array<{ label: string; count: number }>;
+        topSearchTerms: Array<{ label: string; count: number }>;
+        topOutboundClicks: Array<{ label: string; count: number }>;
+        updatedAt: string;
+      };
+    }>('/api/admin/analytics', {}, token),
 };

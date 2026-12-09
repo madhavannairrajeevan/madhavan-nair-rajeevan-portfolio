@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { TurnstileWidget } from '../components/TurnstileWidget';
 import { api, ApiError } from '../lib/api';
 import { usePageSeo } from '../lib/router';
 import { validateEnquiry, validateMeetingRequest } from '../shared/validation';
@@ -31,6 +32,8 @@ export function ConnectPage() {
   const [alternativeAvailability, setAlternativeAvailability] = useState('');
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [websiteHoneypot, setWebsiteHoneypot] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   // General Enquiry State
   const [enqName, setEnqName] = useState('');
@@ -105,14 +108,16 @@ export function ConnectPage() {
     setFieldErrors({});
     setSubmitting(true);
     try {
-      const res = await api.submitMeetingRequest(payload);
+      const res = await api.submitMeetingRequest({ ...payload, turnstileToken });
       setReceipt({
         type: 'meeting',
         referenceCode: res.referenceCode,
         status: res.status,
         acknowledgement: res.acknowledgement,
       });
+      setTurnstileReset((n) => n + 1);
     } catch (err) {
+      setTurnstileReset((n) => n + 1);
       if (err instanceof ApiError) {
         setFormError(err.message);
         if (err.fieldErrors) setFieldErrors(err.fieldErrors);
@@ -148,14 +153,16 @@ export function ConnectPage() {
     setFieldErrors({});
     setSubmitting(true);
     try {
-      const res = await api.submitEnquiry(payload);
+      const res = await api.submitEnquiry({ ...payload, turnstileToken });
       setReceipt({
         type: 'enquiry',
         referenceCode: res.referenceCode,
         status: res.status,
         acknowledgement: res.acknowledgement,
       });
+      setTurnstileReset((n) => n + 1);
     } catch (err) {
+      setTurnstileReset((n) => n + 1);
       if (err instanceof ApiError) {
         setFormError(err.message);
         if (err.fieldErrors) setFieldErrors(err.fieldErrors);
@@ -591,6 +598,8 @@ export function ConnectPage() {
                 )}
               </div>
 
+              <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
+
               <div className="mt-7">
                 <button
                   type="submit"
@@ -716,6 +725,8 @@ export function ConnectPage() {
                   <p className="mt-1.5 text-xs text-[#B91C1C]">{fieldErrors.consentAccepted}</p>
                 )}
               </div>
+
+              <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
 
               <div className="mt-7">
                 <button

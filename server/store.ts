@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type {
+  AnalyticsSummary,
   AssetRecord,
   AuditLogRecord,
   ContentItem,
@@ -25,6 +26,8 @@ export interface StoredCredential {
 export interface PortfolioDatabase {
   schemaVersion: number;
   adminBootstrapped: boolean;
+  sessionSecret?: string;
+  revokedSessions?: Array<{ sid: string; expiresAt: string }>;
   profiles: UserProfile[];
   credentials: StoredCredential[];
   contentItems: ContentItem[];
@@ -33,6 +36,7 @@ export interface PortfolioDatabase {
   enquiries: EnquiryRecord[];
   siteSettings: SiteSettings;
   auditLogs: AuditLogRecord[];
+  analytics?: AnalyticsSummary;
   counters: {
     meetingSeq: number;
     enquirySeq: number;
@@ -1092,7 +1096,7 @@ function createInitialSeed(): PortfolioDatabase {
       verificationStatus: 'verified',
       tags: ['Portrait', 'Atria University', 'Leadership'],
       gallery: {
-        imageUrl: '/assets/aistudio/citations_dea0e816.jpg',
+        imageUrl: '/src/assets/placeholder-portrait.svg',
         assetId: null,
         altText: 'Studio portrait of Dr. Madhavan Nair Rajeevan wearing a navy waistcoat with the Atria University emblem against a warm wood backdrop.',
         caption: 'Dr. Madhavan Nair Rajeevan, Vice Chancellor of Atria University, Bengaluru.',
@@ -1314,6 +1318,7 @@ function createInitialSeed(): PortfolioDatabase {
   return {
     schemaVersion: 1,
     adminBootstrapped: false,
+    revokedSessions: [],
     profiles,
     credentials: [],
     contentItems,
@@ -1322,6 +1327,15 @@ function createInitialSeed(): PortfolioDatabase {
     enquiries,
     siteSettings,
     auditLogs,
+    analytics: {
+      pageViews: {},
+      publicationViews: {},
+      searchTerms: {},
+      outboundClicks: {},
+      meetingCompletions: 0,
+      enquiryCompletions: 0,
+      updatedAt: now,
+    },
     counters: {
       meetingSeq: 102,
       enquirySeq: 101,

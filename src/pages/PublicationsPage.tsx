@@ -57,6 +57,9 @@ export function PublicationsListPage() {
       .then((res) => {
         if (!active) return;
         setItems(res.items);
+        if (query.trim().length >= 3) {
+          api.trackAnalyticsEvent('search_query', query.trim());
+        }
         if (res.facets.years.length > 0 && facets.years.length === 0) {
           setFacets(res.facets);
         }
@@ -180,6 +183,7 @@ export function PublicationsListPage() {
             <span className="text-xs text-[#4A5B68]">Research Area:</span>
             <button
               type="button"
+              aria-pressed={topic === ''}
               onClick={() => setTopic('')}
               className={`px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                 topic === ''
@@ -193,6 +197,7 @@ export function PublicationsListPage() {
               <button
                 key={area}
                 type="button"
+                aria-pressed={topic === area}
                 onClick={() => setTopic(area)}
                 className={`px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                   topic === area
@@ -206,7 +211,7 @@ export function PublicationsListPage() {
           </div>
 
           <div className="flex items-center gap-4 text-xs text-[#4A5B68]">
-            <span className="font-mono tabular-nums">
+            <span aria-live="polite" className="font-mono tabular-nums">
               {loading ? 'Searching...' : `${items.length} record${items.length === 1 ? '' : 's'}`}
             </span>
             {hasFilters && (
@@ -369,6 +374,7 @@ export function PublicationDetailPage({ slug }: { slug: string }) {
       .then((res) => {
         setItem(res.item);
         setRelated(res.related);
+        api.trackAnalyticsEvent('publication_view', res.item.slug);
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));

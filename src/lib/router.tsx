@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { api } from './api';
 
 interface RouterContextValue {
   pathname: string;
@@ -124,6 +125,10 @@ export function usePageSeo(config: {
       script.type = 'application/ld+json';
       script.textContent = JSON.stringify(config.jsonLd);
       document.head.appendChild(script);
+    }
+
+    if (!pathname.startsWith('/admin')) {
+      api.trackAnalyticsEvent('page_view', pathname);
     }
   }, [config.title, config.description, config.jsonLd, pathname]);
 }

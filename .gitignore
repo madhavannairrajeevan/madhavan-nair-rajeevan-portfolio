@@ -1,8 +1,36 @@
+# Dependencies & Build Outputs
 node_modules/
-build/
 dist/
+build/
 coverage/
-.DS_Store
+.vite/
+.vercel/
+*.tsbuildinfo
+
+# Logs & Runtime Artifacts
 *.log
-.env*
+npm-debug.log*
+backups/
+data/uploads/
+bun.lock
+
+# Environment & Secrets
+.env
+.env.*
 !.env.example
+
+# OS, Editor & Temporary Files
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Ignore extra markdown docs (keep root README.md)
+*.md
+!README.md
+docs/
+public/assets/aistudio/
