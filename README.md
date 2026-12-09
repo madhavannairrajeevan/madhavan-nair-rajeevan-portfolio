@@ -61,7 +61,7 @@ See [`.env.example`](.env.example) for the full template:
 
 ## Database Setup & Migrations
 
-Run the SQL migrations in order inside your Supabase **SQL Editor** (for both Staging and Production projects):
+Run the SQL migrations in order inside your **Production Supabase** project's **SQL Editor** (local development uses the JSON fallback store in `data/portfolio-db.json` without needing a separate Staging Supabase project):
 
 1. `supabase/migrations/0001_initial_schema.sql` — Normalized tables, `GIN` full-text search index, Storage buckets, and strict Row Level Security (RLS) policies
 2. `supabase/migrations/0002_relational_parity_and_retention.sql` — Distributed `check_rate_limit` RPC, `revoked_sessions`, asset versioning, notification retry fields, and retention timestamps
@@ -80,7 +80,7 @@ Run the SQL migrations in order inside your Supabase **SQL Editor** (for both St
 
 - **Vercel (Hobby / Free & Pro):** Configured via `vercel.json` (`npm run build`, output `dist`, API entry `api/index.ts`, HSTS/CSP security headers, and a once-daily `/api/cron/maintenance` schedule compatible with Vercel Hobby). Configure environment secrets in Vercel Project Settings and attach your custom domain with `SPF`, `DKIM`, and `DMARC` DNS records for your sending domain.
 - **Supabase Free Tier Notes:**
-  - Free tier supports up to 2 active projects (Staging + Production), 500 MB database, and 1 GB Storage.
+  - Single Production Supabase project (500 MB database, 1 GB Storage); local dev and CI tests run against the local JSON fallback store.
   - Free-tier projects auto-pause after 7 days of inactivity; the daily `/api/cron/maintenance` job (when `CRON_SECRET` is set) keeps the database active automatically.
   - Supabase Storage Image Transformations (`SUPABASE_IMAGE_TRANSFORMS="true"`) are Pro-only; by default thumbnails safely serve the original image without errors on Free tier.
   - Automated daily database backups require Supabase Pro; on Free tier, run `npm run backup:supabase` (or enable the GitHub Actions backup workflow with `SUPABASE_URL` & `SUPABASE_SERVICE_ROLE_KEY` secrets) and verify with `npx tsx scripts/backup-supabase.ts --verify backups/<timestamp>`.
