@@ -33,7 +33,7 @@ function sha256(buf: Buffer | string): string {
   return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
-function verifyBackupDirectory(targetDir: string): void {
+export function verifyBackupDirectory(targetDir: string): number {
   const manifestPath = path.join(targetDir, 'manifest.json');
   if (!fs.existsSync(manifestPath)) {
     throw new Error(`Manifest not found at ${manifestPath}`);
@@ -57,7 +57,60 @@ function verifyBackupDirectory(targetDir: string): void {
     }
     checked += 1;
   }
-  console.log(`Backup verification passed: ${checked} file(s) matched SHA-256 manifest.`);
+  return checked;
+}
+
+async function runRestoreDrill(targetDir: string): Promise<void> {
+  const url = process.env.SUPABASE_URL?.trim();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !serviceKey) {
+    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for restore.');
+  }
+
+  const verifiedCount = verifyBackupDirectory(targetDir);
+  console.log(`Verified ${verifiedCount} backup artifact(s) against SHA-256 manifest.`);
+
+  const client = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  // Restore normalized tables in foreign-key dependency order
+  for (const table of TABLES) {
+    const jsonPath = path.join(targetDir, 'tables', `${table}.json`);
+    if (!fs.existsSync(jsonPath)) continue;
+    const rows = JSON.parse(fs.readFileSync(jsonPath, 'utf-8')) as Array<Record<string, unknown>>;
+    if (rows.length === 0) continue;
+
+    // Strip generated tsvector column on content_items before upsert
+    const sanitizedRows =
+      table === 'content_items'
+        ? rows.map(({ search_vector: _sv, ...rest }) => rest)
+        : rows;
+
+    const { error } = await client.from(table).upsert(sanitizedRows);
+    if (error) {
+      throw new Error(`Restore failed for table ${table}: ${error.message}`);
+    }
+    console.log(`Restored ${sanitizedRows.length} row(s) into ${table}.`);
+  }
+
+  // Restore Storage objects
+  const buckets = [
+    process.env.SUPABASE_STORAGE_PUBLIC_BUCKET?.trim() || 'portfolio-public',
+    process.env.SUPABASE_STORAGE_PRIVATE_BUCKET?.trim() || 'portfolio-private',
+  ];
+  for (const bucket of buckets) {
+    const bucketDir = path.join(targetDir, 'storage', bucket);
+    if (!fs.existsSync(bucketDir)) continue;
+    for (const fileName of fs.readdirSync(bucketDir)) {
+      const buf = fs.readFileSync(path.join(bucketDir, fileName));
+      const { error } = await client.storage.from(bucket).upload(fileName, buf, { upsert: true });
+      if (error) {
+        throw new Error(`Storage restore failed for ${bucket}/${fileName}: ${error.message}`);
+      }
+    }
+    console.log(`Restored Storage objects into bucket ${bucket}.`);
+  }
 }
 
 async function runBackup(outDirArg?: string): Promise<void> {
@@ -137,7 +190,18 @@ async function main() {
   if (verifyIdx !== -1) {
     const dir = args[verifyIdx + 1];
     if (!dir) throw new Error('Provide a backup directory path after --verify');
-    verifyBackupDirectory(path.resolve(process.cwd(), dir));
+    const checked = verifyBackupDirectory(path.resolve(process.cwd(), dir));
+    console.log(`Backup verification passed: ${checked} file(s) matched SHA-256 manifest.`);
+    return;
+  }
+  const restoreIdx = args.indexOf('--restore');
+  if (restoreIdx !== -1) {
+    const dir = args[restoreIdx + 1];
+    if (!dir) throw new Error('Provide a backup directory path after --restore');
+    if (!args.includes('--confirm')) {
+      throw new Error('Pass --confirm to execute database & storage restore.');
+    }
+    await runRestoreDrill(path.resolve(process.cwd(), dir));
     return;
   }
   const outIdx = args.indexOf('--out');
@@ -145,7 +209,14 @@ async function main() {
   await runBackup(outDir);
 }
 
-main().catch((err) => {
-  console.error(err instanceof Error ? err.message : err);
-  process.exit(1);
-});
+const isCliEntry =
+  typeof process !== 'undefined' &&
+  process.argv[1] &&
+  path.resolve(process.argv[1]).endsWith(path.join('scripts', 'backup-supabase.ts'));
+
+if (isCliEntry) {
+  main().catch((err) => {
+    console.error(err instanceof Error ? err.message : err);
+    process.exit(1);
+  });
+}

@@ -1344,7 +1344,9 @@ function createInitialSeed(): PortfolioDatabase {
 }
 
 let cachedDb: PortfolioDatabase | null = null;
-let supabaseHydrated = false;
+let supabaseInitialized = false;
+let lastHydratedAt = 0;
+const SUPABASE_REFRESH_TTL_MS = 2000;
 
 function ensureDirectories() {
   try {
@@ -1359,19 +1361,28 @@ function ensureDirectories() {
   }
 }
 
-export async function hydrateStoreFromSupabase(): Promise<void> {
-  if (!isSupabaseConfigured() || supabaseHydrated) return;
-  supabaseHydrated = true;
+export async function hydrateStoreFromSupabase(force = false): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  const now = Date.now();
+  if (!force && supabaseInitialized && now - lastHydratedAt < SUPABASE_REFRESH_TTL_MS) {
+    return;
+  }
 
   const remote = await loadPortfolioStateFromSupabase();
   if (remote && Array.isArray(remote.contentItems)) {
     cachedDb = remote;
+    supabaseInitialized = true;
+    lastHydratedAt = Date.now();
     return;
   }
 
-  // First-time Supabase initialization: seed remote PostgreSQL with baseline portfolio
-  const initial = getDb();
-  await syncPortfolioStateToSupabase(initial);
+  if (!supabaseInitialized) {
+    supabaseInitialized = true;
+    // First-time Supabase initialization: seed normalized PostgreSQL tables
+    const initial = getDb();
+    await syncPortfolioStateToSupabase(initial);
+    lastHydratedAt = Date.now();
+  }
 }
 
 export function getDb(): PortfolioDatabase {
@@ -1393,6 +1404,7 @@ export function getDb(): PortfolioDatabase {
 
 export function saveDb(db: PortfolioDatabase): void {
   cachedDb = db;
+  lastHydratedAt = Date.now();
   try {
     ensureDirectories();
     const tempPath = `${DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;

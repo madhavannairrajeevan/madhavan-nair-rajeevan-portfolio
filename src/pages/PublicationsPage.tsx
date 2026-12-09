@@ -13,8 +13,11 @@ export function PublicationsListPage() {
   const [pubType, setPubType] = useState(initialParams.get('type') || '');
   const [topic, setTopic] = useState(initialParams.get('topic') || '');
   const [author, setAuthor] = useState(initialParams.get('author') || '');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   const [items, setItems] = useState<ContentItem[]>([]);
+  const [total, setTotal] = useState(0);
   const [facets, setFacets] = useState<{
     years: number[];
     publicationTypes: string[];
@@ -53,10 +56,13 @@ export function PublicationsListPage() {
         publicationType: pubType || undefined,
         topic: topic || undefined,
         author: author.trim() || undefined,
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
       })
       .then((res) => {
         if (!active) return;
         setItems(res.items);
+        setTotal(res.total);
         if (query.trim().length >= 3) {
           api.trackAnalyticsEvent('search_query', query.trim());
         }
@@ -74,9 +80,14 @@ export function PublicationsListPage() {
     return () => {
       active = false;
     };
+  }, [query, year, pubType, topic, author, page]);
+
+  useEffect(() => {
+    setPage(1);
   }, [query, year, pubType, topic, author]);
 
   const hasFilters = Boolean(query || year || pubType || topic || author);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const clearFilters = () => {
     setQuery('');
@@ -212,7 +223,7 @@ export function PublicationsListPage() {
 
           <div className="flex items-center gap-4 text-xs text-[#4A5B68]">
             <span aria-live="polite" className="font-mono tabular-nums">
-              {loading ? 'Searching...' : `${items.length} record${items.length === 1 ? '' : 's'}`}
+              {loading ? 'Searching...' : `${total} record${total === 1 ? '' : 's'}`}
             </span>
             {hasFilters && (
               <button
@@ -334,6 +345,35 @@ export function PublicationsListPage() {
               </article>
             ))}
           </div>
+        )}
+
+        {!loading && totalPages > 1 && (
+          <nav
+            aria-label="Publications pagination"
+            className="mt-6 flex items-center justify-between border border-[#E5E0D5] bg-white px-5 py-3 text-xs text-[#4A5B68]"
+          >
+            <span className="font-mono tabular-nums">
+              Page {page} of {totalPages} ({total} records)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-1.5 font-medium text-[#14212B] hover:border-[#0F5C5E] disabled:opacity-45"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-1.5 font-medium text-[#14212B] hover:border-[#0F5C5E] disabled:opacity-45"
+              >
+                Next
+              </button>
+            </div>
+          </nav>
         )}
       </div>
     </div>

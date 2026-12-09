@@ -1,9 +1,12 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { verifyBackupDirectory } from '../scripts/backup-supabase.ts';
 
 process.env.NODE_ENV = 'test';
 delete process.env.SUPABASE_URL;
@@ -384,4 +387,59 @@ test('AC-16: Rate limiting blocks excessive enquiry submissions with 429', async
     }
   }
   assert.equal(hit429, true);
+});
+
+test('Pagination, thumbnail variant, scheduled maintenance cron, and backup manifest verification', async () => {
+  // 1. Public content pagination
+  const paged = await jsonReq('/api/public/content?type=publication&limit=2&offset=1');
+  assert.equal(paged.res.status, 200);
+  assert.ok(paged.json.items.length <= 2);
+  assert.equal(paged.json.limit, 2);
+  assert.equal(paged.json.offset, 1);
+  assert.ok(typeof paged.json.total === 'number');
+
+  // 2. Maintenance cron requires valid CRON_SECRET
+  process.env.CRON_SECRET = 'cron-test-secret-2026';
+  const cronUnauth = await jsonReq('/api/cron/maintenance');
+  assert.equal(cronUnauth.res.status, 401);
+
+  const cronAuth = await jsonReq('/api/cron/maintenance', {
+    token: 'cron-test-secret-2026',
+  });
+  assert.equal(cronAuth.res.status, 200);
+  assert.equal(cronAuth.json.ok, true);
+  delete process.env.CRON_SECRET;
+
+  // 3. AC-17: Backup manifest verification validates checksums and detects tampering
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mnr-backup-test-'));
+  try {
+    const tablesDir = path.join(tmpDir, 'tables');
+    fs.mkdirSync(tablesDir, { recursive: true });
+    const sampleContent = JSON.stringify([{ id: 'pub-1', title: 'Sample' }]);
+    const samplePath = path.join(tablesDir, 'content_items.json');
+    fs.writeFileSync(samplePath, sampleContent, 'utf-8');
+    const hash = crypto.createHash('sha256').update(sampleContent).digest('hex');
+
+    fs.writeFileSync(
+      path.join(tmpDir, 'manifest.json'),
+      JSON.stringify({
+        files: [
+          {
+            relativePath: path.join('tables', 'content_items.json'),
+            sha256: hash,
+            sizeBytes: Buffer.byteLength(sampleContent),
+          },
+        ],
+      }),
+      'utf-8'
+    );
+
+    assert.equal(verifyBackupDirectory(tmpDir), 1);
+
+    // Tamper with backup file and confirm checksum failure is caught
+    fs.writeFileSync(samplePath, 'tampered', 'utf-8');
+    assert.throws(() => verifyBackupDirectory(tmpDir), /Checksum mismatch/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

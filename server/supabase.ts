@@ -1,9 +1,15 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
+  AnalyticsSummary,
   AssetRecord,
   AuditLogRecord,
   ContentItem,
   ContentType,
+  EnquiryRecord,
+  MeetingRequestRecord,
+  ProfileSettings,
+  RoutingSettings,
+  UserProfile,
 } from '../src/shared/types.ts';
 import type { PortfolioDatabase } from './store.ts';
 
@@ -11,8 +17,6 @@ export const SUPABASE_PUBLIC_BUCKET =
   process.env.SUPABASE_STORAGE_PUBLIC_BUCKET?.trim() || 'portfolio-public';
 export const SUPABASE_PRIVATE_BUCKET =
   process.env.SUPABASE_STORAGE_PRIVATE_BUCKET?.trim() || 'portfolio-private';
-
-const STATE_SETTING_KEY = 'portfolio_app_state';
 
 let cachedAdminClient: SupabaseClient | null = null;
 let cachedPublicClient: SupabaseClient | null = null;
@@ -296,30 +300,177 @@ export async function getPublishedContentBySlugFromSupabase(
 }
 
 // ============================================================================
-// FULL RELATIONAL SYNC & BOOTSTRAP HYDRATION
+// FULL RELATIONAL LOAD & SYNC (Normalized PostgreSQL Tables — No JSON Blob)
 // ============================================================================
 export async function loadPortfolioStateFromSupabase(): Promise<PortfolioDatabase | null> {
   const client = getSupabaseAdminClient();
   if (!client) return null;
 
   try {
-    const { data, error } = await client
-      .from('site_settings')
-      .select('value')
-      .eq('key', STATE_SETTING_KEY)
-      .maybeSingle();
+    const [
+      settingsRes,
+      contentRes,
+      assetsRes,
+      meetingsRes,
+      enquiriesRes,
+      auditRes,
+      profilesRes,
+    ] = await Promise.all([
+      client.from('site_settings').select('key, value, updated_by, updated_at'),
+      client.from('content_items').select(CONTENT_SELECT).order('updated_at', { ascending: false }),
+      client.from('assets').select('*').order('created_at', { ascending: false }),
+      client.from('meeting_requests').select('*').order('created_at', { ascending: false }),
+      client.from('enquiries').select('*').order('created_at', { ascending: false }),
+      client.from('audit_logs').select('*').order('timestamp', { ascending: false }).limit(500),
+      client.from('profiles').select('*').order('created_at', { ascending: true }),
+    ]);
 
-    if (error) {
-      console.error('[supabase] Failed reading portfolio state:', error.message);
+    if (contentRes.error) {
+      console.error('[supabase] Failed reading relational tables:', contentRes.error.message);
       return null;
     }
 
-    if (data?.value && typeof data.value === 'object') {
-      return data.value as PortfolioDatabase;
+    const contentRows = contentRes.data ?? [];
+    const settingsMap = new Map<string, { value: any; updated_by: string; updated_at: string }>();
+    for (const row of settingsRes.data ?? []) {
+      settingsMap.set(row.key, row);
     }
-    return null;
+
+    // If normalized content_items table is empty, check if initial seed is needed
+    if (contentRows.length === 0 && !settingsMap.has('profile')) {
+      return null;
+    }
+
+    const profileSetting = settingsMap.get('profile');
+    const routingSetting = settingsMap.get('routing');
+    const analyticsSetting = settingsMap.get('analytics');
+    const countersSetting = settingsMap.get('counters');
+    const authMetaSetting = settingsMap.get('auth_meta');
+
+    if (!profileSetting?.value || !routingSetting?.value) {
+      return null;
+    }
+
+    const contentItems: ContentItem[] = contentRows.map(mapRelationalRowToContentItem);
+
+    const assets: AssetRecord[] = (assetsRes.data ?? []).map((a: any) => ({
+      id: a.id,
+      storagePath: a.storage_path,
+      originalName: a.original_name,
+      mimeType: a.mime_type,
+      sizeBytes: Number(a.size_bytes),
+      checksum: a.checksum,
+      accessLevel: a.access_level,
+      category: a.category,
+      uploadedBy: a.uploaded_by,
+      createdAt: a.created_at,
+      version: a.version ?? 1,
+      previousVersions: Array.isArray(a.previous_versions) ? a.previous_versions : [],
+    }));
+
+    const meetingRequests: MeetingRequestRecord[] = (meetingsRes.data ?? []).map((m: any) => ({
+      id: m.id,
+      referenceCode: m.reference_code,
+      requesterName: m.requester_name,
+      requesterEmail: m.requester_email,
+      phone: m.phone ?? '',
+      organization: m.organization ?? '',
+      designation: m.designation ?? '',
+      purpose: m.purpose,
+      message: m.message,
+      preferredSlots: Array.isArray(m.preferred_slots) ? m.preferred_slots : [],
+      alternativeAvailability: m.alternative_availability ?? '',
+      meetingMode: m.meeting_mode,
+      timezone: m.timezone || 'Asia/Kolkata',
+      consentAccepted: Boolean(m.consent_accepted),
+      routingMode: m.routing_mode,
+      routedRecipient: m.routed_recipient,
+      notificationStatus: m.notification_status,
+      notificationLog: m.notification_log || '',
+      retryCount: m.retry_count ?? 0,
+      lastNotificationAttemptAt: m.last_notification_attempt_at ?? null,
+      anonymizedAt: m.anonymized_at ?? null,
+      status: m.status,
+      assignedTo: m.assigned_to ?? undefined,
+      internalNotes: m.internal_notes || '',
+      createdAt: m.created_at,
+      updatedAt: m.updated_at,
+    }));
+
+    const enquiries: EnquiryRecord[] = (enquiriesRes.data ?? []).map((e: any) => ({
+      id: e.id,
+      referenceCode: e.reference_code,
+      name: e.name,
+      email: e.email,
+      organization: e.organization ?? '',
+      subject: e.subject,
+      message: e.message,
+      consentAccepted: Boolean(e.consent_accepted),
+      status: e.status,
+      internalNotes: e.internal_notes || '',
+      anonymizedAt: e.anonymized_at ?? null,
+      createdAt: e.created_at,
+      updatedAt: e.updated_at,
+    }));
+
+    const auditLogs: AuditLogRecord[] = (auditRes.data ?? []).map((l: any) => ({
+      id: l.id,
+      actorId: l.actor_id,
+      actorName: l.actor_name,
+      actorRole: l.actor_role,
+      action: l.action,
+      targetType: l.target_type,
+      targetId: l.target_id,
+      summary: l.summary,
+      timestamp: l.timestamp,
+    }));
+
+    const profiles: UserProfile[] = (profilesRes.data ?? []).map((p: any) => ({
+      id: p.id,
+      email: p.email,
+      displayName: p.display_name,
+      role: p.role,
+      status: p.status,
+      createdAt: p.created_at,
+      updatedAt: p.updated_at,
+    }));
+
+    const authMeta = (authMetaSetting?.value ?? {}) as {
+      adminBootstrapped?: boolean;
+      sessionSecret?: string;
+      profilesFallback?: UserProfile[];
+      credentialsFallback?: PortfolioDatabase['credentials'];
+    };
+
+    const effectiveProfiles =
+      profiles.length > 0 ? profiles : authMeta.profilesFallback ?? [];
+
+    return {
+      schemaVersion: 2,
+      adminBootstrapped: Boolean(authMeta.adminBootstrapped),
+      sessionSecret: authMeta.sessionSecret,
+      revokedSessions: [],
+      profiles: effectiveProfiles,
+      credentials: authMeta.credentialsFallback ?? [],
+      contentItems,
+      assets,
+      meetingRequests,
+      enquiries,
+      siteSettings: {
+        profile: profileSetting.value as ProfileSettings,
+        routing: routingSetting.value as RoutingSettings,
+        updatedBy: profileSetting.updated_by || 'system',
+        updatedAt: profileSetting.updated_at || new Date().toISOString(),
+      },
+      auditLogs,
+      analytics: analyticsSetting?.value as AnalyticsSummary | undefined,
+      counters: (countersSetting?.value as { meetingSeq: number; enquirySeq: number }) ?? {
+        meetingSeq: 102 + meetingRequests.length,
+        enquirySeq: 101 + enquiries.length,
+      },
+    };
   } catch (err) {
-    console.error('[supabase] Unexpected error reading state:', err);
+    console.error('[supabase] Unexpected error reading relational tables:', err);
     return null;
   }
 }
@@ -334,14 +485,8 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
   try {
     const now = new Date().toISOString();
 
-    // 1. Persist canonical settings + state snapshot
+    // 1. Persist structured site_settings keys (without monolithic JSON blob)
     const settingsRows = [
-      {
-        key: STATE_SETTING_KEY,
-        value: db,
-        updated_by: db.siteSettings.updatedBy || 'system',
-        updated_at: now,
-      },
       {
         key: 'profile',
         value: db.siteSettings.profile,
@@ -354,6 +499,33 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
         updated_by: db.siteSettings.updatedBy || 'system',
         updated_at: now,
       },
+      {
+        key: 'counters',
+        value: db.counters,
+        updated_by: db.siteSettings.updatedBy || 'system',
+        updated_at: now,
+      },
+      {
+        key: 'auth_meta',
+        value: {
+          adminBootstrapped: db.adminBootstrapped,
+          sessionSecret: db.sessionSecret,
+          profilesFallback: db.profiles,
+          credentialsFallback: db.credentials,
+        },
+        updated_by: db.siteSettings.updatedBy || 'system',
+        updated_at: now,
+      },
+      ...(db.analytics
+        ? [
+            {
+              key: 'analytics',
+              value: db.analytics,
+              updated_by: 'analytics',
+              updated_at: now,
+            },
+          ]
+        : []),
     ];
 
     const { error: settingsErr } = await client
@@ -664,14 +836,22 @@ export async function uploadBufferToSupabaseStorage(
 }
 
 export async function downloadAssetFromSupabaseStorage(
-  asset: AssetRecord
+  asset: AssetRecord,
+  variant: 'original' | 'thumb' = 'original'
 ): Promise<{ ok: boolean; buffer?: Buffer; signedUrl?: string; error?: string }> {
   const client = getSupabaseAdminClient();
   if (!client) return { ok: false, error: 'Supabase not configured' };
 
   const bucket = asset.accessLevel === 'public' ? SUPABASE_PUBLIC_BUCKET : SUPABASE_PRIVATE_BUCKET;
 
-  const { data, error } = await client.storage.from(bucket).download(asset.storagePath);
+  const downloadOptions =
+    variant === 'thumb' && asset.mimeType.startsWith('image/')
+      ? { transform: { width: 320, height: 320, resize: 'cover' as const } }
+      : undefined;
+
+  const { data, error } = await client.storage
+    .from(bucket)
+    .download(asset.storagePath, downloadOptions);
   if (error || !data) {
     return { ok: false, error: error?.message || 'File not found in Supabase Storage' };
   }
@@ -882,6 +1062,150 @@ export async function sendSupabasePasswordRecovery(
       ok: false,
       error: err instanceof Error ? err.message : 'Password recovery failed',
     };
+  }
+}
+
+export async function updateSupabasePasswordWithToken(
+  accessToken: string,
+  newPassword: string
+): Promise<{ ok: boolean; email?: string; error?: string }> {
+  const verified = await verifySupabaseAuthUser(accessToken);
+  const adminClient = getSupabaseAdminClient();
+  if (!verified || !adminClient) {
+    return { ok: false, error: 'Invalid or expired password recovery token.' };
+  }
+  const { error } = await adminClient.auth.admin.updateUserById(verified.id, {
+    password: newPassword,
+  });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, email: verified.email };
+}
+
+export async function updateSupabaseAdminUser(input: {
+  id: string;
+  email: string;
+  role?: string;
+  status?: 'active' | 'inactive';
+  password?: string;
+}): Promise<void> {
+  const client = getSupabaseAdminClient();
+  if (!client) return;
+  try {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      input.id
+    );
+    if (isUuid) {
+      if (input.password) {
+        await client.auth.admin.updateUserById(input.id, { password: input.password });
+      }
+      await client
+        .from('profiles')
+        .update({
+          ...(input.role ? { role: input.role } : {}),
+          ...(input.status ? { status: input.status } : {}),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', input.id);
+    }
+  } catch {
+    // Non-fatal fallback
+  }
+}
+
+export async function listSupabaseMfaFactors(accessToken: string): Promise<{
+  ok: boolean;
+  factors: Array<{ id: string; friendlyName: string; status: string }>;
+}> {
+  const url = process.env.SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key || !accessToken) return { ok: false, factors: [] };
+
+  try {
+    const scopedClient = createClient(url, key, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await scopedClient.auth.mfa.listFactors();
+    if (error) return { ok: false, factors: [] };
+    return {
+      ok: true,
+      factors: (data?.totp ?? []).map((f) => ({
+        id: f.id,
+        friendlyName: f.friendly_name || 'Authenticator App',
+        status: f.status,
+      })),
+    };
+  } catch {
+    return { ok: false, factors: [] };
+  }
+}
+
+export async function enrollSupabaseTotpFactor(
+  accessToken: string,
+  friendlyName = 'VC Office Authenticator'
+): Promise<{
+  ok: boolean;
+  factorId?: string;
+  qrCode?: string;
+  secret?: string;
+  uri?: string;
+  error?: string;
+}> {
+  const url = process.env.SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) return { ok: false, error: 'Supabase Auth not configured' };
+
+  try {
+    const scopedClient = createClient(url, key, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await scopedClient.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName,
+    });
+    if (error || !data) {
+      return { ok: false, error: error?.message || 'Unable to start 2FA enrollment' };
+    }
+    return {
+      ok: true,
+      factorId: data.id,
+      qrCode: data.totp.qr_code,
+      secret: data.totp.secret,
+      uri: data.totp.uri,
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : '2FA enrollment failed' };
+  }
+}
+
+export async function verifySupabaseTotpEnrollment(
+  accessToken: string,
+  factorId: string,
+  code: string
+): Promise<{ ok: boolean; error?: string }> {
+  const res = await verifySupabaseMfaChallenge(accessToken, factorId, code);
+  return { ok: res.ok, error: res.error };
+}
+
+export async function unenrollSupabaseTotpFactor(
+  accessToken: string,
+  factorId: string
+): Promise<{ ok: boolean; error?: string }> {
+  const url = process.env.SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) return { ok: false, error: 'Supabase Auth not configured' };
+
+  try {
+    const scopedClient = createClient(url, key, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error } = await scopedClient.auth.mfa.unenroll({ factorId });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Failed to disable 2FA' };
   }
 }
 

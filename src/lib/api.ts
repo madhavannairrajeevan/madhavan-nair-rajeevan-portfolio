@@ -96,6 +96,53 @@ async function requestJson<T>(
   return data as T;
 }
 
+function postWithProgress<T>(
+  url: string,
+  payload: unknown,
+  token: string,
+  onProgress: (percent: number) => void
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.setRequestHeader('X-Requested-With', 'fetch');
+    if (token && token !== 'cookie-session') {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable) {
+        onProgress(Math.min(99, Math.round((evt.loaded / evt.total) * 100)));
+      }
+    };
+    xhr.onload = () => {
+      onProgress(100);
+      let data: any = {};
+      try {
+        data = JSON.parse(xhr.responseText || '{}');
+      } catch {
+        data = {};
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data as T);
+      } else {
+        reject(
+          new ApiError(
+            typeof data?.error === 'string' ? data.error : 'Upload failed. Please try again.',
+            xhr.status,
+            data?.errors
+          )
+        );
+      }
+    };
+    xhr.onerror = () => {
+      reject(new ApiError('Network error during file upload.', 0));
+    };
+    xhr.send(JSON.stringify(payload));
+  });
+}
+
 export const api = {
   // Public
   getPublicOverview: () => requestJson<PublicOverviewResponse>('/api/public/overview'),
@@ -108,6 +155,8 @@ export const api = {
     publicationType?: string;
     author?: string;
     topic?: string;
+    limit?: number;
+    offset?: number;
   }) => {
     const qs = new URLSearchParams();
     if (params.type) qs.set('type', params.type);
@@ -116,6 +165,8 @@ export const api = {
     if (params.publicationType) qs.set('publicationType', params.publicationType);
     if (params.author) qs.set('author', params.author);
     if (params.topic) qs.set('topic', params.topic);
+    if (typeof params.limit === 'number') qs.set('limit', String(params.limit));
+    if (typeof params.offset === 'number') qs.set('offset', String(params.offset));
     return requestJson<PublicContentListResponse>(`/api/public/content?${qs.toString()}`);
   },
   getPublicContentDetail: (slug: string) =>
@@ -184,6 +235,36 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email }),
     }),
+  updatePasswordWithRecovery: (payload: { accessToken: string; password: string }) =>
+    requestJson<{ ok: boolean; message: string }>('/api/auth/update-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getMfaStatus: (token: string) =>
+    requestJson<{
+      supported: boolean;
+      factors: Array<{ id: string; friendlyName: string; status: string }>;
+    }>('/api/auth/mfa/status', {}, token),
+  enrollMfa: (token: string) =>
+    requestJson<{
+      ok: boolean;
+      factorId: string;
+      qrCode: string;
+      secret: string;
+      uri: string;
+    }>('/api/auth/mfa/enroll', { method: 'POST' }, token),
+  verifyMfaEnrollment: (token: string, payload: { factorId: string; code: string }) =>
+    requestJson<{ ok: boolean }>(
+      '/api/auth/mfa/enroll/verify',
+      { method: 'POST', body: JSON.stringify(payload) },
+      token
+    ),
+  unenrollMfa: (token: string, factorId: string) =>
+    requestJson<{ ok: boolean }>(
+      '/api/auth/mfa/unenroll',
+      { method: 'POST', body: JSON.stringify({ factorId }) },
+      token
+    ),
   logout: (token: string) =>
     requestJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }, token),
 
@@ -253,6 +334,30 @@ export const api = {
     ),
   getAssets: (token: string) =>
     requestJson<{ items: AssetRecord[] }>('/api/admin/assets', {}, token),
+  uploadAssetWithProgress: (
+    token: string,
+    payload: {
+      originalName: string;
+      mimeType: string;
+      base64Data: string;
+      accessLevel: 'public' | 'private';
+      category: AssetRecord['category'];
+    },
+    onProgress: (percent: number) => void
+  ) =>
+    postWithProgress<{ item: AssetRecord }>('/api/admin/assets', payload, token, onProgress),
+  replaceAssetWithProgress: (
+    token: string,
+    id: string,
+    payload: { originalName: string; mimeType: string; base64Data: string },
+    onProgress: (percent: number) => void
+  ) =>
+    postWithProgress<{ item: AssetRecord }>(
+      `/api/admin/assets/${encodeURIComponent(id)}/replace`,
+      payload,
+      token,
+      onProgress
+    ),
   uploadAsset: (
     token: string,
     payload: {

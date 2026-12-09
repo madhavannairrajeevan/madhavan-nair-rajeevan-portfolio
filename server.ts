@@ -57,9 +57,11 @@ import {
 import {
   checkDistributedRateLimitInSupabase,
   downloadAssetFromSupabaseStorage,
+  enrollSupabaseTotpFactor,
   getPublishedContentBySlugFromSupabase,
   isSupabaseAuthEnabled,
   isSupabaseConfigured,
+  listSupabaseMfaFactors,
   moveAssetBetweenSupabaseBuckets,
   provisionSupabaseAuthUser,
   queryPublishedContentFromSupabase,
@@ -67,8 +69,12 @@ import {
   signInViaSupabaseAuth,
   SUPABASE_PRIVATE_BUCKET,
   SUPABASE_PUBLIC_BUCKET,
+  unenrollSupabaseTotpFactor,
+  updateSupabaseAdminUser,
+  updateSupabasePasswordWithToken,
   uploadBufferToSupabaseStorage,
   verifySupabaseMfaChallenge,
+  verifySupabaseTotpEnrollment,
 } from './server/supabase.ts';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -456,6 +462,8 @@ app.get('/api/public/content', async (req, res) => {
   res.json({
     items: pagedItems.map(sanitizePublicContent),
     total,
+    limit,
+    offset,
     facets: {
       years,
       publicationTypes,
@@ -887,7 +895,7 @@ app.post('/api/auth/login', async (req, res) => {
           summary: `${matchedProfile.displayName} (${matchedProfile.role}) signed in via Supabase Auth.`,
         });
         saveDb(db);
-        const session = createSession(matchedProfile.id);
+        const session = createSession(matchedProfile.id, supaRes.accessToken);
         setSessionCookie(req, res, session.token);
         res.json({ token: session.token, expiresAt: session.expiresAt, user: matchedProfile });
         return;
@@ -966,9 +974,118 @@ app.post('/api/auth/mfa/verify', async (req, res) => {
   });
   saveDb(db);
 
-  const session = createSession(user.id);
+  const session = createSession(user.id, mfaChallengeToken);
   setSessionCookie(req, res, session.token);
   res.json({ token: session.token, expiresAt: session.expiresAt, user });
+});
+
+app.post('/api/auth/update-password', async (req, res) => {
+  const accessToken = typeof req.body?.accessToken === 'string' ? req.body.accessToken.trim() : '';
+  const newPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!accessToken || newPassword.length < 8) {
+    res.status(400).json({ error: 'Valid recovery token and password (min 8 chars) are required.' });
+    return;
+  }
+
+  const updated = await updateSupabasePasswordWithToken(accessToken, newPassword);
+  if (!updated.ok || !updated.email) {
+    res.status(400).json({ error: updated.error || 'Unable to update password.' });
+    return;
+  }
+
+  const db = getDb();
+  const profile = db.profiles.find((p) => p.email.toLowerCase() === updated.email);
+  if (profile) {
+    const { salt, hash } = hashPassword(newPassword);
+    db.credentials = db.credentials.filter((c) => c.userId !== profile.id);
+    db.credentials.push({ userId: profile.id, passwordSalt: salt, passwordHash: hash });
+    recordAuditLog(db, {
+      actorId: profile.id,
+      actorName: profile.displayName,
+      actorRole: profile.role,
+      action: 'PASSWORD_UPDATED_VIA_RECOVERY',
+      targetType: 'user',
+      targetId: profile.id,
+      summary: `${profile.email} updated password via recovery flow.`,
+    });
+    saveDb(db);
+  }
+  res.json({ ok: true, message: 'Password updated. You may now sign in with your new password.' });
+});
+
+app.get('/api/auth/mfa/status', requireAuth, async (req: AuthRequest, res) => {
+  if (!isSupabaseAuthEnabled() || !req.supaAccessToken) {
+    res.json({ supported: false, factors: [] });
+    return;
+  }
+  const result = await listSupabaseMfaFactors(req.supaAccessToken);
+  res.json({ supported: result.ok, factors: result.factors });
+});
+
+app.post('/api/auth/mfa/enroll', requireAuth, async (req: AuthRequest, res) => {
+  if (!isSupabaseAuthEnabled() || !req.supaAccessToken) {
+    res.status(400).json({
+      error: 'Sign in with a Supabase Auth staff account to enroll TOTP 2FA.',
+    });
+    return;
+  }
+  const enrolled = await enrollSupabaseTotpFactor(req.supaAccessToken);
+  if (!enrolled.ok) {
+    res.status(400).json({ error: enrolled.error || 'Unable to start 2FA enrollment.' });
+    return;
+  }
+  res.json(enrolled);
+});
+
+app.post('/api/auth/mfa/enroll/verify', requireAuth, async (req: AuthRequest, res) => {
+  const factorId = typeof req.body?.factorId === 'string' ? req.body.factorId : '';
+  const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+  if (!req.supaAccessToken || !factorId || !/^\d{6}$/.test(code)) {
+    res.status(400).json({ error: 'Valid factorId and 6-digit authenticator code are required.' });
+    return;
+  }
+  const verified = await verifySupabaseTotpEnrollment(req.supaAccessToken, factorId, code);
+  if (!verified.ok) {
+    res.status(400).json({ error: verified.error || 'Invalid verification code.' });
+    return;
+  }
+  const db = getDb();
+  recordAuditLog(db, {
+    actorId: req.authUser!.id,
+    actorName: req.authUser!.displayName,
+    actorRole: req.authUser!.role,
+    action: 'ADMIN_MFA_ENROLLED',
+    targetType: 'user',
+    targetId: req.authUser!.id,
+    summary: `${req.authUser!.displayName} enabled TOTP 2FA.`,
+  });
+  saveDb(db);
+  res.json({ ok: true });
+});
+
+app.post('/api/auth/mfa/unenroll', requireAuth, async (req: AuthRequest, res) => {
+  const factorId = typeof req.body?.factorId === 'string' ? req.body.factorId : '';
+  if (!req.supaAccessToken || !factorId) {
+    res.status(400).json({ error: 'Valid factorId is required.' });
+    return;
+  }
+  const removed = await unenrollSupabaseTotpFactor(req.supaAccessToken, factorId);
+  if (!removed.ok) {
+    res.status(400).json({ error: removed.error || 'Unable to remove 2FA factor.' });
+    return;
+  }
+  const db = getDb();
+  recordAuditLog(db, {
+    actorId: req.authUser!.id,
+    actorName: req.authUser!.displayName,
+    actorRole: req.authUser!.role,
+    action: 'ADMIN_MFA_REMOVED',
+    targetType: 'user',
+    targetId: req.authUser!.id,
+    summary: `${req.authUser!.displayName} removed a TOTP 2FA factor.`,
+  });
+  saveDb(db);
+  res.json({ ok: true });
 });
 
 app.post('/api/auth/password-reset', async (req, res) => {
@@ -1056,9 +1173,10 @@ app.get('/api/assets/:id', async (req, res) => {
     `${asset.mimeType.startsWith('image/') ? 'inline' : 'attachment'}; filename="${asset.originalName.replace(/[^a-zA-Z0-9._-]/g, '_')}"`
   );
 
-  // Prefer Supabase Storage when configured
+  // Prefer Supabase Storage when configured (supports image thumbnail transforms)
+  const variant = req.query.variant === 'thumb' ? 'thumb' : 'original';
   if (isSupabaseConfigured()) {
-    const remote = await downloadAssetFromSupabaseStorage(asset);
+    const remote = await downloadAssetFromSupabaseStorage(asset, variant);
     if (remote.ok && remote.buffer) {
       res.send(remote.buffer);
       return;
@@ -1094,10 +1212,28 @@ app.get('/api/admin/overview', requireAuth, (req: AuthRequest, res) => {
       ? db.siteSettings.routing.vcEmail
       : db.siteSettings.routing.paEmail;
 
+  const failedEmailCount = db.meetingRequests.filter(
+    (m) => m.notificationStatus === 'failed'
+  ).length;
+  const pendingEmailCount = db.meetingRequests.filter(
+    (m) => m.notificationStatus === 'logged_pending_smtp'
+  ).length;
+
   if (!activeRecipient) {
     alerts.push({
       level: 'warning',
       message: `Meeting request routing (${db.siteSettings.routing.routingMode}) does not have a recipient email configured yet. Requests remain safely stored in the dashboard queue.`,
+    });
+  }
+  if (failedEmailCount > 0) {
+    alerts.push({
+      level: 'warning',
+      message: `${failedEmailCount} meeting notification email${failedEmailCount === 1 ? ' failed' : 's failed'} to deliver. Open Meeting Requests to retry or check Resend/SMTP credentials.`,
+    });
+  } else if (pendingEmailCount > 0 && getEmailProviderSummary().configured) {
+    alerts.push({
+      level: 'info',
+      message: `${pendingEmailCount} earlier meeting request${pendingEmailCount === 1 ? ' is' : 's are'} awaiting retry delivery.`,
     });
   }
   if (reviewCount > 0) {
@@ -1786,7 +1922,7 @@ app.post('/api/admin/users', requireAuth, requirePermission('users:manage'), asy
   res.status(201).json({ item: newUser });
 });
 
-app.patch('/api/admin/users/:id', requireAuth, requirePermission('users:manage'), (req: AuthRequest, res) => {
+app.patch('/api/admin/users/:id', requireAuth, requirePermission('users:manage'), async (req: AuthRequest, res) => {
   const db = getDb();
   const target = db.profiles.find((p) => p.id === req.params.id);
   if (!target) {
@@ -1813,12 +1949,26 @@ app.patch('/api/admin/users/:id', requireAuth, requirePermission('users:manage')
   if (nextStatus === 'active' || nextStatus === 'inactive') {
     target.status = nextStatus;
   }
-  if (typeof req.body?.password === 'string' && req.body.password.length >= 8) {
-    const { salt, hash } = hashPassword(req.body.password);
+  const nextPassword =
+    typeof req.body?.password === 'string' && req.body.password.length >= 8
+      ? req.body.password
+      : undefined;
+  if (nextPassword) {
+    const { salt, hash } = hashPassword(nextPassword);
     db.credentials = db.credentials.filter((c) => c.userId !== target.id);
     db.credentials.push({ userId: target.id, passwordSalt: salt, passwordHash: hash });
   }
   target.updatedAt = new Date().toISOString();
+
+  if (isSupabaseConfigured()) {
+    await updateSupabaseAdminUser({
+      id: target.id,
+      email: target.email,
+      role: target.role,
+      status: target.status,
+      password: nextPassword,
+    });
+  }
 
   recordAuditLog(db, {
     actorId: req.authUser!.id,
@@ -1940,13 +2090,11 @@ app.post('/api/admin/settings/test-email', requireAuth, requirePermission('setti
   res.json({ result });
 });
 
-// DATA RETENTION & ANONYMIZATION (PRD Section 10.1 — Super Admin only)
-app.post('/api/admin/retention/cleanup', requireAuth, requirePermission('settings:manage'), (req: AuthRequest, res) => {
-  const db = getDb();
-  const envDays = Number(process.env.MEETING_RETENTION_DAYS || 365);
-  const requestedDays = Number(req.body?.retentionDays);
-  const retentionDays =
-    Number.isFinite(requestedDays) && requestedDays >= 30 ? Math.floor(requestedDays) : envDays;
+// DATA RETENTION & AUTOMATED MAINTENANCE CRON (PRD Section 10.1 & AC-13)
+function executeRetentionCleanup(
+  db: ReturnType<typeof getDb>,
+  retentionDays: number
+): { anonymizedMeetings: number; anonymizedEnquiries: number } {
   const cutoffMs = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
   const nowIso = new Date().toISOString();
 
@@ -1980,6 +2128,50 @@ app.post('/api/admin/retention/cleanup', requireAuth, requirePermission('setting
     }
   }
 
+  return { anonymizedMeetings, anonymizedEnquiries };
+}
+
+async function retryFailedMeetingNotifications(db: ReturnType<typeof getDb>): Promise<number> {
+  if (!getEmailProviderSummary().configured) return 0;
+  let retried = 0;
+  for (const item of db.meetingRequests) {
+    if (
+      (item.notificationStatus === 'failed' || item.notificationStatus === 'logged_pending_smtp') &&
+      (item.retryCount ?? 0) < 3
+    ) {
+      const notification = await dispatchMeetingNotification(
+        {
+          referenceCode: item.referenceCode,
+          requesterName: item.requesterName,
+          requesterEmail: item.requesterEmail,
+          purpose: item.purpose,
+          meetingMode: item.meetingMode,
+          preferredSlots: item.preferredSlots,
+        },
+        db.siteSettings.routing
+      );
+      item.routingMode = db.siteSettings.routing.routingMode;
+      item.routedRecipient = notification.routedRecipient;
+      item.notificationStatus = notification.notificationStatus;
+      item.notificationLog = notification.notificationLog;
+      item.retryCount = (item.retryCount ?? 0) + 1;
+      item.lastNotificationAttemptAt = new Date().toISOString();
+      item.updatedAt = item.lastNotificationAttemptAt;
+      retried += 1;
+    }
+  }
+  return retried;
+}
+
+app.post('/api/admin/retention/cleanup', requireAuth, requirePermission('settings:manage'), (req: AuthRequest, res) => {
+  const db = getDb();
+  const envDays = Number(process.env.MEETING_RETENTION_DAYS || 365);
+  const requestedDays = Number(req.body?.retentionDays);
+  const retentionDays =
+    Number.isFinite(requestedDays) && requestedDays >= 30 ? Math.floor(requestedDays) : envDays;
+
+  const { anonymizedMeetings, anonymizedEnquiries } = executeRetentionCleanup(db, retentionDays);
+
   recordAuditLog(db, {
     actorId: req.authUser!.id,
     actorName: req.authUser!.displayName,
@@ -1992,6 +2184,36 @@ app.post('/api/admin/retention/cleanup', requireAuth, requirePermission('setting
   saveDb(db);
 
   res.json({ anonymizedMeetings, anonymizedEnquiries, retentionDays });
+});
+
+app.all('/api/cron/maintenance', async (req, res) => {
+  const cronSecret = process.env.CRON_SECRET?.trim();
+  const authHeader = req.headers.authorization || '';
+  const provided = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!cronSecret || !provided || !timingSafeStringEqual(provided, cronSecret)) {
+    res.status(401).json({ error: 'Unauthorized cron invocation.' });
+    return;
+  }
+
+  const db = getDb();
+  const envDays = Number(process.env.MEETING_RETENTION_DAYS || 365);
+  const retentionDays = Number.isFinite(envDays) && envDays >= 30 ? Math.floor(envDays) : 365;
+
+  const retriedNotifications = await retryFailedMeetingNotifications(db);
+  const { anonymizedMeetings, anonymizedEnquiries } = executeRetentionCleanup(db, retentionDays);
+
+  recordAuditLog(db, {
+    actorId: 'system-cron',
+    actorName: 'Automated Maintenance Cron',
+    actorRole: 'super_admin',
+    action: 'SCHEDULED_MAINTENANCE_RUN',
+    targetType: 'system',
+    targetId: 'cron',
+    summary: `Cron run: retried ${retriedNotifications} email(s), anonymized ${anonymizedMeetings} meeting(s) and ${anonymizedEnquiries} enquiry record(s).`,
+  });
+  saveDb(db);
+
+  res.json({ ok: true, retriedNotifications, anonymizedMeetings, anonymizedEnquiries });
 });
 
 // AUDIT LOGS

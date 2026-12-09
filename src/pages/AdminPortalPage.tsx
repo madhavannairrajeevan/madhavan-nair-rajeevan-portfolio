@@ -112,6 +112,20 @@ export function AdminPortalPage({
   const [uploadAccess, setUploadAccess] = useState<'public' | 'private'>('private');
   const [uploadCategory, setUploadCategory] = useState<AssetRecord['category']>('document');
   const [uploadStatusMsg, setUploadStatusMsg] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+
+  const [recoveryToken, setRecoveryToken] = useState<string | null>(null);
+  const [newRecoveryPass, setNewRecoveryPass] = useState('');
+  const [mfaSupported, setMfaSupported] = useState(false);
+  const [mfaFactors, setMfaFactors] = useState<
+    Array<{ id: string; friendlyName: string; status: string }>
+  >([]);
+  const [mfaSetup, setMfaSetup] = useState<{
+    factorId: string;
+    qrCode: string;
+    secret: string;
+  } | null>(null);
+  const [mfaSetupCode, setMfaSetupCode] = useState('');
 
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [newUserEmail, setNewUserEmail] = useState('');
@@ -144,6 +158,16 @@ export function AdminPortalPage({
   });
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash) {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const accessToken = hashParams.get('access_token');
+      const type = hashParams.get('type');
+      if (accessToken && type === 'recovery') {
+        setRecoveryToken(accessToken);
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    }
+
     api
       .getAuthStatus(token)
       .then((res) => {
@@ -191,6 +215,11 @@ export function AdminPortalPage({
         setPaEmail(setRes.settings.routing.paEmail);
         setVcEmail(setRes.settings.routing.vcEmail);
         setOfficeTz(setRes.settings.routing.officeTimezone);
+      }
+      const mfaRes = await api.getMfaStatus(activeToken).catch(() => null);
+      if (mfaRes) {
+        setMfaSupported(mfaRes.supported);
+        setMfaFactors(mfaRes.factors);
       }
       if (canPerformRoleAction(activeUser.role, 'audit:view')) {
         const audRes = await api.getAuditLogs(activeToken);
@@ -342,23 +371,89 @@ export function AdminPortalPage({
     }
   };
 
+  const handleCompletePasswordRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!recoveryToken) return;
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      const res = await api.updatePasswordWithRecovery({
+        accessToken: recoveryToken,
+        password: newRecoveryPass,
+      });
+      setRecoveryToken(null);
+      setNewRecoveryPass('');
+      setAuthInfo(res.message);
+    } catch (err) {
+      setAuthError(err instanceof ApiError ? err.message : 'Unable to update password.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleStartMfaEnroll = async () => {
+    if (!token) return;
+    try {
+      const res = await api.enrollMfa(token);
+      setMfaSetup({ factorId: res.factorId, qrCode: res.qrCode, secret: res.secret });
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Unable to start 2FA setup.');
+    }
+  };
+
+  const handleConfirmMfaEnroll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !user || !mfaSetup) return;
+    try {
+      await api.verifyMfaEnrollment(token, { factorId: mfaSetup.factorId, code: mfaSetupCode });
+      setMfaSetup(null);
+      setMfaSetupCode('');
+      showNotice('success', 'TOTP Two-Factor Authentication enabled on your account.');
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Invalid authenticator code.');
+    }
+  };
+
+  const handleDisableMfa = async (factorId: string) => {
+    if (!token || !user) return;
+    try {
+      await api.unenrollMfa(token, factorId);
+      showNotice('success', 'Removed 2FA authenticator factor.');
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Unable to remove 2FA factor.');
+    }
+  };
+
   const handleReplaceAsset = async (asset: AssetRecord, file: File) => {
     if (!token || !user) return;
-    setUploadStatusMsg(`Replacing "${asset.originalName}"...`);
+    setUploadStatusMsg(`Preparing replacement for "${asset.originalName}"...`);
+    setUploadProgress(5);
     const reader = new FileReader();
     reader.onload = async () => {
       try {
         const base64Data = typeof reader.result === 'string' ? reader.result : '';
-        await api.replaceAsset(token, asset.id, {
-          originalName: file.name,
-          mimeType: file.type || 'application/octet-stream',
-          base64Data,
-        });
+        await api.replaceAssetWithProgress(
+          token,
+          asset.id,
+          {
+            originalName: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            base64Data,
+          },
+          (pct) => {
+            setUploadProgress(pct);
+            setUploadStatusMsg(`Uploading replacement "${file.name}" (${pct}%)...`);
+          }
+        );
         setUploadStatusMsg(null);
+        setUploadProgress(null);
         showNotice('success', `Replaced "${asset.originalName}" with "${file.name}".`);
         await loadDashboardData(token, user);
       } catch (err) {
         setUploadStatusMsg(null);
+        setUploadProgress(null);
         showNotice('error', err instanceof ApiError ? err.message : 'File replacement rejected.');
       }
     };
@@ -386,29 +481,40 @@ export function AdminPortalPage({
     if (!token || !user) return;
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploadStatusMsg('Reading file (0%)...');
+    setUploadProgress(5);
+    setUploadStatusMsg(`Preparing "${file.name}"...`);
     const reader = new FileReader();
     reader.onprogress = (evt) => {
       if (evt.lengthComputable) {
-        const pct = Math.min(95, Math.round((evt.loaded / evt.total) * 100));
-        setUploadStatusMsg(`Reading & validating "${file.name}" (${pct}%)...`);
+        const pct = Math.min(25, Math.round((evt.loaded / evt.total) * 25));
+        setUploadProgress(pct);
       }
     };
     reader.onload = async () => {
       try {
         const base64Data = typeof reader.result === 'string' ? reader.result : '';
-        await api.uploadAsset(token, {
-          originalName: file.name,
-          mimeType: file.type || 'application/octet-stream',
-          base64Data,
-          accessLevel: uploadAccess,
-          category: uploadCategory,
-        });
+        await api.uploadAssetWithProgress(
+          token,
+          {
+            originalName: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            base64Data,
+            accessLevel: uploadAccess,
+            category: uploadCategory,
+          },
+          (pct) => {
+            const scaled = Math.max(25, pct);
+            setUploadProgress(scaled);
+            setUploadStatusMsg(`Uploading "${file.name}" (${scaled}%)...`);
+          }
+        );
         setUploadStatusMsg(null);
+        setUploadProgress(null);
         showNotice('success', `Uploaded "${file.name}" (${uploadAccess}).`);
         await loadDashboardData(token, user);
       } catch (err) {
         setUploadStatusMsg(null);
+        setUploadProgress(null);
         showNotice('error', err instanceof ApiError ? err.message : 'File upload rejected.');
       }
       e.target.value = '';
@@ -568,7 +674,39 @@ export function AdminPortalPage({
               </div>
             )}
 
-            {mfaChallenge ? (
+            {recoveryToken ? (
+              <form onSubmit={handleCompletePasswordRecovery} className="mt-6 space-y-4">
+                <div>
+                  <label htmlFor="adm-new-pass" className="block text-xs font-medium text-[#14212B]">
+                    Choose New Password (min 8 chars)
+                  </label>
+                  <input
+                    id="adm-new-pass"
+                    type="password"
+                    required
+                    minLength={8}
+                    value={newRecoveryPass}
+                    onChange={(e) => setNewRecoveryPass(e.target.value)}
+                    placeholder="••••••••"
+                    className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="w-full bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648] disabled:opacity-60"
+                >
+                  {authBusy ? 'Updating Password...' : 'Set New Password'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecoveryToken(null)}
+                  className="w-full text-center text-xs text-[#4A5B68] hover:underline"
+                >
+                  Cancel recovery
+                </button>
+              </form>
+            ) : mfaChallenge ? (
               <form onSubmit={handleVerifyMfa} className="mt-6 space-y-4">
                 <div>
                   <label htmlFor="adm-mfa" className="block text-xs font-medium text-[#14212B]">
@@ -587,9 +725,6 @@ export function AdminPortalPage({
                     className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 font-mono text-sm tracking-widest text-[#14212B]"
                   />
                 </div>
-                {!isBootstrap && (
-                  <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
-                )}
 
                 <button
                   type="submit"
@@ -1550,7 +1685,17 @@ export function AdminPortalPage({
                     </div>
                   </div>
                   {uploadStatusMsg && (
-                    <p className="mt-3 text-xs text-[#0F5C5E]">{uploadStatusMsg}</p>
+                    <div className="mt-3 space-y-1.5">
+                      <p className="text-xs text-[#0F5C5E]">{uploadStatusMsg}</p>
+                      {uploadProgress !== null && (
+                        <div className="h-1.5 w-full overflow-hidden bg-[#E5E0D5]">
+                          <div
+                            className="h-full bg-[#0F5C5E] transition-all duration-150"
+                            style={{ width: `${uploadProgress}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
               )}
@@ -1567,17 +1712,39 @@ export function AdminPortalPage({
                         key={asset.id}
                         className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs"
                       >
-                        <div>
-                          <p className="font-medium text-sm text-[#14212B]">
-                            {asset.originalName}{' '}
-                            <span className="ml-1 font-mono text-xs text-[#4A5B68]">
-                              v{asset.version ?? 1}
-                            </span>
-                          </p>
-                          <p className="mt-0.5 font-mono text-[#4A5B68]">
-                            {asset.mimeType} · {Math.max(1, Math.round(asset.sizeBytes / 1024))} KB ·{' '}
-                            {asset.accessLevel} · SHA256:{asset.checksum}
-                          </p>
+                        <div className="flex items-center gap-3.5">
+                          {asset.mimeType.startsWith('image/') ? (
+                            <img
+                              src={`/api/assets/${asset.id}?variant=thumb`}
+                              alt={asset.originalName}
+                              className="h-12 w-12 shrink-0 border border-[#E5E0D5] bg-[#FBF9F4] object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#E5E0D5] bg-[#FBF9F4] font-mono text-[10px] font-medium text-[#0F5C5E]">
+                              PDF
+                            </div>
+                          )}
+                          <div>
+                            <p className="font-medium text-sm text-[#14212B]">
+                              {asset.originalName}{' '}
+                              <span className="ml-1 font-mono text-xs text-[#4A5B68]">
+                                v{asset.version ?? 1}
+                              </span>
+                            </p>
+                            <p className="mt-0.5 font-mono text-[#4A5B68]">
+                              {asset.mimeType} · {Math.max(1, Math.round(asset.sizeBytes / 1024))} KB ·{' '}
+                              {asset.accessLevel} · SHA256:{asset.checksum}
+                            </p>
+                            {asset.previousVersions && asset.previousVersions.length > 0 && (
+                              <p className="mt-1 text-[11px] text-[#4A5B68]">
+                                Previous versions:{' '}
+                                {asset.previousVersions
+                                  .slice(0, 3)
+                                  .map((pv) => `v${pv.version} (${pv.originalName})`)
+                                  .join(', ')}
+                              </p>
+                            )}
+                          </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                           <button
@@ -1835,6 +2002,101 @@ export function AdminPortalPage({
                   </button>
                 </div>
               </form>
+
+              {/* Two-Factor Authentication (Supabase Auth TOTP 2FA) */}
+              <section className="space-y-4 border border-[#E5E0D5] bg-white p-6">
+                <div className="border-b border-[#E5E0D5] pb-3">
+                  <h2 className="font-serif text-xl font-medium text-[#14212B]">
+                    Administrator Two-Factor Authentication (TOTP 2FA)
+                  </h2>
+                  <p className="mt-1 text-xs text-[#4A5B68]">
+                    Protect privileged VC Office accounts with an authenticator app when signed in
+                    via Supabase Auth.
+                  </p>
+                </div>
+
+                {!mfaSupported ? (
+                  <p className="text-xs text-[#4A5B68]">
+                    Sign in with a Supabase Auth staff account (with `SUPABASE_URL` &amp;
+                    `SUPABASE_ANON_KEY` configured) to enroll or manage TOTP 2FA factors.
+                  </p>
+                ) : (
+                  <div className="space-y-4 text-xs">
+                    {mfaFactors.length > 0 && (
+                      <div className="space-y-2">
+                        {mfaFactors.map((f) => (
+                          <div
+                            key={f.id}
+                            className="flex items-center justify-between border border-[#E5E0D5] bg-[#FBF9F4] px-3.5 py-2.5"
+                          >
+                            <span>
+                              <strong className="text-[#14212B]">{f.friendlyName}</strong> ·{' '}
+                              <span className="font-mono text-[#166534]">{f.status}</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDisableMfa(f.id)}
+                              className="text-[#B91C1C] hover:underline"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {mfaSetup ? (
+                      <form onSubmit={handleConfirmMfaEnroll} className="space-y-3 border border-[#E5E0D5] bg-[#FBF9F4] p-4">
+                        <p className="font-medium text-[#14212B]">
+                          Scan QR code in Google Authenticator / 1Password / Microsoft Authenticator:
+                        </p>
+                        <img
+                          src={mfaSetup.qrCode}
+                          alt="TOTP 2FA QR Code"
+                          className="h-40 w-40 border border-[#E5E0D5] bg-white p-2"
+                        />
+                        <p className="font-mono text-[11px] text-[#4A5B68] break-all">
+                          Manual secret: {mfaSetup.secret}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="\d{6}"
+                            maxLength={6}
+                            required
+                            value={mfaSetupCode}
+                            onChange={(e) => setMfaSetupCode(e.target.value)}
+                            placeholder="6-digit code"
+                            className="w-36 border border-[#E5E0D5] bg-white px-3 py-2 font-mono text-sm"
+                          />
+                          <button
+                            type="submit"
+                            className="bg-[#0F5C5E] px-4 py-2 font-medium text-white hover:bg-[#0B4648]"
+                          >
+                            Confirm &amp; Activate 2FA
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setMfaSetup(null)}
+                            className="text-[#4A5B68] hover:underline"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleStartMfaEnroll}
+                        className="border border-[#0F5C5E] bg-white px-4 py-2 font-medium text-[#0F5C5E] hover:bg-[#0F5C5E]/5"
+                      >
+                        Enroll TOTP Authenticator App
+                      </button>
+                    )}
+                  </div>
+                )}
+              </section>
 
               {/* Production Infrastructure Readiness (Supabase, Email, Vercel) */}
               {infrastructure && (

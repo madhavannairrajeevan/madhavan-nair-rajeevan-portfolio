@@ -16,6 +16,7 @@ const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
 interface SignedSessionPayload {
   uid: string;
   sid: string;
+  sat?: string;
   iat: number;
   exp: number;
 }
@@ -69,11 +70,20 @@ function signPayload(payloadB64: string): string {
     .digest('base64url');
 }
 
-export function createSession(userId: string): { token: string; expiresAt: string; sid: string } {
+export function createSession(
+  userId: string,
+  supaAccessToken?: string
+): { token: string; expiresAt: string; sid: string } {
   const now = Date.now();
   const exp = now + SESSION_TTL_MS;
   const sid = crypto.randomUUID();
-  const payload: SignedSessionPayload = { uid: userId, sid, iat: now, exp };
+  const payload: SignedSessionPayload = {
+    uid: userId,
+    sid,
+    ...(supaAccessToken ? { sat: supaAccessToken } : {}),
+    iat: now,
+    exp,
+  };
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf-8').toString('base64url');
   const sig = signPayload(payloadB64);
   return {
@@ -137,34 +147,42 @@ async function isSessionRevoked(sid: string): Promise<boolean> {
   return false;
 }
 
-export async function resolveSessionUser(token: string): Promise<UserProfile | null> {
-  if (!token) return null;
+export async function resolveSessionContext(token: string): Promise<{
+  user: UserProfile | null;
+  supaAccessToken?: string;
+}> {
+  if (!token) return { user: null };
 
   // 1. Stateless HMAC-signed session token (cookie or Bearer)
   const parsed = verifySignedToken(token);
   if (parsed) {
     if (await isSessionRevoked(parsed.sid)) {
-      return null;
+      return { user: null };
     }
     const db = getDb();
     const user = db.profiles.find((p) => p.id === parsed.uid && p.status === 'active');
-    return user ?? null;
+    return { user: user ?? null, supaAccessToken: parsed.sat };
   }
 
   // 2. Supabase Auth JWT fallback (for direct Supabase Auth access tokens)
   if (isSupabaseConfigured() && token.split('.').length === 3) {
     const supaUser = await verifySupabaseAuthUser(token);
-    if (!supaUser) return null;
+    if (!supaUser) return { user: null };
     const db = getDb();
     const profile = db.profiles.find(
       (p) =>
         p.status === 'active' &&
         (p.id === supaUser.id || p.email.toLowerCase() === supaUser.email.toLowerCase())
     );
-    return profile ?? null;
+    return { user: profile ?? null, supaAccessToken: token };
   }
 
-  return null;
+  return { user: null };
+}
+
+export async function resolveSessionUser(token: string): Promise<UserProfile | null> {
+  const ctx = await resolveSessionContext(token);
+  return ctx.user;
 }
 
 export function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -227,6 +245,7 @@ export interface AuthRequest extends Request {
   authUser?: UserProfile;
   authToken?: string;
   authViaCookie?: boolean;
+  supaAccessToken?: string;
 }
 
 export function extractBearerToken(req: Request): string | null {
@@ -275,17 +294,18 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
     res.status(403).json({ error: 'CSRF protection check failed. Reload and try again.' });
     return;
   }
-  const user = await resolveSessionUser(token);
-  if (!user) {
+  const ctx = await resolveSessionContext(token);
+  if (!ctx.user) {
     if (viaCookie) {
       clearSessionCookie(req, res);
     }
     res.status(401).json({ error: 'Session expired or invalid. Please sign in again.' });
     return;
   }
-  req.authUser = user;
+  req.authUser = ctx.user;
   req.authToken = token;
   req.authViaCookie = viaCookie;
+  req.supaAccessToken = ctx.supaAccessToken;
   next();
 }
 
