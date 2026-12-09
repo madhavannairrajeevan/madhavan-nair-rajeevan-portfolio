@@ -844,14 +844,22 @@ export async function downloadAssetFromSupabaseStorage(
 
   const bucket = asset.accessLevel === 'public' ? SUPABASE_PUBLIC_BUCKET : SUPABASE_PRIVATE_BUCKET;
 
-  const downloadOptions =
-    variant === 'thumb' && asset.mimeType.startsWith('image/')
-      ? { transform: { width: 320, height: 320, resize: 'cover' as const } }
-      : undefined;
+  const useTransform =
+    variant === 'thumb' &&
+    asset.mimeType.startsWith('image/') &&
+    process.env.SUPABASE_IMAGE_TRANSFORMS === 'true';
 
-  const { data, error } = await client.storage
-    .from(bucket)
-    .download(asset.storagePath, downloadOptions);
+  if (useTransform) {
+    const transformed = await client.storage.from(bucket).download(asset.storagePath, {
+      transform: { width: 320, height: 320, resize: 'cover' },
+    });
+    if (!transformed.error && transformed.data) {
+      const arrayBuffer = await transformed.data.arrayBuffer();
+      return { ok: true, buffer: Buffer.from(arrayBuffer) };
+    }
+  }
+
+  const { data, error } = await client.storage.from(bucket).download(asset.storagePath);
   if (error || !data) {
     return { ok: false, error: error?.message || 'File not found in Supabase Storage' };
   }

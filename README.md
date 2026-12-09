@@ -78,5 +78,9 @@ Run the SQL migrations in order inside your Supabase **SQL Editor** (for both St
 
 ## Deployment & Backups
 
-- **Vercel:** Configured via `vercel.json` (`npm run build`, output `dist`, API entry `api/index.ts`, HSTS/CSP security headers). Configure environment secrets in Vercel Project Settings and attach your custom domain with `SPF`, `DKIM`, and `DMARC` DNS records for your sending domain.
-- **Backups:** Enable Supabase automated database backups (plus PITR if needed) and run `npm run backup:supabase` regularly to back up Storage bucket objects separately (`npx tsx scripts/backup-supabase.ts --verify backups/<timestamp>` to verify SHA-256 checksums).
+- **Vercel (Hobby / Free & Pro):** Configured via `vercel.json` (`npm run build`, output `dist`, API entry `api/index.ts`, HSTS/CSP security headers, and a once-daily `/api/cron/maintenance` schedule compatible with Vercel Hobby). Configure environment secrets in Vercel Project Settings and attach your custom domain with `SPF`, `DKIM`, and `DMARC` DNS records for your sending domain.
+- **Supabase Free Tier Notes:**
+  - Free tier supports up to 2 active projects (Staging + Production), 500 MB database, and 1 GB Storage.
+  - Free-tier projects auto-pause after 7 days of inactivity; the daily `/api/cron/maintenance` job (when `CRON_SECRET` is set) keeps the database active automatically.
+  - Supabase Storage Image Transformations (`SUPABASE_IMAGE_TRANSFORMS="true"`) are Pro-only; by default thumbnails safely serve the original image without errors on Free tier.
+  - Automated daily database backups require Supabase Pro; on Free tier, run `npm run backup:supabase` (or enable the GitHub Actions backup workflow with `SUPABASE_URL` & `SUPABASE_SERVICE_ROLE_KEY` secrets) and verify with `npx tsx scripts/backup-supabase.ts --verify backups/<timestamp>`.
