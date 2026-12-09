@@ -134,7 +134,7 @@ export function HomePage() {
             </div>
 
             {/* Right Column: Official Portrait Frame */}
-            <div className="flex flex-col lg:col-span-5">
+            <div className="mx-auto flex w-full max-w-sm flex-col lg:col-span-5 lg:mx-0 lg:max-w-none">
               <figure className="flex flex-1 flex-col overflow-hidden border border-[#E5E0D5] bg-white">
                 <div className="relative aspect-square w-full flex-1 overflow-hidden bg-[#ECE8DF]">
                   <img

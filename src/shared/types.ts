@@ -12,7 +12,8 @@ export type ContentType =
   | 'media'
   | 'talk_event'
   | 'award'
-  | 'resource';
+  | 'resource'
+  | 'gallery';
 
 export type ContentStatus =
   | 'draft'
@@ -127,6 +128,17 @@ export interface ResourceDetails {
   distributionAuthorized: boolean;
 }
 
+export interface GalleryPhotoDetails {
+  imageUrl: string;
+  assetId?: string | null;
+  altText: string;
+  caption: string;
+  category: 'Institutional Leadership' | 'Scientific Conferences' | 'Field & Ocean Science' | 'Academic & Campus';
+  capturedDate?: string;
+  location?: string;
+  photographerCredit?: string;
+}
+
 export interface ContentItem {
   id: string;
   contentType: ContentType;
@@ -145,6 +157,7 @@ export interface ContentItem {
   talkEvent?: TalkEventDetails;
   award?: AwardDetails;
   resource?: ResourceDetails;
+  gallery?: GalleryPhotoDetails;
   createdBy: string;
   updatedBy: string;
   publishedAt?: string | null;
@@ -277,4 +290,28 @@ export interface AuditLogRecord {
   targetId: string;
   summary: string;
   timestamp: string;
+}
+
+export interface InfrastructureStatus {
+  database: {
+    provider: 'supabase_postgresql' | 'local_file_store';
+    configured: boolean;
+    supabaseUrlHost: string | null;
+    publicBucket: string;
+    privateBucket: string;
+    rlsMigrationReady: boolean;
+    automatedBackupsNote: string;
+  };
+  email: {
+    provider: 'resend' | 'smtp_or_ses' | 'dashboard_queue_only';
+    configured: boolean;
+    fromAddress: string | null;
+    hostOrEndpoint: string | null;
+  };
+  hosting: {
+    target: 'vercel';
+    vercelDeployment: boolean;
+    appUrl: string | null;
+    customDomainConfigured: boolean;
+  };
 }

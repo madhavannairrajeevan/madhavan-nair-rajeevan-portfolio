@@ -40,14 +40,93 @@ import {
   verifyPassword,
   type AuthRequest,
 } from './server/auth.ts';
-import { dispatchMeetingNotification } from './server/email.ts';
-import { getDb, recordAuditLog, saveDb, UPLOADS_DIR } from './server/store.ts';
+import {
+  dispatchMeetingNotification,
+  getEmailProviderSummary,
+  sendTestRoutingEmail,
+} from './server/email.ts';
+import {
+  getDb,
+  hydrateStoreFromSupabase,
+  recordAuditLog,
+  saveDb,
+  UPLOADS_DIR,
+} from './server/store.ts';
+import {
+  downloadAssetFromSupabaseStorage,
+  isSupabaseConfigured,
+  moveAssetBetweenSupabaseBuckets,
+  SUPABASE_PRIVATE_BUCKET,
+  SUPABASE_PUBLIC_BUCKET,
+  uploadBufferToSupabaseStorage,
+} from './server/supabase.ts';
 
-const PORT = 3000;
-const app = express();
+const PORT = Number(process.env.PORT || 3000);
+export const app = express();
 
 app.disable('x-powered-by');
 app.use(express.json({ limit: '8mb' }));
+
+// Hydrate from Supabase PostgreSQL once on cold start when credentials are configured
+app.use(async (_req, _res, next) => {
+  try {
+    await hydrateStoreFromSupabase();
+  } catch (err) {
+    console.error('[startup] Supabase hydration fallback:', err);
+  }
+  next();
+});
+
+function buildInfrastructureStatus() {
+  const emailSummary = getEmailProviderSummary();
+  const supabaseConfigured = isSupabaseConfigured();
+  let supabaseUrlHost: string | null = null;
+  if (supabaseConfigured && process.env.SUPABASE_URL) {
+    try {
+      supabaseUrlHost = new URL(process.env.SUPABASE_URL).hostname;
+    } catch {
+      supabaseUrlHost = null;
+    }
+  }
+  const appUrl = (process.env.APP_URL || process.env.CUSTOM_DOMAIN || '').trim() || null;
+  const customDomainConfigured = Boolean(
+    process.env.CUSTOM_DOMAIN?.trim() ||
+      (appUrl && !appUrl.includes('localhost') && !appUrl.includes('.vercel.app') && !appUrl.includes('.run.app'))
+  );
+
+  return {
+    database: {
+      provider: supabaseConfigured ? ('supabase_postgresql' as const) : ('local_file_store' as const),
+      configured: supabaseConfigured,
+      supabaseUrlHost,
+      publicBucket: SUPABASE_PUBLIC_BUCKET,
+      privateBucket: SUPABASE_PRIVATE_BUCKET,
+      rlsMigrationReady: true,
+      automatedBackupsNote: supabaseConfigured
+        ? 'Managed by Supabase PostgreSQL daily automated backups (7-day retention on Pro; PITR optional).'
+        : 'Local JSON store active in preview. Configure SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY in Vercel for managed PostgreSQL + daily backups.',
+    },
+    email: emailSummary,
+    hosting: {
+      target: 'vercel' as const,
+      vercelDeployment: Boolean(process.env.VERCEL),
+      appUrl,
+      customDomainConfigured,
+    },
+  };
+}
+
+// Public Health Check (PRD AC-18 — exposes status flags only, zero secrets)
+app.get('/api/health', (_req, res) => {
+  const infra = buildInfrastructureStatus();
+  res.json({
+    ok: true,
+    timestamp: new Date().toISOString(),
+    database: infra.database.provider,
+    email: infra.email.provider,
+    hosting: infra.hosting.target,
+  });
+});
 
 // Simple per-IP sliding window rate limiter for public submissions & login
 const rateBuckets = new Map<string, number[]>();
@@ -120,7 +199,10 @@ app.get('/sitemap.xml', (req, res) => {
     '/talks',
     '/awards',
     '/resources',
+    '/gallery',
     '/connect',
+    '/privacy',
+    '/sitemap',
   ];
 
   const publishedItems = db.contentItems.filter((item) => item.status === 'published');
@@ -132,6 +214,7 @@ app.get('/sitemap.xml', (req, res) => {
     talk_event: '/talks',
     award: '/awards',
     resource: '/resources',
+    gallery: '/gallery',
   };
 
   const urls = [
@@ -606,7 +689,7 @@ app.post('/api/auth/logout', requireAuth, (req: AuthRequest, res) => {
 // ============================================================================
 // PROTECTED ASSET DOWNLOAD / DELIVERY (Public vs. Private confinement)
 // ============================================================================
-app.get('/api/assets/:id', (req, res) => {
+app.get('/api/assets/:id', async (req, res) => {
   const db = getDb();
   const asset = db.assets.find((a) => a.id === req.params.id);
   if (!asset) {
@@ -623,18 +706,28 @@ app.get('/api/assets/:id', (req, res) => {
     }
   }
 
-  const resolvedPath = path.resolve(UPLOADS_DIR, path.basename(asset.storagePath));
-  if (!resolvedPath.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolvedPath)) {
-    res.status(404).json({ error: 'Stored file missing.' });
-    return;
-  }
-
   res.setHeader('Content-Type', asset.mimeType);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader(
     'Content-Disposition',
     `${asset.mimeType.startsWith('image/') ? 'inline' : 'attachment'}; filename="${asset.originalName.replace(/[^a-zA-Z0-9._-]/g, '_')}"`
   );
+
+  // Prefer Supabase Storage when configured
+  if (isSupabaseConfigured()) {
+    const remote = await downloadAssetFromSupabaseStorage(asset);
+    if (remote.ok && remote.buffer) {
+      res.send(remote.buffer);
+      return;
+    }
+  }
+
+  const resolvedPath = path.resolve(UPLOADS_DIR, path.basename(asset.storagePath));
+  if (!resolvedPath.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolvedPath)) {
+    res.status(404).json({ error: 'Stored file missing.' });
+    return;
+  }
+
   fs.createReadStream(resolvedPath).pipe(res);
 });
 
@@ -797,6 +890,7 @@ app.post('/api/admin/content', requireAuth, requirePermission('content:create_ed
     talkEvent: contentType === 'talk_event' ? body.talkEvent : undefined,
     award: contentType === 'award' ? body.award : undefined,
     resource: contentType === 'resource' ? body.resource : undefined,
+    gallery: contentType === 'gallery' ? body.gallery : undefined,
     createdBy: req.authUser!.id,
     updatedBy: req.authUser!.id,
     publishedAt: desiredStatus === 'published' ? now : null,
@@ -882,6 +976,7 @@ app.patch('/api/admin/content/:id', requireAuth, requirePermission('content:crea
     talkEvent: existing.contentType === 'talk_event' ? { ...existing.talkEvent, ...body.talkEvent } : undefined,
     award: existing.contentType === 'award' ? { ...existing.award, ...body.award } : undefined,
     resource: existing.contentType === 'resource' ? { ...existing.resource, ...body.resource } : undefined,
+    gallery: existing.contentType === 'gallery' ? { ...existing.gallery, ...body.gallery } : undefined,
     updatedBy: req.authUser!.id,
     updatedAt: now,
   };
@@ -1036,7 +1131,7 @@ app.get('/api/admin/assets', requireAuth, requirePermission('content:read_all'),
   res.json({ items: db.assets });
 });
 
-app.post('/api/admin/assets', requireAuth, requirePermission('media:upload'), (req: AuthRequest, res) => {
+app.post('/api/admin/assets', requireAuth, requirePermission('media:upload'), async (req: AuthRequest, res) => {
   const originalName = typeof req.body?.originalName === 'string' ? req.body.originalName.trim() : '';
   const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : '';
   const base64Data = typeof req.body?.base64Data === 'string' ? req.body.base64Data : '';
@@ -1068,15 +1163,6 @@ app.post('/api/admin/assets', requireAuth, requirePermission('media:upload'), (r
   const id = `ast-${crypto.randomUUID().slice(0, 8)}`;
   const ext = path.extname(originalName).toLowerCase() || '.bin';
   const safeFileName = `${id}${ext}`;
-  const targetPath = path.resolve(UPLOADS_DIR, safeFileName);
-  if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
-    res.status(400).json({ error: 'Invalid upload path.' });
-    return;
-  }
-
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-  fs.writeFileSync(targetPath, buffer);
-
   const checksum = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 16);
   const asset: AssetRecord = {
     id,
@@ -1091,6 +1177,24 @@ app.post('/api/admin/assets', requireAuth, requirePermission('media:upload'), (r
     createdAt: new Date().toISOString(),
   };
 
+  let storageTarget = 'local storage';
+  if (isSupabaseConfigured()) {
+    const uploaded = await uploadBufferToSupabaseStorage(asset, buffer);
+    if (!uploaded.ok) {
+      res.status(502).json({ error: `Supabase Storage upload failed: ${uploaded.error}` });
+      return;
+    }
+    storageTarget = `Supabase bucket (${uploaded.bucket})`;
+  } else {
+    const targetPath = path.resolve(UPLOADS_DIR, safeFileName);
+    if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid upload path.' });
+      return;
+    }
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    fs.writeFileSync(targetPath, buffer);
+  }
+
   const db = getDb();
   db.assets.unshift(asset);
   recordAuditLog(db, {
@@ -1100,22 +1204,26 @@ app.post('/api/admin/assets', requireAuth, requirePermission('media:upload'), (r
     action: 'ASSET_UPLOADED',
     targetType: 'asset',
     targetId: asset.id,
-    summary: `Uploaded "${asset.originalName}" (${asset.accessLevel}, ${Math.round(asset.sizeBytes / 1024)} KB).`,
+    summary: `Uploaded "${asset.originalName}" to ${storageTarget} (${asset.accessLevel}, ${Math.round(asset.sizeBytes / 1024)} KB).`,
   });
   saveDb(db);
 
   res.status(201).json({ item: asset });
 });
 
-app.patch('/api/admin/assets/:id', requireAuth, requirePermission('media:upload'), (req: AuthRequest, res) => {
+app.patch('/api/admin/assets/:id', requireAuth, requirePermission('media:upload'), async (req: AuthRequest, res) => {
   const db = getDb();
   const asset = db.assets.find((a) => a.id === req.params.id);
   if (!asset) {
     res.status(404).json({ error: 'Asset not found.' });
     return;
   }
+  const previousAccess = asset.accessLevel;
   if (req.body?.accessLevel === 'public' || req.body?.accessLevel === 'private') {
     asset.accessLevel = req.body.accessLevel;
+  }
+  if (isSupabaseConfigured() && previousAccess !== asset.accessLevel) {
+    await moveAssetBetweenSupabaseBuckets(asset, previousAccess, asset.accessLevel);
   }
   recordAuditLog(db, {
     actorId: req.authUser!.id,
@@ -1323,6 +1431,29 @@ app.patch('/api/admin/settings/profile', requireAuth, requirePermission('setting
   res.json({ settings: db.siteSettings });
 });
 
+// SETTINGS, INFRASTRUCTURE STATUS & LIVE EMAIL TEST (Super Admin only)
+app.get('/api/admin/infrastructure', requireAuth, requirePermission('settings:manage'), (_req, res) => {
+  res.json({ infrastructure: buildInfrastructureStatus() });
+});
+
+app.post('/api/admin/settings/test-email', requireAuth, requirePermission('settings:manage'), async (req: AuthRequest, res) => {
+  const db = getDb();
+  const result = await sendTestRoutingEmail(db.siteSettings.routing, req.authUser!.displayName);
+
+  recordAuditLog(db, {
+    actorId: req.authUser!.id,
+    actorName: req.authUser!.displayName,
+    actorRole: req.authUser!.role,
+    action: 'EMAIL_ROUTING_TESTED',
+    targetType: 'site_settings',
+    targetId: 'routing',
+    summary: `Triggered email delivery test (${result.notificationStatus}): ${result.notificationLog}`,
+  });
+  saveDb(db);
+
+  res.json({ result });
+});
+
 // AUDIT LOGS
 app.get('/api/admin/audit-logs', requireAuth, requirePermission('audit:view'), (_req, res) => {
   const db = getDb();
@@ -1335,7 +1466,7 @@ app.use('/api', (_req, res) => {
 });
 
 // ============================================================================
-// VITE DEV MIDDLEWARE / PRODUCTION STATIC DIST SERVER
+// VITE DEV MIDDLEWARE / PRODUCTION STATIC DIST SERVER (Skipped on Vercel)
 // ============================================================================
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
@@ -1359,4 +1490,8 @@ async function startServer() {
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;

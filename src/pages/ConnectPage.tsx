@@ -207,7 +207,7 @@ export function ConnectPage() {
           <div
             role="tablist"
             aria-label="Connect workflow type"
-            className="inline-flex border border-[#E5E0D5] bg-[#F2EFE8] p-1"
+            className="flex w-full flex-col gap-1 border border-[#E5E0D5] bg-[#F2EFE8] p-1 sm:inline-flex sm:w-auto sm:flex-row sm:gap-0"
           >
             <button
               type="button"
@@ -219,7 +219,7 @@ export function ConnectPage() {
                 setFormError(null);
                 setReceipt(null);
               }}
-              className={`px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+              className={`px-4 py-2.5 text-center text-sm font-medium transition-colors sm:py-2 sm:whitespace-nowrap ${
                 activeTab === 'meeting'
                   ? 'bg-white text-[#14212B] shadow-xs'
                   : 'text-[#4A5B68] hover:text-[#14212B]'
@@ -237,7 +237,7 @@ export function ConnectPage() {
                 setFormError(null);
                 setReceipt(null);
               }}
-              className={`px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+              className={`px-4 py-2.5 text-center text-sm font-medium transition-colors sm:py-2 sm:whitespace-nowrap ${
                 activeTab === 'enquiry'
                   ? 'bg-white text-[#14212B] shadow-xs'
                   : 'text-[#4A5B68] hover:text-[#14212B]'

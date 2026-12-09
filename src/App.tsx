@@ -8,6 +8,8 @@ import { PublicationDetailPage, PublicationsListPage } from './pages/Publication
 import { ArticleDetailPage, ArticlesListPage } from './pages/ArticlesPage';
 import { MediaDetailPage, MediaListPage } from './pages/MediaPage';
 import { AwardsPage, ResourcesPage, TalksEventsPage } from './pages/ArchiveModulesPage';
+import { GalleryPage } from './pages/GalleryPage';
+import { PrivacyNoticePage, SitemapPage } from './pages/LegalPages';
 import { ConnectPage } from './pages/ConnectPage';
 import { AdminPortalPage } from './pages/AdminPortalPage';
 import type { UserProfile } from './shared/types';
@@ -64,6 +66,12 @@ function AppRoutes() {
     page = <AwardsPage />;
   } else if (pathname === '/resources') {
     page = <ResourcesPage />;
+  } else if (pathname === '/gallery') {
+    page = <GalleryPage />;
+  } else if (pathname === '/privacy') {
+    page = <PrivacyNoticePage />;
+  } else if (pathname === '/sitemap') {
+    page = <SitemapPage />;
   } else if (pathname === '/connect') {
     page = <ConnectPage />;
   } else {

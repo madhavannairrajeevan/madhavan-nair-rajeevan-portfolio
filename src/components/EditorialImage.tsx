@@ -1,33 +1,49 @@
 import { useState } from 'react';
 
+const BUNDLED_IMAGES = import.meta.glob('/src/assets/images/*', {
+  eager: true,
+  import: 'default',
+}) as Record<string, string>;
+
+export function resolveEditorialImageUrl(src?: string | null): string | null {
+  if (!src) return null;
+  if (BUNDLED_IMAGES[src]) {
+    return BUNDLED_IMAGES[src];
+  }
+  return src;
+}
+
 export function EditorialImage({
   src,
   alt,
   caption,
   aspectClass = 'aspect-[16/10]',
   className = '',
+  imgClassName = '',
 }: {
   src?: string | null;
   alt: string;
   caption?: string;
   aspectClass?: string;
   className?: string;
+  imgClassName?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = resolveEditorialImageUrl(src);
 
   return (
     <figure className={`m-0 ${className}`}>
       <div
         className={`relative overflow-hidden border border-[#E5E0D5] bg-[#ECE8DF] ${aspectClass}`}
       >
-        {src && !failed ? (
+        {resolvedSrc && !failed ? (
           <img
-            src={src}
+            src={resolvedSrc}
             alt={alt}
             referrerPolicy="no-referrer"
             loading="lazy"
             onError={() => setFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-300 ease-out"
+            className={`h-full w-full object-cover transition-transform duration-300 ease-out ${imgClassName}`}
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#EFECE4] via-[#E6E2D8] to-[#DCE3E2] p-6 text-center">

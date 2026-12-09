@@ -60,7 +60,7 @@ export function AboutPage() {
 
         {/* Margin Rail */}
         <aside className="space-y-8 lg:col-span-4">
-          <figure className="overflow-hidden border border-[#E5E0D5] bg-white">
+          <figure className="mx-auto w-full max-w-sm overflow-hidden border border-[#E5E0D5] bg-white lg:mx-0 lg:max-w-none">
             <div className="aspect-square w-full overflow-hidden bg-[#ECE8DF]">
               <img
                 src={

@@ -127,12 +127,31 @@ export function AdminContentEditor({
     Boolean(initialItem?.resource?.distributionAuthorized)
   );
 
+  // Gallery photo fields
+  const [galleryImageUrl, setGalleryImageUrl] = useState(
+    initialItem?.gallery?.imageUrl || '/assets/aistudio/citations_dea0e816.jpg'
+  );
+  const [galleryAssetId, setGalleryAssetId] = useState(initialItem?.gallery?.assetId || '');
+  const [galleryAltText, setGalleryAltText] = useState(initialItem?.gallery?.altText || '');
+  const [galleryCaption, setGalleryCaption] = useState(initialItem?.gallery?.caption || '');
+  const [galleryCategory, setGalleryCategory] = useState<
+    'Institutional Leadership' | 'Scientific Conferences' | 'Field & Ocean Science' | 'Academic & Campus'
+  >(initialItem?.gallery?.category || 'Institutional Leadership');
+  const [galleryCapturedDate, setGalleryCapturedDate] = useState(
+    initialItem?.gallery?.capturedDate || String(new Date().getFullYear())
+  );
+  const [galleryLocation, setGalleryLocation] = useState(initialItem?.gallery?.location || '');
+  const [galleryCredit, setGalleryCredit] = useState(
+    initialItem?.gallery?.photographerCredit || 'Office of the Vice Chancellor'
+  );
+
   const [dupWarning, setDupWarning] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
   const pdfAssets = assets.filter((a) => a.mimeType === 'application/pdf');
+  const imageAssets = assets.filter((a) => a.mimeType.startsWith('image/'));
   const parsedMedia = contentType === 'media' && mediaUrl ? validateAndParseMediaUrl(mediaUrl) : null;
 
   const checkDuplicate = async () => {
@@ -246,6 +265,19 @@ export function AdminContentEditor({
         externalUrl: externalSourceUrl.trim() || undefined,
         distributionAuthorized: resourceAuthorized,
       };
+    } else if (contentType === 'gallery') {
+      base.gallery = {
+        imageUrl: galleryAssetId
+          ? `/api/assets/${encodeURIComponent(galleryAssetId)}`
+          : galleryImageUrl.trim(),
+        assetId: galleryAssetId || null,
+        altText: galleryAltText.trim() || title.trim(),
+        caption: galleryCaption.trim() || summary.trim(),
+        category: galleryCategory,
+        capturedDate: galleryCapturedDate.trim() || undefined,
+        location: galleryLocation.trim() || undefined,
+        photographerCredit: galleryCredit.trim() || undefined,
+      };
     }
 
     return base;
@@ -264,6 +296,16 @@ export function AdminContentEditor({
     if (contentType === 'media' && (!mediaUrl.trim() || !parsedMedia?.valid)) {
       setError(parsedMedia?.error || 'Provide a valid https:// YouTube, podcast, or external media URL.');
       return;
+    }
+    if (contentType === 'gallery') {
+      if (!galleryAssetId && !galleryImageUrl.trim()) {
+        setError('Select an uploaded Media Library image or enter a valid image path/URL.');
+        return;
+      }
+      if (!galleryAltText.trim() || galleryAltText.trim().length < 5) {
+        setError('Provide accessible alt text (at least 5 characters) describing the photograph.');
+        return;
+      }
     }
 
     setSaving(true);
@@ -356,6 +398,7 @@ export function AdminContentEditor({
               <option value="talk_event">Talk / Event</option>
               <option value="award">Award / Recognition</option>
               <option value="resource">Downloadable Resource</option>
+              <option value="gallery">Photo Gallery</option>
             </select>
           </div>
 
@@ -927,6 +970,136 @@ export function AdminContentEditor({
                 />
                 <span>Public distribution authorized</span>
               </label>
+            </div>
+          </div>
+        )}
+
+        {/* Photo Gallery Fields */}
+        {contentType === 'gallery' && (
+          <div className="space-y-4 border-t border-[#E5E0D5] pt-5">
+            <h3 className="font-serif text-base font-medium text-[#14212B]">
+              Photo Gallery Metadata
+            </h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="gal-e-cat" className="block text-xs font-medium text-[#14212B]">
+                  Gallery Category
+                </label>
+                <select
+                  id="gal-e-cat"
+                  value={galleryCategory}
+                  onChange={(e) => setGalleryCategory(e.target.value as typeof galleryCategory)}
+                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+                >
+                  <option value="Institutional Leadership">Institutional Leadership</option>
+                  <option value="Scientific Conferences">Scientific Conferences</option>
+                  <option value="Field & Ocean Science">Field &amp; Ocean Science</option>
+                  <option value="Academic & Campus">Academic &amp; Campus</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="gal-e-asset" className="block text-xs font-medium text-[#14212B]">
+                  Uploaded Image (Media Library)
+                </label>
+                <select
+                  id="gal-e-asset"
+                  value={galleryAssetId}
+                  onChange={(e) => setGalleryAssetId(e.target.value)}
+                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+                >
+                  <option value="">Use image URL / path below</option>
+                  {imageAssets.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.originalName} ({a.accessLevel})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {!galleryAssetId && (
+              <div>
+                <label htmlFor="gal-e-url" className="block text-xs font-medium text-[#14212B]">
+                  Photograph URL or Workspace Asset Path
+                </label>
+                <input
+                  id="gal-e-url"
+                  type="text"
+                  value={galleryImageUrl}
+                  onChange={(e) => setGalleryImageUrl(e.target.value)}
+                  placeholder="/assets/... or https://..."
+                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+                />
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="gal-e-alt" className="block text-xs font-medium text-[#14212B]">
+                Accessible Alt Text *
+              </label>
+              <input
+                id="gal-e-alt"
+                type="text"
+                value={galleryAltText}
+                onChange={(e) => setGalleryAltText(e.target.value)}
+                placeholder="Describe who or what appears in the photograph for screen readers"
+                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="gal-e-caption" className="block text-xs font-medium text-[#14212B]">
+                Display Caption
+              </label>
+              <input
+                id="gal-e-caption"
+                type="text"
+                value={galleryCaption}
+                onChange={(e) => setGalleryCaption(e.target.value)}
+                placeholder="Editorial caption shown beneath the photograph and in lightbox"
+                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label htmlFor="gal-e-date" className="block text-xs font-medium text-[#14212B]">
+                  Year / Date Captured
+                </label>
+                <input
+                  id="gal-e-date"
+                  type="text"
+                  value={galleryCapturedDate}
+                  onChange={(e) => setGalleryCapturedDate(e.target.value)}
+                  placeholder="2025"
+                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="gal-e-loc" className="block text-xs font-medium text-[#14212B]">
+                  Location
+                </label>
+                <input
+                  id="gal-e-loc"
+                  type="text"
+                  value={galleryLocation}
+                  onChange={(e) => setGalleryLocation(e.target.value)}
+                  placeholder="Atria University, Bengaluru"
+                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="gal-e-credit" className="block text-xs font-medium text-[#14212B]">
+                  Photographer / Archive Credit
+                </label>
+                <input
+                  id="gal-e-credit"
+                  type="text"
+                  value={galleryCredit}
+                  onChange={(e) => setGalleryCredit(e.target.value)}
+                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+                />
+              </div>
             </div>
           </div>
         )}
