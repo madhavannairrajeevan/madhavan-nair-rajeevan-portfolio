@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="Portrait placeholder">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2EFE8" />
+      <stop offset="55%" stop-color="#EAE5DA" />
+      <stop offset="100%" stop-color="#DFDBD0" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0F5C5E" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#4A5B68" stop-opacity="0.30" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)" />
+  <g fill="none" stroke="#0F5C5E" stroke-opacity="0.12" stroke-width="1.5">
+    <circle cx="400" cy="400" r="290" />
+    <circle cx="400" cy="400" r="230" />
+    <ellipse cx="400" cy="400" rx="290" ry="110" />
+    <ellipse cx="400" cy="400" rx="110" ry="290" />
+  </g>
+  <g fill="url(#accent)">
+    <circle cx="400" cy="312" r="88" />
+    <path d="M236 628c0-92 73-156 164-156s164 64 164 156v32H236v-32z" />
+  </g>
+  <rect x="28" y="28" width="744" height="744" fill="none" stroke="#D8D1C2" stroke-width="1.5" />
+</svg>
+

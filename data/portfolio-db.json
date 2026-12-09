@@ -76,7 +76,7 @@
         "startDate": "1998",
         "endDate": "Ongoing",
         "projectStatus": "Active",
-        "imageUrl": "/src/assets/images/hero_monsoon_atmosphere_1796714514344.jpg",
+        "imageUrl": "/src/assets/images/hero_monsoon_atmosphere_1796714514344.webp",
         "relatedSlugs": [
           "high-resolution-daily-gridded-rainfall-data-indian-region",
           "analysis-active-break-spells-indian-summer-monsoon"
@@ -113,7 +113,7 @@
         "startDate": "2005",
         "endDate": "Ongoing",
         "projectStatus": "Active",
-        "imageUrl": "/src/assets/images/research_monsoon_radar_1796714515374.jpg",
+        "imageUrl": "/src/assets/images/research_monsoon_radar_1796714515374.webp",
         "relatedSlugs": [
           "high-resolution-daily-gridded-rainfall-data-indian-region",
           "widespread-extreme-rainfall-events-central-india"
@@ -151,7 +151,7 @@
         "startDate": "2015",
         "endDate": "2023",
         "projectStatus": "Institutional Program",
-        "imageUrl": "/src/assets/images/research_deep_ocean_1796714514276.jpg",
+        "imageUrl": "/src/assets/images/research_deep_ocean_1796714514276.webp",
         "relatedSlugs": [
           "climate-services-framework-societal-resilience-india"
         ]
@@ -187,7 +187,7 @@
         "startDate": "2018",
         "endDate": "Ongoing",
         "projectStatus": "Active",
-        "imageUrl": "/src/assets/images/media_university_lecture_1796714513852.jpg",
+        "imageUrl": "/src/assets/images/media_university_lecture_1796714513852.webp",
         "relatedSlugs": [
           "climate-services-framework-societal-resilience-india"
         ]
@@ -798,7 +798,7 @@
         "mediaType": "Lecture",
         "externalUrl": "https://www.youtube.com/results?search_query=Dr+M+Rajeevan+Indian+Monsoon+Lecture",
         "embedUrl": null,
-        "thumbnailUrl": "/src/assets/images/hero_monsoon_atmosphere_1796714514344.jpg",
+        "thumbnailUrl": "/src/assets/images/hero_monsoon_atmosphere_1796714514344.webp",
         "duration": "48 min",
         "recordedDate": "2025-11-14"
       },
@@ -828,7 +828,7 @@
         "mediaType": "Interview",
         "externalUrl": "https://www.youtube.com/results?search_query=Madhavan+Nair+Rajeevan+Deep+Ocean+Mission",
         "embedUrl": null,
-        "thumbnailUrl": "/src/assets/images/research_deep_ocean_1796714514276.jpg",
+        "thumbnailUrl": "/src/assets/images/research_deep_ocean_1796714514276.webp",
         "duration": "32 min",
         "recordedDate": "2025-07-22"
       },
@@ -858,7 +858,7 @@
         "mediaType": "Podcast",
         "externalUrl": "https://open.spotify.com/search/Indian%20monsoon%20climate%20science",
         "embedUrl": null,
-        "thumbnailUrl": "/src/assets/images/research_monsoon_radar_1796714515374.jpg",
+        "thumbnailUrl": "/src/assets/images/research_monsoon_radar_1796714515374.webp",
         "duration": "41 min",
         "recordedDate": "2026-02-09"
       },

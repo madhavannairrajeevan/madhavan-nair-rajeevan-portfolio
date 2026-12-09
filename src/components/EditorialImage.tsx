@@ -1,4 +1,11 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+
+function inferDimensions(aspectClass: string): { width: number; height: number } {
+  if (aspectClass.includes('aspect-square')) return { width: 800, height: 800 };
+  if (aspectClass.includes('aspect-[16/9]')) return { width: 1600, height: 900 };
+  if (aspectClass.includes('aspect-[4/3]')) return { width: 1200, height: 900 };
+  return { width: 1600, height: 1000 };
+}
 
 export function EditorialImage({
   src,
@@ -6,28 +13,46 @@ export function EditorialImage({
   caption,
   aspectClass = 'aspect-[16/10]',
   className = '',
+  imgClassName = '',
+  captionClassName = 'mt-2.5 text-xs leading-relaxed text-[#4A5B68]',
+  bordered = true,
+  width,
+  height,
+  priority = false,
 }: {
   src?: string | null;
   alt: string;
-  caption?: string;
+  caption?: ReactNode;
   aspectClass?: string;
   className?: string;
+  imgClassName?: string;
+  captionClassName?: string;
+  bordered?: boolean;
+  width?: number;
+  height?: number;
+  priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const inferred = inferDimensions(aspectClass);
+  const imgWidth = width ?? inferred.width;
+  const imgHeight = height ?? inferred.height;
 
   return (
     <figure className={`m-0 ${className}`}>
       <div
-        className={`relative overflow-hidden border border-[#E5E0D5] bg-[#ECE8DF] ${aspectClass}`}
+        className={`relative overflow-hidden ${bordered ? 'border border-[#E5E0D5] ' : ''}bg-[#ECE8DF] ${aspectClass}`}
       >
         {src && !failed ? (
           <img
             src={src}
             alt={alt}
+            width={imgWidth}
+            height={imgHeight}
             referrerPolicy="no-referrer"
-            loading="lazy"
+            loading={priority ? undefined : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
             onError={() => setFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-300 ease-out"
+            className={`h-full w-full object-cover transition-transform duration-300 ease-out ${imgClassName}`}
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#EFECE4] via-[#E6E2D8] to-[#DCE3E2] p-6 text-center">
@@ -46,11 +71,7 @@ export function EditorialImage({
           </div>
         )}
       </div>
-      {caption && (
-        <figcaption className="mt-2.5 text-xs leading-relaxed text-[#4A5B68]">
-          {caption}
-        </figcaption>
-      )}
+      {caption && <figcaption className={captionClassName}>{caption}</figcaption>}
     </figure>
   );
 }

@@ -84,7 +84,7 @@ export function MediaListPage() {
             <article key={item.id} className="group flex flex-col">
               <Link to={`/media/${item.slug}`} className="relative block">
                 <EditorialImage
-                  src={item.media?.thumbnailUrl || '/src/assets/images/media_university_lecture_1796714513852.jpg'}
+                  src={item.media?.thumbnailUrl || '/src/assets/images/media_university_lecture_1796714513852.webp'}
                   alt={item.title}
                   aspectClass="aspect-[16/10]"
                 />
@@ -208,7 +208,7 @@ export function MediaDetailPage({ slug }: { slug: string }) {
         ) : (
           <div className="border border-[#E5E0D5] bg-white">
             <EditorialImage
-              src={item.media.thumbnailUrl || '/src/assets/images/media_university_lecture_1796714513852.jpg'}
+              src={item.media.thumbnailUrl || '/src/assets/images/media_university_lecture_1796714513852.webp'}
               alt={item.title}
               aspectClass="aspect-[16/9]"
             />

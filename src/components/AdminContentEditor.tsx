@@ -208,7 +208,7 @@ export function AdminContentEditor({
         projectStatus,
         imageUrl:
           initialItem?.research?.imageUrl ||
-          '/src/assets/images/hero_monsoon_atmosphere_1796714514344.jpg',
+          '/src/assets/images/hero_monsoon_atmosphere_1796714514344.webp',
       };
     } else if (contentType === 'media') {
       base.media = {
@@ -220,7 +220,7 @@ export function AdminContentEditor({
         recordedDate: recordedDate || undefined,
         thumbnailUrl:
           initialItem?.media?.thumbnailUrl ||
-          '/src/assets/images/media_university_lecture_1796714513852.jpg',
+          '/src/assets/images/media_university_lecture_1796714513852.webp',
       };
     } else if (contentType === 'talk_event') {
       base.talkEvent = {

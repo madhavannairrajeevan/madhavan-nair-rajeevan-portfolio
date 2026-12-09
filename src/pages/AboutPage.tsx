@@ -3,6 +3,7 @@ import { ArrowUpRight, Download } from 'lucide-react';
 import { api } from '../lib/api';
 import { Link, usePageSeo } from '../lib/router';
 import type { ProfileSettings } from '../shared/types';
+import placeholderPortrait from '../assets/placeholder-portrait.svg';
 
 export function AboutPage() {
   const [profile, setProfile] = useState<ProfileSettings | null>(null);
@@ -66,7 +67,7 @@ export function AboutPage() {
                 src={
                   profile.portraitAssetId
                     ? `/api/assets/${profile.portraitAssetId}`
-                    : '/assets/aistudio/citations_dea0e816.jpg'
+                    : placeholderPortrait
                 }
                 alt={`Portrait of ${profile.fullName}`}
                 className="h-full w-full object-cover object-top"

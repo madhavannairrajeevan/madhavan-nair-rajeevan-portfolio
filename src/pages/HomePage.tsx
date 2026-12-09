@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { api, type PublicOverviewResponse } from '../lib/api';
 import { Link, usePageSeo } from '../lib/router';
 import { EditorialImage } from '../components/EditorialImage';
+import placeholderPortrait from '../assets/placeholder-portrait.svg';
 
 export function HomePage() {
   const [data, setData] = useState<PublicOverviewResponse | null>(null);
@@ -67,7 +68,7 @@ export function HomePage() {
   const { profile, featuredResearch, featuredPublications, featuredArticles, featuredMedia, featuredTalks } = data;
   const portraitSrc = profile.portraitAssetId
     ? `/api/assets/${profile.portraitAssetId}`
-    : '/assets/aistudio/citations_dea0e816.jpg';
+    : placeholderPortrait;
 
   return (
     <div>
@@ -135,23 +136,28 @@ export function HomePage() {
 
             {/* Right Column: Official Portrait Frame */}
             <div className="flex flex-col lg:col-span-5">
-              <figure className="flex flex-1 flex-col overflow-hidden border border-[#E5E0D5] bg-white">
-                <div className="relative aspect-square w-full flex-1 overflow-hidden bg-[#ECE8DF]">
-                  <img
-                    src={portraitSrc}
-                    alt={`Portrait of ${profile.fullName}, Vice Chancellor of Atria University`}
-                    className="h-full w-full object-cover object-top"
-                  />
-                </div>
-                <figcaption className="border-t border-[#E5E0D5] bg-[#FBF9F4] px-5 py-4">
-                  <p className="font-serif text-base font-medium text-[#14212B]">
-                    {profile.fullName}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#4A5B68]">
-                    Atmospheric Science · Climate · Meteorology · Atria University
-                  </p>
-                </figcaption>
-              </figure>
+              <EditorialImage
+                src={portraitSrc}
+                alt={`Portrait of ${profile.fullName}, Vice Chancellor of Atria University`}
+                aspectClass="aspect-square w-full flex-1"
+                className="flex flex-1 flex-col overflow-hidden border border-[#E5E0D5] bg-white"
+                imgClassName="object-top"
+                bordered={false}
+                width={800}
+                height={800}
+                priority
+                captionClassName="border-t border-[#E5E0D5] bg-[#FBF9F4] px-5 py-4"
+                caption={
+                  <>
+                    <p className="font-serif text-base font-medium text-[#14212B]">
+                      {profile.fullName}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#4A5B68]">
+                      Atmospheric Science · Climate · Meteorology · Atria University
+                    </p>
+                  </>
+                }
+              />
             </div>
           </div>
 

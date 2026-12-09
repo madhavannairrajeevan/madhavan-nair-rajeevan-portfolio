@@ -37,7 +37,7 @@ export function TalksEventsPage() {
         </div>
         <div className="lg:col-span-5">
           <EditorialImage
-            src="/src/assets/images/media_university_lecture_1796714513852.jpg"
+            src="/src/assets/images/media_university_lecture_1796714513852.webp"
             alt="Sunlit university auditorium and research hall"
             aspectClass="aspect-[16/9]"
           />
