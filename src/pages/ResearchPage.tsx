@@ -1,32 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
-import { api } from '../lib/api';
-import { Link, usePageSeo } from '../lib/router';
+import { Link } from '@tanstack/react-router';
 import { EditorialImage } from '../components/EditorialImage';
 import type { ContentItem } from '../shared/types';
 
-export function ResearchListPage() {
-  const [items, setItems] = useState<ContentItem[]>([]);
+export function ResearchListPage({
+  initialItems = [],
+  initialAreas = [],
+}: {
+  initialItems?: ContentItem[];
+  initialAreas?: string[];
+}) {
   const [selectedArea, setSelectedArea] = useState('');
-  const [areas, setAreas] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  usePageSeo({
-    title: 'Research Programs — Dr. Madhavan Nair Rajeevan',
-    description:
-      'Explore research themes in Indian summer monsoon dynamics, high-resolution climate datasets, extreme rainfall, deep ocean science, and climate services.',
-  });
-
-  useEffect(() => {
-    setLoading(true);
-    api
-      .getPublicContent({ type: 'research', topic: selectedArea || undefined })
-      .then((res) => {
-        setItems(res.items);
-        if (areas.length === 0) setAreas(res.facets.researchAreas);
-      })
-      .finally(() => setLoading(false));
-  }, [selectedArea]);
+  const areas = initialAreas;
+  const loading = false;
+  const items = selectedArea
+    ? initialItems.filter((item) => item.research?.researchArea === selectedArea)
+    : initialItems;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
@@ -97,7 +87,7 @@ export function ResearchListPage() {
               className="grid gap-8 border-b border-[#E5E0D5] pb-14 lg:grid-cols-12 lg:items-start"
             >
               <div className="lg:col-span-5">
-                <Link to={`/research/${item.slug}`} className="block">
+                <Link to="/research/$slug" params={{ slug: item.slug }} className="block">
                   <EditorialImage
                     src={item.research?.imageUrl}
                     alt={item.title}
@@ -120,7 +110,7 @@ export function ResearchListPage() {
                   )}
                 </div>
                 <h2 className="mt-2 font-serif text-2xl font-medium leading-snug text-[#14212B] sm:text-3xl">
-                  <Link to={`/research/${item.slug}`} className="hover:text-[#0F5C5E]">
+                  <Link to="/research/$slug" params={{ slug: item.slug }} className="hover:text-[#0F5C5E]">
                     {item.title}
                   </Link>
                 </h2>
@@ -133,7 +123,8 @@ export function ResearchListPage() {
                 )}
                 <div className="mt-5">
                   <Link
-                    to={`/research/${item.slug}`}
+                    to="/research/$slug"
+                    params={{ slug: item.slug }}
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648]"
                   >
                     <span>Read program overview</span>
@@ -149,40 +140,14 @@ export function ResearchListPage() {
   );
 }
 
-export function ResearchDetailPage({ slug }: { slug: string }) {
-  const [item, setItem] = useState<ContentItem | null>(null);
-  const [related, setRelated] = useState<ContentItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-
-  usePageSeo({
-    title: item ? `${item.title} — Research` : 'Research Program — Dr. Madhavan Nair Rajeevan',
-    description: item?.summary || 'Research program overview and related publications.',
-  });
-
-  useEffect(() => {
-    setLoading(true);
-    setNotFound(false);
-    api
-      .getPublicContentDetail(slug)
-      .then((res) => {
-        setItem(res.item);
-        setRelated(res.related);
-      })
-      .catch(() => setNotFound(true))
-      .finally(() => setLoading(false));
-  }, [slug]);
-
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-4xl px-5 py-16 sm:px-8">
-        <div className="h-10 w-3/4 animate-pulse bg-[#E5E0D5]" />
-        <div className="mt-8 h-72 animate-pulse bg-[#EFECE4]" />
-      </div>
-    );
-  }
-
-  if (notFound || !item) {
+export function ResearchDetailPage({
+  item,
+  related = [],
+}: {
+  item: ContentItem | null;
+  related?: ContentItem[];
+}) {
+  if (!item) {
     return (
       <div className="mx-auto max-w-3xl px-5 py-20 text-center sm:px-8">
         <h1 className="font-serif text-3xl text-[#14212B]">Research entry not found</h1>
@@ -295,26 +260,45 @@ export function ResearchDetailPage({ slug }: { slug: string }) {
           </h2>
           <div className="mt-6 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
             {related.map((rel) => {
-              const prefix =
-                rel.contentType === 'publication'
-                  ? '/publications'
-                  : rel.contentType === 'article'
-                  ? '/articles'
-                  : rel.contentType === 'media'
-                  ? '/media'
-                  : '/research';
               return (
                 <div key={rel.id} className="px-5 py-4">
                   <p className="text-xs text-[#4A5B68]">
                     {rel.contentType.replace('_', ' ')}
                     {rel.publication?.publicationYear ? ` · ${rel.publication.publicationYear}` : ''}
                   </p>
-                  <Link
-                    to={`${prefix}/${rel.slug}`}
-                    className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
-                  >
-                    {rel.title}
-                  </Link>
+                  {rel.contentType === 'publication' ? (
+                    <Link
+                      to="/publications/$slug"
+                      params={{ slug: rel.slug }}
+                      className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                    >
+                      {rel.title}
+                    </Link>
+                  ) : rel.contentType === 'article' ? (
+                    <Link
+                      to="/articles/$slug"
+                      params={{ slug: rel.slug }}
+                      className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                    >
+                      {rel.title}
+                    </Link>
+                  ) : rel.contentType === 'media' ? (
+                    <Link
+                      to="/media/$slug"
+                      params={{ slug: rel.slug }}
+                      className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                    >
+                      {rel.title}
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/research/$slug"
+                      params={{ slug: rel.slug }}
+                      className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                    >
+                      {rel.title}
+                    </Link>
+                  )}
                 </div>
               );
             })}

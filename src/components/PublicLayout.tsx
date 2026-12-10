@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
-import { Link, useRouter } from '../lib/router';
+import { Link, useRouterState } from '@tanstack/react-router';
 
 const ARCHIVE_LINKS = [
   { to: '/articles', label: 'Articles & Essays', desc: 'Commentary, opinion pieces & technical prose' },
@@ -11,7 +11,7 @@ const ARCHIVE_LINKS = [
 ];
 
 export function PublicLayout({ children }: { children: React.ReactNode }) {
-  const { pathname } = useRouter();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -78,28 +78,28 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             <Link
               to="/about"
               className={navLinkClass(pathname === '/about')}
-              ariaCurrent={pathname === '/about' ? 'page' : undefined}
+              aria-current={pathname === '/about' ? 'page' : undefined}
             >
               About
             </Link>
             <Link
               to="/research"
               className={navLinkClass(pathname.startsWith('/research'))}
-              ariaCurrent={pathname.startsWith('/research') ? 'page' : undefined}
+              aria-current={pathname.startsWith('/research') ? 'page' : undefined}
             >
               Research
             </Link>
             <Link
               to="/publications"
               className={navLinkClass(pathname.startsWith('/publications'))}
-              ariaCurrent={pathname.startsWith('/publications') ? 'page' : undefined}
+              aria-current={pathname.startsWith('/publications') ? 'page' : undefined}
             >
               Publications
             </Link>
             <Link
               to="/media"
               className={navLinkClass(pathname.startsWith('/media'))}
-              ariaCurrent={pathname.startsWith('/media') ? 'page' : undefined}
+              aria-current={pathname.startsWith('/media') ? 'page' : undefined}
             >
               Media
             </Link>

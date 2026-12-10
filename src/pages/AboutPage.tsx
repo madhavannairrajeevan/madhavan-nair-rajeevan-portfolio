@@ -1,35 +1,17 @@
-import { useEffect, useState } from 'react';
 import { ArrowUpRight, Download } from 'lucide-react';
-import { api } from '../lib/api';
-import { Link, usePageSeo } from '../lib/router';
+import { Link } from '@tanstack/react-router';
 import type { ProfileSettings } from '../shared/types';
 import placeholderPortrait from '../assets/placeholder-portrait.svg';
 
-export function AboutPage() {
-  const [profile, setProfile] = useState<ProfileSettings | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  usePageSeo({
-    title: 'About & Biography — Dr. Madhavan Nair Rajeevan',
-    description:
-      'Academic biography, educational background, career chronology, and institutional leadership of Dr. Madhavan Nair Rajeevan.',
-  });
-
-  useEffect(() => {
-    api
-      .getPublicProfile()
-      .then((res) => setProfile(res.profile))
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading || !profile) {
+export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings }) {
+  if (!initialProfile) {
     return (
       <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8">
-        <div className="h-10 w-64 animate-pulse bg-[#E5E0D5]" />
-        <div className="mt-6 h-40 animate-pulse bg-[#EFECE4]" />
+        <h1 className="font-serif text-3xl text-[#14212B]">Profile unavailable</h1>
       </div>
     );
   }
+  const profile = initialProfile;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">

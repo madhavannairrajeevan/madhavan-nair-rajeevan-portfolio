@@ -1,30 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Play } from 'lucide-react';
-import { api } from '../lib/api';
-import { Link, usePageSeo } from '../lib/router';
+import { Link } from '@tanstack/react-router';
 import { EditorialImage } from '../components/EditorialImage';
 import type { ContentItem } from '../shared/types';
 
 const MEDIA_FILTERS = ['All', 'Lecture', 'Interview', 'Podcast', 'YouTube Video', 'Webinar'] as const;
 
-export function MediaListPage() {
-  const [items, setItems] = useState<ContentItem[]>([]);
+export function MediaListPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
+  const items = initialItems;
   const [activeType, setActiveType] = useState<string>('All');
-  const [loading, setLoading] = useState(true);
-
-  usePageSeo({
-    title: 'Media, Lectures & Podcasts — Dr. Madhavan Nair Rajeevan',
-    description:
-      'Recorded lectures, science policy interviews, webinars, and podcasts featuring Dr. Madhavan Nair Rajeevan.',
-  });
-
-  useEffect(() => {
-    setLoading(true);
-    api
-      .getPublicContent({ type: 'media' })
-      .then((res) => setItems(res.items))
-      .finally(() => setLoading(false));
-  }, []);
+  const loading = false;
 
   const filtered =
     activeType === 'All'
@@ -82,7 +67,7 @@ export function MediaListPage() {
         <div className="mt-10 grid gap-10 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((item) => (
             <article key={item.id} className="group flex flex-col">
-              <Link to={`/media/${item.slug}`} className="relative block">
+              <Link to="/media/$slug" params={{ slug: item.slug }} className="relative block">
                 <EditorialImage
                   src={item.media?.thumbnailUrl || '/src/assets/images/media_university_lecture_1796714513852.webp'}
                   alt={item.title}
@@ -111,7 +96,7 @@ export function MediaListPage() {
                 )}
               </div>
               <h2 className="mt-2 font-serif text-xl font-medium leading-snug text-[#14212B] group-hover:text-[#0F5C5E]">
-                <Link to={`/media/${item.slug}`}>{item.title}</Link>
+                <Link to="/media/$slug" params={{ slug: item.slug }}>{item.title}</Link>
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[#4A5B68]">{item.summary}</p>
             </article>
@@ -122,32 +107,12 @@ export function MediaListPage() {
   );
 }
 
-export function MediaDetailPage({ slug }: { slug: string }) {
-  const [item, setItem] = useState<ContentItem | null>(null);
-  const [loading, setLoading] = useState(true);
+function isYouTubeSearchResultsUrl(url?: string | null): boolean {
+  if (!url) return false;
+  return url.includes('/results?search_query');
+}
 
-  usePageSeo({
-    title: item ? `${item.title} — Media` : 'Media — Dr. Madhavan Nair Rajeevan',
-    description: item?.summary || 'Lecture, interview, or podcast appearance.',
-  });
-
-  useEffect(() => {
-    setLoading(true);
-    api
-      .getPublicContentDetail(slug)
-      .then((res) => setItem(res.item))
-      .catch(() => setItem(null))
-      .finally(() => setLoading(false));
-  }, [slug]);
-
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-4xl px-5 py-16 sm:px-8">
-        <div className="h-96 animate-pulse bg-[#EFECE4]" />
-      </div>
-    );
-  }
-
+export function MediaDetailPage({ item }: { item: ContentItem | null }) {
   if (!item || !item.media) {
     return (
       <div className="mx-auto max-w-3xl px-5 py-20 text-center sm:px-8">
@@ -158,6 +123,11 @@ export function MediaDetailPage({ slug }: { slug: string }) {
       </div>
     );
   }
+
+  const showEmbed =
+    Boolean(item.media.embedUrl) &&
+    !isYouTubeSearchResultsUrl(item.media.externalUrl) &&
+    !isYouTubeSearchResultsUrl(item.media.embedUrl);
 
   return (
     <article className="mx-auto max-w-4xl px-5 py-14 sm:px-8 lg:py-20">
@@ -193,13 +163,14 @@ export function MediaDetailPage({ slug }: { slug: string }) {
 
       {/* Safe Privacy-Enhanced Embed OR Graceful Fallback */}
       <div className="mt-8">
-        {item.media.embedUrl ? (
+        {showEmbed && item.media.embedUrl ? (
           <div className="overflow-hidden border border-[#E5E0D5] bg-[#14212B]">
             <iframe
               src={item.media.embedUrl}
               title={item.title}
               className="aspect-video w-full"
               loading="lazy"
+              sandbox="allow-scripts allow-same-origin allow-presentation"
               referrerPolicy="strict-origin-when-cross-origin"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen

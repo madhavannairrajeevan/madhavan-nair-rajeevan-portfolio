@@ -1,86 +1,74 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Download, Search, X } from 'lucide-react';
-import { api } from '../lib/api';
-import { Link, usePageSeo, useRouter } from '../lib/router';
+import { Link } from '@tanstack/react-router';
+import { type PublicContentListResponse } from '../lib/api';
 import type { ContentItem } from '../shared/types';
 
-export function PublicationsListPage() {
-  const { search, navigate } = useRouter();
-  const initialParams = useMemo(() => new URLSearchParams(search), [search]);
+export interface PublicationsSearchParams {
+  q?: string;
+  year?: string;
+  type?: string;
+  topic?: string;
+  author?: string;
+}
 
-  const [query, setQuery] = useState(initialParams.get('q') || '');
-  const [year, setYear] = useState(initialParams.get('year') || '');
-  const [pubType, setPubType] = useState(initialParams.get('type') || '');
-  const [topic, setTopic] = useState(initialParams.get('topic') || '');
-  const [author, setAuthor] = useState(initialParams.get('author') || '');
-
-  const [items, setItems] = useState<ContentItem[]>([]);
-  const [facets, setFacets] = useState<{
-    years: number[];
-    publicationTypes: string[];
-    researchAreas: string[];
-  }>({ years: [], publicationTypes: [], researchAreas: [] });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  usePageSeo({
-    title: 'Publications Archive — Dr. Madhavan Nair Rajeevan',
-    description:
-      'Searchable academic archive of peer-reviewed journal papers, books, reports, and climate monographs by Dr. Madhavan Nair Rajeevan.',
-  });
+export function PublicationsListPage({
+  initialData,
+  search = {},
+  onSearchChange,
+}: {
+  initialData: PublicContentListResponse;
+  search?: PublicationsSearchParams;
+  onSearchChange?: (next: PublicationsSearchParams) => void;
+}) {
+  const [query, setQuery] = useState(search.q || '');
+  const [authorInput, setAuthorInput] = useState(search.author || '');
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
+    setQuery(search.q || '');
+  }, [search.q]);
 
-    const qs = new URLSearchParams();
-    if (query.trim()) qs.set('q', query.trim());
-    if (year) qs.set('year', year);
-    if (pubType) qs.set('type', pubType);
-    if (topic) qs.set('topic', topic);
-    if (author.trim()) qs.set('author', author.trim());
-    const nextUrl = qs.toString() ? `/publications?${qs.toString()}` : '/publications';
-    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
-      navigate(nextUrl, { replace: true });
-    }
+  useEffect(() => {
+    setAuthorInput(search.author || '');
+  }, [search.author]);
 
-    api
-      .getPublicContent({
-        type: 'publication',
-        q: query.trim() || undefined,
-        year: year || undefined,
-        publicationType: pubType || undefined,
-        topic: topic || undefined,
-        author: author.trim() || undefined,
-      })
-      .then((res) => {
-        if (!active) return;
-        setItems(res.items);
-        if (res.facets.years.length > 0 && facets.years.length === 0) {
-          setFacets(res.facets);
-        }
-      })
-      .catch((err) => {
-        if (active) setError(err.message || 'Unable to load publications.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  const year = search.year || '';
+  const pubType = search.type || '';
+  const topic = search.topic || '';
+  const items = initialData.items;
+  const facets = initialData.facets;
+  const loading = false;
+  const error: string | null = null;
 
-    return () => {
-      active = false;
+  const updateSearch = (patch: Partial<PublicationsSearchParams>) => {
+    if (!onSearchChange) return;
+    const merged: PublicationsSearchParams = {
+      q: search.q,
+      year: search.year,
+      type: search.type,
+      topic: search.topic,
+      author: search.author,
+      ...patch,
     };
-  }, [query, year, pubType, topic, author]);
+    const cleaned: PublicationsSearchParams = {};
+    if (merged.q?.trim()) cleaned.q = merged.q.trim();
+    if (merged.year) cleaned.year = merged.year;
+    if (merged.type) cleaned.type = merged.type;
+    if (merged.topic) cleaned.topic = merged.topic;
+    if (merged.author?.trim()) cleaned.author = merged.author.trim();
+    onSearchChange(cleaned);
+  };
 
-  const hasFilters = Boolean(query || year || pubType || topic || author);
+  const setYear = (next: string) => updateSearch({ year: next || undefined });
+  const setPubType = (next: string) => updateSearch({ type: next || undefined });
+  const setTopic = (next: string) => updateSearch({ topic: next || undefined });
+
+  const hasFilters = Boolean(query || year || pubType || topic || authorInput);
 
   const clearFilters = () => {
     setQuery('');
-    setYear('');
-    setPubType('');
-    setTopic('');
-    setAuthor('');
+    setAuthorInput('');
+    onSearchChange?.({});
   };
 
   return (
@@ -115,7 +103,11 @@ export function PublicationsListPage() {
                 id="pub-search"
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setQuery(next);
+                  updateSearch({ q: next || undefined });
+                }}
                 placeholder="Search monsoon, gridded rainfall, DOI..."
                 className="w-full border border-[#E5E0D5] bg-[#FBF9F4] py-2.5 pl-9 pr-3 text-sm text-[#14212B] placeholder:text-[#4A5B68]/65 focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
               />
@@ -167,8 +159,12 @@ export function PublicationsListPage() {
             <input
               id="pub-author"
               type="text"
-              value={author}
-              onChange={(e) => setAuthor(e.target.value)}
+              value={authorInput}
+              onChange={(e) => {
+                const next = e.target.value;
+                setAuthorInput(next);
+                updateSearch({ author: next || undefined });
+              }}
               placeholder="e.g. Gadgil"
               className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B] placeholder:text-[#4A5B68]/65 focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
             />
@@ -285,7 +281,7 @@ export function PublicationsListPage() {
                   </div>
 
                   <h2 className="mt-2 font-serif text-xl font-medium leading-snug text-[#14212B]">
-                    <Link to={`/publications/${pub.slug}`} className="hover:text-[#0F5C5E]">
+                    <Link to="/publications/$slug" params={{ slug: pub.slug }} className="hover:text-[#0F5C5E]">
                       {pub.title}
                     </Link>
                   </h2>
@@ -299,7 +295,8 @@ export function PublicationsListPage() {
 
                   <div className="mt-4 flex flex-wrap items-center gap-5 text-xs font-medium">
                     <Link
-                      to={`/publications/${pub.slug}`}
+                      to="/publications/$slug"
+                      params={{ slug: pub.slug }}
                       className="text-[#0F5C5E] hover:underline"
                     >
                       View full record &amp; abstract →
@@ -335,55 +332,14 @@ export function PublicationsListPage() {
   );
 }
 
-export function PublicationDetailPage({ slug }: { slug: string }) {
-  const [item, setItem] = useState<ContentItem | null>(null);
-  const [related, setRelated] = useState<ContentItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-
-  const jsonLd = useMemo(() => {
-    if (!item?.publication) return null;
-    return {
-      '@context': 'https://schema.org',
-      '@type': 'ScholarlyArticle',
-      headline: item.title,
-      author: item.publication.authors.map((a) => ({ '@type': 'Person', name: a.authorName })),
-      datePublished: String(item.publication.publicationYear),
-      isPartOf: { '@type': 'Periodical', name: item.publication.journalOrSource },
-      description: item.publication.abstract || item.summary,
-      identifier: item.publication.doi || undefined,
-    };
-  }, [item]);
-
-  usePageSeo({
-    title: item ? `${item.title} — Publications` : 'Publication Record — Dr. Madhavan Nair Rajeevan',
-    description: item?.summary || 'Detailed academic publication record.',
-    jsonLd,
-  });
-
-  useEffect(() => {
-    setLoading(true);
-    setNotFound(false);
-    api
-      .getPublicContentDetail(slug)
-      .then((res) => {
-        setItem(res.item);
-        setRelated(res.related);
-      })
-      .catch(() => setNotFound(true))
-      .finally(() => setLoading(false));
-  }, [slug]);
-
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8">
-        <div className="h-12 w-4/5 animate-pulse bg-[#E5E0D5]" />
-        <div className="mt-6 h-48 animate-pulse bg-[#EFECE4]" />
-      </div>
-    );
-  }
-
-  if (notFound || !item || !item.publication) {
+export function PublicationDetailPage({
+  item,
+  related = [],
+}: {
+  item: ContentItem | null;
+  related?: ContentItem[];
+}) {
+  if (!item || !item.publication) {
     return (
       <div className="mx-auto max-w-3xl px-5 py-20 text-center sm:px-8">
         <h1 className="font-serif text-3xl text-[#14212B]">Publication record not found</h1>
@@ -544,30 +500,47 @@ export function PublicationDetailPage({ slug }: { slug: string }) {
         <section className="mt-16 border-t border-[#E5E0D5] pt-10">
           <h2 className="font-serif text-2xl font-medium text-[#14212B]">Related Work</h2>
           <div className="mt-6 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
-            {related.map((rel) => {
-              const prefix =
-                rel.contentType === 'publication'
-                  ? '/publications'
-                  : rel.contentType === 'research'
-                  ? '/research'
-                  : rel.contentType === 'media'
-                  ? '/media'
-                  : '/articles';
-              return (
-                <div key={rel.id} className="px-5 py-4">
-                  <p className="text-xs text-[#4A5B68]">
-                    {rel.contentType.replace('_', ' ')}
-                    {rel.publication?.publicationYear ? ` · ${rel.publication.publicationYear}` : ''}
-                  </p>
+            {related.map((rel) => (
+              <div key={rel.id} className="px-5 py-4">
+                <p className="text-xs text-[#4A5B68]">
+                  {rel.contentType.replace('_', ' ')}
+                  {rel.publication?.publicationYear ? ` · ${rel.publication.publicationYear}` : ''}
+                </p>
+                {rel.contentType === 'publication' ? (
                   <Link
-                    to={`${prefix}/${rel.slug}`}
+                    to="/publications/$slug"
+                    params={{ slug: rel.slug }}
                     className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
                   >
                     {rel.title}
                   </Link>
-                </div>
-              );
-            })}
+                ) : rel.contentType === 'research' ? (
+                  <Link
+                    to="/research/$slug"
+                    params={{ slug: rel.slug }}
+                    className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                  >
+                    {rel.title}
+                  </Link>
+                ) : rel.contentType === 'media' ? (
+                  <Link
+                    to="/media/$slug"
+                    params={{ slug: rel.slug }}
+                    className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                  >
+                    {rel.title}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/articles/$slug"
+                    params={{ slug: rel.slug }}
+                    className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                  >
+                    {rel.title}
+                  </Link>
+                )}
+              </div>
+            ))}
           </div>
         </section>
       )}

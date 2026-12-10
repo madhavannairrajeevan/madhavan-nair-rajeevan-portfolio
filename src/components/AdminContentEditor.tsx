@@ -6,6 +6,9 @@ import {
   canTransitionContentStatus,
   validateAndParseMediaUrl,
 } from '../shared/validation';
+import { ContentPreviewModal } from './admin/ContentPreviewModal';
+import { ExtraContentFieldsSection } from './admin/ExtraContentFieldsSection';
+import { PublicationFieldsSection } from './admin/PublicationFieldsSection';
 import type {
   AssetRecord,
   ContentItem,
@@ -129,7 +132,7 @@ export function AdminContentEditor({
 
   // Gallery photo fields
   const [galleryImageUrl, setGalleryImageUrl] = useState(
-    initialItem?.gallery?.imageUrl || '/assets/aistudio/citations_dea0e816.jpg'
+    initialItem?.gallery?.imageUrl || ''
   );
   const [galleryAssetId, setGalleryAssetId] = useState(initialItem?.gallery?.assetId || '');
   const [galleryAltText, setGalleryAltText] = useState(initialItem?.gallery?.altText || '');
@@ -457,651 +460,100 @@ export function AdminContentEditor({
           />
         </div>
 
-        {/* Publication-Specific Fields */}
-        {contentType === 'publication' && (
-          <div className="space-y-4 border-t border-[#E5E0D5] pt-5">
-            <h3 className="font-serif text-base font-medium text-[#14212B]">
-              Publication Metadata
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="pub-e-type" className="block text-xs font-medium text-[#14212B]">
-                  Publication Type
-                </label>
-                <select
-                  id="pub-e-type"
-                  value={pubType}
-                  onChange={(e) => setPubType(e.target.value as PublicationType)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                >
-                  <option value="Journal Article">Journal Article</option>
-                  <option value="Book">Book</option>
-                  <option value="Book Chapter">Book Chapter</option>
-                  <option value="Conference Paper">Conference Paper</option>
-                  <option value="Technical Report">Technical Report</option>
-                  <option value="Monograph">Monograph</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="pub-e-year" className="block text-xs font-medium text-[#14212B]">
-                  Publication Year
-                </label>
-                <input
-                  id="pub-e-year"
-                  type="number"
-                  value={pubYear}
-                  onChange={(e) => setPubYear(e.target.value)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="pub-e-doi" className="block text-xs font-medium text-[#14212B]">
-                  DOI (Duplicate-Checked)
-                </label>
-                <input
-                  id="pub-e-doi"
-                  type="text"
-                  value={doi}
-                  onChange={(e) => setDoi(e.target.value)}
-                  onBlur={checkDuplicate}
-                  placeholder="10.1007/..."
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="pub-e-journal" className="block text-xs font-medium text-[#14212B]">
-                  Journal / Conference / Publisher
-                </label>
-                <input
-                  id="pub-e-journal"
-                  type="text"
-                  value={journalOrSource}
-                  onChange={(e) => setJournalOrSource(e.target.value)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="pub-e-area" className="block text-xs font-medium text-[#14212B]">
-                  Research Area
-                </label>
-                <input
-                  id="pub-e-area"
-                  type="text"
-                  value={researchArea}
-                  onChange={(e) => setResearchArea(e.target.value)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-4">
-              <div className="sm:col-span-2">
-                <label htmlFor="pub-e-authors" className="block text-xs font-medium text-[#14212B]">
-                  Authors (comma-separated)
-                </label>
-                <input
-                  id="pub-e-authors"
-                  type="text"
-                  value={authorsText}
-                  onChange={(e) => setAuthorsText(e.target.value)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="pub-e-vol" className="block text-xs font-medium text-[#14212B]">
-                  Volume / Issue
-                </label>
-                <div className="mt-1 flex gap-2">
-                  <input
-                    id="pub-e-vol"
-                    type="text"
-                    value={volume}
-                    onChange={(e) => setVolume(e.target.value)}
-                    placeholder="Vol"
-                    className="w-1/2 border border-[#E5E0D5] bg-[#FBF9F4] px-2 py-2 text-xs"
-                  />
-                  <input
-                    aria-label="Issue"
-                    type="text"
-                    value={issue}
-                    onChange={(e) => setIssue(e.target.value)}
-                    placeholder="No."
-                    className="w-1/2 border border-[#E5E0D5] bg-[#FBF9F4] px-2 py-2 text-xs"
-                  />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="pub-e-pages" className="block text-xs font-medium text-[#14212B]">
-                  Page Range
-                </label>
-                <input
-                  id="pub-e-pages"
-                  type="text"
-                  value={pages}
-                  onChange={(e) => setPages(e.target.value)}
-                  placeholder="296-306"
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="pub-e-abstract" className="block text-xs font-medium text-[#14212B]">
-                Abstract
-              </label>
-              <textarea
-                id="pub-e-abstract"
-                rows={3}
-                value={abstractText}
-                onChange={(e) => setAbstractText(e.target.value)}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="pub-e-src" className="block text-xs font-medium text-[#14212B]">
-                  External Publisher / Source URL
-                </label>
-                <input
-                  id="pub-e-src"
-                  type="url"
-                  value={pubSourceUrl}
-                  onChange={(e) => setPubSourceUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="pub-e-pdf" className="block text-xs font-medium text-[#14212B]">
-                  Attached PDF (Media Library)
-                </label>
-                <select
-                  id="pub-e-pdf"
-                  value={pdfAssetId}
-                  onChange={(e) => setPdfAssetId(e.target.value)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                >
-                  <option value="">No PDF attached</option>
-                  {pdfAssets.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.originalName} ({a.accessLevel})
-                    </option>
-                  ))}
-                </select>
-                <label className="mt-2 flex items-center gap-2 text-xs text-[#4A5B68]">
-                  <input
-                    type="checkbox"
-                    checked={pdfAuthorized}
-                    onChange={(e) => setPdfAuthorized(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[#0F5C5E]"
-                  />
-                  <span>Copyright &amp; public distribution authorized for this PDF</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Research-Specific Fields */}
-        {contentType === 'research' && (
-          <div className="grid gap-4 border-t border-[#E5E0D5] pt-5 sm:grid-cols-2">
-            <div>
-              <label htmlFor="res-e-area" className="block text-xs font-medium text-[#14212B]">
-                Research Area
-              </label>
-              <input
-                id="res-e-area"
-                type="text"
-                value={researchArea}
-                onChange={(e) => setResearchArea(e.target.value)}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="res-e-status" className="block text-xs font-medium text-[#14212B]">
-                Program Status
-              </label>
-              <select
-                id="res-e-status"
-                value={projectStatus}
-                onChange={(e) =>
-                  setProjectStatus(e.target.value as 'Active' | 'Completed' | 'Institutional Program')
-                }
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              >
-                <option value="Active">Active</option>
-                <option value="Institutional Program">Institutional Program</option>
-                <option value="Completed">Completed</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="res-e-collab" className="block text-xs font-medium text-[#14212B]">
-                Collaborators (comma-separated)
-              </label>
-              <input
-                id="res-e-collab"
-                type="text"
-                value={collaboratorsText}
-                onChange={(e) => setCollaboratorsText(e.target.value)}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="res-e-start" className="block text-xs font-medium text-[#14212B]">
-                  Start Year
-                </label>
-                <input
-                  id="res-e-start"
-                  type="text"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="res-e-end" className="block text-xs font-medium text-[#14212B]">
-                  End Year
-                </label>
-                <input
-                  id="res-e-end"
-                  type="text"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Media-Specific Fields */}
-        {contentType === 'media' && (
-          <div className="space-y-4 border-t border-[#E5E0D5] pt-5">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="med-e-type" className="block text-xs font-medium text-[#14212B]">
-                  Media Format
-                </label>
-                <select
-                  id="med-e-type"
-                  value={mediaType}
-                  onChange={(e) =>
-                    setMediaType(
-                      e.target.value as
-                        | 'YouTube Video'
-                        | 'Podcast'
-                        | 'Interview'
-                        | 'Lecture'
-                        | 'Webinar'
-                    )
-                  }
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                >
-                  <option value="YouTube Video">YouTube Video</option>
-                  <option value="Lecture">Lecture</option>
-                  <option value="Interview">Interview</option>
-                  <option value="Podcast">Podcast</option>
-                  <option value="Webinar">Webinar</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="med-e-date" className="block text-xs font-medium text-[#14212B]">
-                  Recorded Date
-                </label>
-                <input
-                  id="med-e-date"
-                  type="date"
-                  value={recordedDate}
-                  onChange={(e) => setRecordedDate(e.target.value)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="med-e-dur" className="block text-xs font-medium text-[#14212B]">
-                  Duration (Optional)
-                </label>
-                <input
-                  id="med-e-dur"
-                  type="text"
-                  value={duration}
-                  onChange={(e) => setDuration(e.target.value)}
-                  placeholder="45 min"
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label htmlFor="med-e-url" className="block text-xs font-medium text-[#14212B]">
-                External YouTube / Podcast URL *
-              </label>
-              <input
-                id="med-e-url"
-                type="url"
-                value={mediaUrl}
-                onChange={(e) => setMediaUrl(e.target.value)}
-                placeholder="https://www.youtube.com/watch?v=..."
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              />
-              {parsedMedia && (
-                <p
-                  className={`mt-1.5 text-xs ${
-                    parsedMedia.valid ? 'text-[#0F5C5E]' : 'text-[#B91C1C]'
-                  }`}
-                >
-                  {parsedMedia.valid
-                    ? parsedMedia.embedUrl
-                      ? `Validated ${parsedMedia.provider} URL — privacy-enhanced embed ready.`
-                      : `Validated external ${parsedMedia.provider} URL — will render with graceful fallback link.`
-                    : parsedMedia.error}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Talk & Event Fields */}
-        {contentType === 'talk_event' && (
-          <div className="grid gap-4 border-t border-[#E5E0D5] pt-5 sm:grid-cols-2">
-            <div>
-              <label htmlFor="evt-e-name" className="block text-xs font-medium text-[#14212B]">
-                Event / Symposium Name
-              </label>
-              <input
-                id="evt-e-name"
-                type="text"
-                value={eventName}
-                onChange={(e) => setEventName(e.target.value)}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="evt-e-venue" className="block text-xs font-medium text-[#14212B]">
-                Venue / City
-              </label>
-              <input
-                id="evt-e-venue"
-                type="text"
-                value={venue}
-                onChange={(e) => setVenue(e.target.value)}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="evt-e-date" className="block text-xs font-medium text-[#14212B]">
-                Event Date
-              </label>
-              <input
-                id="evt-e-date"
-                type="date"
-                value={eventDate}
-                onChange={(e) => setEventDate(e.target.value)}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="evt-e-type" className="block text-xs font-medium text-[#14212B]">
-                  Type
-                </label>
-                <select
-                  id="evt-e-type"
-                  value={eventType}
-                  onChange={(e) => setEventType(e.target.value as typeof eventType)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-2 py-2 text-sm"
-                >
-                  <option value="Keynote">Keynote</option>
-                  <option value="Conference">Conference</option>
-                  <option value="Panel">Panel</option>
-                  <option value="Lecture">Lecture</option>
-                  <option value="Workshop">Workshop</option>
-                  <option value="Institutional Event">Institutional Event</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="evt-e-role" className="block text-xs font-medium text-[#14212B]">
-                  Role
-                </label>
-                <input
-                  id="evt-e-role"
-                  type="text"
-                  value={eventRole}
-                  onChange={(e) => setEventRole(e.target.value)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-2 py-2 text-sm"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Award Fields */}
-        {contentType === 'award' && (
-          <div className="grid gap-4 border-t border-[#E5E0D5] pt-5 sm:grid-cols-3">
-            <div>
-              <label htmlFor="awd-e-body" className="block text-xs font-medium text-[#14212B]">
-                Awarding Body
-              </label>
-              <input
-                id="awd-e-body"
-                type="text"
-                value={awardingBody}
-                onChange={(e) => setAwardingBody(e.target.value)}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="awd-e-year" className="block text-xs font-medium text-[#14212B]">
-                Year
-              </label>
-              <input
-                id="awd-e-year"
-                type="number"
-                value={awardYear}
-                onChange={(e) => setAwardYear(e.target.value)}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="awd-e-cat" className="block text-xs font-medium text-[#14212B]">
-                Category
-              </label>
-              <select
-                id="awd-e-cat"
-                value={awardCategory}
-                onChange={(e) => setAwardCategory(e.target.value as typeof awardCategory)}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              >
-                <option value="Academy Fellowship">Academy Fellowship</option>
-                <option value="Medal & Award">Medal &amp; Award</option>
-                <option value="National Honor">National Honor</option>
-                <option value="International Recognition">International Recognition</option>
-              </select>
-            </div>
-          </div>
-        )}
-
-        {/* Resource Fields */}
-        {contentType === 'resource' && (
-          <div className="grid gap-4 border-t border-[#E5E0D5] pt-5 sm:grid-cols-2">
-            <div>
-              <label htmlFor="rsc-e-type" className="block text-xs font-medium text-[#14212B]">
-                Resource Type
-              </label>
-              <select
-                id="rsc-e-type"
-                value={resourceType}
-                onChange={(e) => setResourceType(e.target.value as typeof resourceType)}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              >
-                <option value="Report">Report</option>
-                <option value="Presentation">Presentation</option>
-                <option value="Policy Brief">Policy Brief</option>
-                <option value="Dataset Guide">Dataset Guide</option>
-                <option value="Curriculum Vitae">Curriculum Vitae</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="rsc-e-asset" className="block text-xs font-medium text-[#14212B]">
-                Downloadable PDF (Media Library)
-              </label>
-              <select
-                id="rsc-e-asset"
-                value={resourceAssetId}
-                onChange={(e) => setResourceAssetId(e.target.value)}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              >
-                <option value="">External link only</option>
-                {pdfAssets.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.originalName} ({a.accessLevel})
-                  </option>
-                ))}
-              </select>
-              <label className="mt-2 flex items-center gap-2 text-xs text-[#4A5B68]">
-                <input
-                  type="checkbox"
-                  checked={resourceAuthorized}
-                  onChange={(e) => setResourceAuthorized(e.target.checked)}
-                  className="h-3.5 w-3.5 accent-[#0F5C5E]"
-                />
-                <span>Public distribution authorized</span>
-              </label>
-            </div>
-          </div>
-        )}
-
-        {/* Photo Gallery Fields */}
-        {contentType === 'gallery' && (
-          <div className="space-y-4 border-t border-[#E5E0D5] pt-5">
-            <h3 className="font-serif text-base font-medium text-[#14212B]">
-              Photo Gallery Metadata
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="gal-e-cat" className="block text-xs font-medium text-[#14212B]">
-                  Gallery Category
-                </label>
-                <select
-                  id="gal-e-cat"
-                  value={galleryCategory}
-                  onChange={(e) => setGalleryCategory(e.target.value as typeof galleryCategory)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                >
-                  <option value="Institutional Leadership">Institutional Leadership</option>
-                  <option value="Scientific Conferences">Scientific Conferences</option>
-                  <option value="Field & Ocean Science">Field &amp; Ocean Science</option>
-                  <option value="Academic & Campus">Academic &amp; Campus</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="gal-e-asset" className="block text-xs font-medium text-[#14212B]">
-                  Uploaded Image (Media Library)
-                </label>
-                <select
-                  id="gal-e-asset"
-                  value={galleryAssetId}
-                  onChange={(e) => setGalleryAssetId(e.target.value)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                >
-                  <option value="">Use image URL / path below</option>
-                  {imageAssets.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.originalName} ({a.accessLevel})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {!galleryAssetId && (
-              <div>
-                <label htmlFor="gal-e-url" className="block text-xs font-medium text-[#14212B]">
-                  Photograph URL or Workspace Asset Path
-                </label>
-                <input
-                  id="gal-e-url"
-                  type="text"
-                  value={galleryImageUrl}
-                  onChange={(e) => setGalleryImageUrl(e.target.value)}
-                  placeholder="/assets/... or https://..."
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                />
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="gal-e-alt" className="block text-xs font-medium text-[#14212B]">
-                Accessible Alt Text *
-              </label>
-              <input
-                id="gal-e-alt"
-                type="text"
-                value={galleryAltText}
-                onChange={(e) => setGalleryAltText(e.target.value)}
-                placeholder="Describe who or what appears in the photograph for screen readers"
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="gal-e-caption" className="block text-xs font-medium text-[#14212B]">
-                Display Caption
-              </label>
-              <input
-                id="gal-e-caption"
-                type="text"
-                value={galleryCaption}
-                onChange={(e) => setGalleryCaption(e.target.value)}
-                placeholder="Editorial caption shown beneath the photograph and in lightbox"
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="gal-e-date" className="block text-xs font-medium text-[#14212B]">
-                  Year / Date Captured
-                </label>
-                <input
-                  id="gal-e-date"
-                  type="text"
-                  value={galleryCapturedDate}
-                  onChange={(e) => setGalleryCapturedDate(e.target.value)}
-                  placeholder="2025"
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="gal-e-loc" className="block text-xs font-medium text-[#14212B]">
-                  Location
-                </label>
-                <input
-                  id="gal-e-loc"
-                  type="text"
-                  value={galleryLocation}
-                  onChange={(e) => setGalleryLocation(e.target.value)}
-                  placeholder="Atria University, Bengaluru"
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="gal-e-credit" className="block text-xs font-medium text-[#14212B]">
-                  Photographer / Archive Credit
-                </label>
-                <input
-                  id="gal-e-credit"
-                  type="text"
-                  value={galleryCredit}
-                  onChange={(e) => setGalleryCredit(e.target.value)}
-                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-          </div>
+        {contentType === 'publication' ? (
+          <PublicationFieldsSection
+            pubType={pubType}
+            setPubType={setPubType}
+            pubYear={pubYear}
+            setPubYear={setPubYear}
+            doi={doi}
+            setDoi={setDoi}
+            onCheckDuplicate={checkDuplicate}
+            journalOrSource={journalOrSource}
+            setJournalOrSource={setJournalOrSource}
+            researchArea={researchArea}
+            setResearchArea={setResearchArea}
+            authorsText={authorsText}
+            setAuthorsText={setAuthorsText}
+            volume={volume}
+            setVolume={setVolume}
+            issue={issue}
+            setIssue={setIssue}
+            pages={pages}
+            setPages={setPages}
+            abstractText={abstractText}
+            setAbstractText={setAbstractText}
+            pubSourceUrl={pubSourceUrl}
+            setPubSourceUrl={setPubSourceUrl}
+            pdfAssetId={pdfAssetId}
+            setPdfAssetId={setPdfAssetId}
+            pdfAuthorized={pdfAuthorized}
+            setPdfAuthorized={setPdfAuthorized}
+            pdfAssets={pdfAssets}
+          />
+        ) : (
+          <ExtraContentFieldsSection
+            contentType={contentType}
+            researchArea={researchArea}
+            setResearchArea={setResearchArea}
+            projectStatus={projectStatus}
+            setProjectStatus={setProjectStatus}
+            collaboratorsText={collaboratorsText}
+            setCollaboratorsText={setCollaboratorsText}
+            startDate={startDate}
+            setStartDate={setStartDate}
+            endDate={endDate}
+            setEndDate={setEndDate}
+            mediaType={mediaType}
+            setMediaType={setMediaType}
+            recordedDate={recordedDate}
+            setRecordedDate={setRecordedDate}
+            duration={duration}
+            setDuration={setDuration}
+            mediaUrl={mediaUrl}
+            setMediaUrl={setMediaUrl}
+            parsedMedia={parsedMedia}
+            eventName={eventName}
+            setEventName={setEventName}
+            venue={venue}
+            setVenue={setVenue}
+            eventDate={eventDate}
+            setEventDate={setEventDate}
+            eventType={eventType}
+            setEventType={setEventType}
+            eventRole={eventRole}
+            setEventRole={setEventRole}
+            awardingBody={awardingBody}
+            setAwardingBody={setAwardingBody}
+            awardYear={awardYear}
+            setAwardYear={setAwardYear}
+            awardCategory={awardCategory}
+            setAwardCategory={setAwardCategory}
+            resourceType={resourceType}
+            setResourceType={setResourceType}
+            resourceAssetId={resourceAssetId}
+            setResourceAssetId={setResourceAssetId}
+            resourceAuthorized={resourceAuthorized}
+            setResourceAuthorized={setResourceAuthorized}
+            pdfAssets={pdfAssets}
+            galleryCategory={galleryCategory}
+            setGalleryCategory={setGalleryCategory}
+            galleryAssetId={galleryAssetId}
+            setGalleryAssetId={setGalleryAssetId}
+            galleryImageUrl={galleryImageUrl}
+            setGalleryImageUrl={setGalleryImageUrl}
+            galleryAltText={galleryAltText}
+            setGalleryAltText={setGalleryAltText}
+            galleryCaption={galleryCaption}
+            setGalleryCaption={setGalleryCaption}
+            galleryCapturedDate={galleryCapturedDate}
+            setGalleryCapturedDate={setGalleryCapturedDate}
+            galleryLocation={galleryLocation}
+            setGalleryLocation={setGalleryLocation}
+            galleryCredit={galleryCredit}
+            setGalleryCredit={setGalleryCredit}
+            imageAssets={imageAssets}
+          />
         )}
 
         <div>
@@ -1185,50 +637,19 @@ export function AdminContentEditor({
         </div>
       </div>
 
-      {/* Live Visitor Preview Modal */}
       {previewOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Visitor Preview"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14212B]/55 p-4"
-        >
-          <div className="max-h-[88vh] w-full max-w-3xl overflow-y-auto border border-[#E5E0D5] bg-[#FBF9F4] p-7">
-            <div className="flex items-center justify-between border-b border-[#E5E0D5] pb-4">
-              <p className="text-xs font-medium text-[#0F5C5E]">
-                Unpublished Visitor Preview · {contentType.replace('_', ' ')}
-              </p>
-              <button
-                type="button"
-                onClick={() => setPreviewOpen(false)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#4A5B68] hover:text-[#14212B]"
-              >
-                <X className="h-4 w-4" />
-                <span>Close Preview</span>
-              </button>
-            </div>
-            <h3 className="mt-6 font-serif text-3xl font-medium text-[#14212B]">
-              {title || 'Untitled Entry'}
-            </h3>
-            <p className="mt-3 text-base leading-relaxed text-[#4A5B68]">
-              {summary || 'No summary entered yet.'}
-            </p>
-            {contentType === 'publication' && (
-              <div className="mt-5 border-y border-[#E5E0D5] py-4 text-xs text-[#4A5B68]">
-                {pubType} · {journalOrSource || 'Journal'} · {pubYear}
-                {doi ? ` · DOI: ${doi}` : ''}
-                <div className="mt-1 text-[#14212B]">Authors: {authorsText}</div>
-              </div>
-            )}
-            {body && (
-              <div className="mt-6 space-y-4 text-sm leading-[1.8] text-[#4A5B68]">
-                {body.split('\n\n').map((p, idx) => (
-                  <p key={idx}>{p}</p>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <ContentPreviewModal
+          contentType={contentType}
+          title={title}
+          summary={summary}
+          body={body}
+          pubType={pubType}
+          journalOrSource={journalOrSource}
+          pubYear={pubYear}
+          doi={doi}
+          authorsText={authorsText}
+          onClose={() => setPreviewOpen(false)}
+        />
       )}
     </div>
   );

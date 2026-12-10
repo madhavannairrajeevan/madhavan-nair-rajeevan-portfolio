@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, MapPin, X } from 'lucide-react';
-import { api } from '../lib/api';
-import { usePageSeo } from '../lib/router';
 import { EditorialImage, resolveEditorialImageUrl } from '../components/EditorialImage';
 import type { ContentItem } from '../shared/types';
 
@@ -20,25 +18,11 @@ function resolveGallerySrc(item: ContentItem): string | null {
   return item.gallery?.imageUrl || null;
 }
 
-export function GalleryPage() {
-  const [items, setItems] = useState<ContentItem[]>([]);
+export function GalleryPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
+  const items = initialItems;
   const [activeCategory, setActiveCategory] = useState<string>('All');
-  const [loading, setLoading] = useState(true);
+  const loading = false;
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-
-  usePageSeo({
-    title: 'Photo Gallery — Dr. Madhavan Nair Rajeevan',
-    description:
-      'Curated archival photography featuring institutional portraits, academic forums, monsoon atmospheric research, Doppler radar observations, and ocean science.',
-  });
-
-  useEffect(() => {
-    setLoading(true);
-    api
-      .getPublicContent({ type: 'gallery' })
-      .then((res) => setItems(res.items))
-      .finally(() => setLoading(false));
-  }, []);
 
   const filtered =
     activeCategory === 'All'

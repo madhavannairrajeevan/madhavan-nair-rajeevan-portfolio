@@ -1,26 +1,10 @@
-import { useEffect, useState } from 'react';
 import { ArrowUpRight, Download } from 'lucide-react';
-import { api } from '../lib/api';
-import { usePageSeo } from '../lib/router';
 import { EditorialImage } from '../components/EditorialImage';
 import type { ContentItem } from '../shared/types';
 
-export function TalksEventsPage() {
-  const [items, setItems] = useState<ContentItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  usePageSeo({
-    title: 'Talks & Events — Dr. Madhavan Nair Rajeevan',
-    description:
-      'Keynote addresses, international panels, institutional convocations, and scientific workshops featuring Dr. Madhavan Nair Rajeevan.',
-  });
-
-  useEffect(() => {
-    api
-      .getPublicContent({ type: 'talk_event' })
-      .then((res) => setItems(res.items))
-      .finally(() => setLoading(false));
-  }, []);
+export function TalksEventsPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
+  const items = initialItems;
+  const loading = false;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
@@ -91,22 +75,9 @@ export function TalksEventsPage() {
   );
 }
 
-export function AwardsPage() {
-  const [items, setItems] = useState<ContentItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  usePageSeo({
-    title: 'Awards & Recognition — Dr. Madhavan Nair Rajeevan',
-    description:
-      'Science academy fellowships, national medals, and international recognitions awarded to Dr. Madhavan Nair Rajeevan.',
-  });
-
-  useEffect(() => {
-    api
-      .getPublicContent({ type: 'award' })
-      .then((res) => setItems(res.items))
-      .finally(() => setLoading(false));
-  }, []);
+export function AwardsPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
+  const items = initialItems;
+  const loading = false;
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-14 sm:px-8 lg:py-20">
@@ -153,22 +124,9 @@ export function AwardsPage() {
   );
 }
 
-export function ResourcesPage() {
-  const [items, setItems] = useState<ContentItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  usePageSeo({
-    title: 'Approved Resources — Dr. Madhavan Nair Rajeevan',
-    description:
-      'Publicly approved climate reports, reading guides, and institutional reference documents from the portfolio of Dr. Madhavan Nair Rajeevan.',
-  });
-
-  useEffect(() => {
-    api
-      .getPublicContent({ type: 'resource' })
-      .then((res) => setItems(res.items))
-      .finally(() => setLoading(false));
-  }, []);
+export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
+  const items = initialItems;
+  const loading = false;
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-14 sm:px-8 lg:py-20">

@@ -1,59 +1,14 @@
-import { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { api, type PublicOverviewResponse } from '../lib/api';
-import { Link, usePageSeo } from '../lib/router';
+import { type PublicOverviewResponse } from '../lib/api';
+import { Link } from '@tanstack/react-router';
 import { EditorialImage } from '../components/EditorialImage';
 import placeholderPortrait from '../assets/placeholder-portrait.svg';
 
-export function HomePage() {
-  const [data, setData] = useState<PublicOverviewResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  usePageSeo({
-    title: 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio',
-    description:
-      'Official academic and professional portfolio of Dr. Madhavan Nair Rajeevan — climate research, peer-reviewed publications, lectures, and office enquiries.',
-  });
-
-  useEffect(() => {
-    let active = true;
-    api
-      .getPublicOverview()
-      .then((res) => {
-        if (active) setData(res);
-      })
-      .catch((err) => {
-        if (active) setError(err.message || 'Unable to load portfolio overview.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
-        <div className="grid gap-12 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-7">
-            <div className="h-4 w-56 animate-pulse bg-[#E5E0D5]" />
-            <div className="h-14 w-full animate-pulse bg-[#E5E0D5]" />
-            <div className="h-24 w-11/12 animate-pulse bg-[#EFECE4]" />
-          </div>
-          <div className="h-96 animate-pulse bg-[#EFECE4] lg:col-span-5" />
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !data) {
+export function HomePage({ initialData }: { initialData?: PublicOverviewResponse }) {
+  if (!initialData) {
     return (
       <div className="mx-auto max-w-4xl px-5 py-20 text-center sm:px-8">
         <h1 className="font-serif text-3xl text-[#14212B]">Unable to load portfolio</h1>
-        <p className="mt-3 text-sm text-[#4A5B68]">{error}</p>
         <button
           type="button"
           onClick={() => window.location.reload()}
@@ -65,7 +20,7 @@ export function HomePage() {
     );
   }
 
-  const { profile, featuredResearch, featuredPublications, featuredArticles, featuredMedia, featuredTalks } = data;
+  const { profile, featuredResearch, featuredPublications, featuredArticles, featuredMedia, featuredTalks } = initialData;
   const portraitSrc = profile.portraitAssetId
     ? `/api/assets/${profile.portraitAssetId}`
     : placeholderPortrait;
@@ -212,7 +167,7 @@ export function HomePage() {
         <div className="mt-10 grid gap-10 md:grid-cols-3">
           {featuredResearch.map((item) => (
             <article key={item.id} className="group flex flex-col">
-              <Link to={`/research/${item.slug}`} className="block">
+              <Link to="/research/$slug" params={{ slug: item.slug }} className="block">
                 <EditorialImage
                   src={item.research?.imageUrl}
                   alt={item.title}
@@ -225,7 +180,7 @@ export function HomePage() {
                 <span>{item.research?.projectStatus}</span>
               </div>
               <h3 className="mt-2 font-serif text-xl font-medium leading-snug text-[#14212B] group-hover:text-[#0F5C5E] transition-colors">
-                <Link to={`/research/${item.slug}`}>{item.title}</Link>
+                <Link to="/research/$slug" params={{ slug: item.slug }}>{item.title}</Link>
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-[#4A5B68]">{item.summary}</p>
             </article>
@@ -275,7 +230,8 @@ export function HomePage() {
                   </div>
                   <h3 className="mt-2 font-serif text-xl font-medium leading-snug text-[#14212B]">
                     <Link
-                      to={`/publications/${pub.slug}`}
+                      to="/publications/$slug"
+                      params={{ slug: pub.slug }}
                       className="hover:text-[#0F5C5E] transition-colors"
                     >
                       {pub.title}
@@ -317,7 +273,7 @@ export function HomePage() {
             <div className="mt-7 grid gap-8 sm:grid-cols-2">
               {featuredMedia.map((media) => (
                 <article key={media.id} className="group">
-                  <Link to={`/media/${media.slug}`} className="block">
+                  <Link to="/media/$slug" params={{ slug: media.slug }} className="block">
                     <EditorialImage
                       src={media.media?.thumbnailUrl}
                       alt={media.title}
@@ -334,7 +290,7 @@ export function HomePage() {
                     )}
                   </div>
                   <h3 className="mt-1.5 font-serif text-lg font-medium leading-snug text-[#14212B] group-hover:text-[#0F5C5E]">
-                    <Link to={`/media/${media.slug}`}>{media.title}</Link>
+                    <Link to="/media/$slug" params={{ slug: media.slug }}>{media.title}</Link>
                   </h3>
                 </article>
               ))}
@@ -365,7 +321,7 @@ export function HomePage() {
                     Article · {art.tags.slice(0, 2).join(' · ')}
                   </p>
                   <h3 className="mt-1.5 font-serif text-lg font-medium leading-snug text-[#14212B]">
-                    <Link to={`/articles/${art.slug}`} className="hover:text-[#0F5C5E]">
+                    <Link to="/articles/$slug" params={{ slug: art.slug }} className="hover:text-[#0F5C5E]">
                       {art.title}
                     </Link>
                   </h3>

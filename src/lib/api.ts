@@ -70,6 +70,20 @@ export class ApiError extends Error {
   }
 }
 
+function resolveRequestUrl(url: string): string {
+  if (typeof window !== 'undefined' || /^https?:\/\//i.test(url)) {
+    return url;
+  }
+
+  const configuredOrigin =
+    process.env.API_BASE_URL ||
+    process.env.APP_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
+  const origin = (configuredOrigin || `http://127.0.0.1:${process.env.API_PORT || 3001}`).replace(/\/+$/, '');
+  const normalizedPath = url.startsWith('/') ? url : `/${url}`;
+  return `${origin}${normalizedPath}`;
+}
+
 async function requestJson<T>(
   url: string,
   options: RequestInit = {},
@@ -83,7 +97,7 @@ async function requestJson<T>(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(resolveRequestUrl(url), { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new ApiError(

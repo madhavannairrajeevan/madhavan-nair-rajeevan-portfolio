@@ -1,27 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Search } from 'lucide-react';
-import { api } from '../lib/api';
-import { Link, usePageSeo } from '../lib/router';
+import { Link } from '@tanstack/react-router';
 import type { ContentItem } from '../shared/types';
 
-export function ArticlesListPage() {
-  const [items, setItems] = useState<ContentItem[]>([]);
+export function ArticlesListPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
   const [query, setQuery] = useState('');
-  const [loading, setLoading] = useState(true);
-
-  usePageSeo({
-    title: 'Articles & Essays — Dr. Madhavan Nair Rajeevan',
-    description:
-      'Opinion pieces, climate policy commentary, technical essays, and higher education reflections by Dr. Madhavan Nair Rajeevan.',
-  });
-
-  useEffect(() => {
-    setLoading(true);
-    api
-      .getPublicContent({ type: 'article', q: query.trim() || undefined })
-      .then((res) => setItems(res.items))
-      .finally(() => setLoading(false));
-  }, [query]);
+  const loading = false;
+  const items = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return initialItems;
+    return initialItems.filter(
+      (item) =>
+        item.title.toLowerCase().includes(q) ||
+        item.summary.toLowerCase().includes(q) ||
+        item.tags.some((t) => t.toLowerCase().includes(q))
+    );
+  }, [initialItems, query]);
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-14 sm:px-8 lg:py-20">
@@ -78,7 +72,7 @@ export function ArticlesListPage() {
                 )}
               </div>
               <h2 className="mt-2 font-serif text-2xl font-medium leading-snug text-[#14212B]">
-                <Link to={`/articles/${article.slug}`} className="hover:text-[#0F5C5E]">
+                <Link to="/articles/$slug" params={{ slug: article.slug }} className="hover:text-[#0F5C5E]">
                   {article.title}
                 </Link>
               </h2>
@@ -86,7 +80,7 @@ export function ArticlesListPage() {
                 {article.summary}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-5 text-xs font-medium">
-                <Link to={`/articles/${article.slug}`} className="text-[#0F5C5E] hover:underline">
+                <Link to="/articles/$slug" params={{ slug: article.slug }} className="text-[#0F5C5E] hover:underline">
                   Read full essay →
                 </Link>
                 {article.externalSourceUrl && (
@@ -109,49 +103,13 @@ export function ArticlesListPage() {
   );
 }
 
-export function ArticleDetailPage({ slug }: { slug: string }) {
-  const [item, setItem] = useState<ContentItem | null>(null);
-  const [related, setRelated] = useState<ContentItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const jsonLd = useMemo(() => {
-    if (!item) return null;
-    return {
-      '@context': 'https://schema.org',
-      '@type': 'Article',
-      headline: item.title,
-      author: { '@type': 'Person', name: 'Dr. Madhavan Nair Rajeevan' },
-      datePublished: item.publishedAt || item.createdAt,
-      description: item.summary,
-    };
-  }, [item]);
-
-  usePageSeo({
-    title: item ? `${item.title} — Articles` : 'Article — Dr. Madhavan Nair Rajeevan',
-    description: item?.summary || 'Essay and commentary by Dr. Madhavan Nair Rajeevan.',
-    jsonLd,
-  });
-
-  useEffect(() => {
-    setLoading(true);
-    api
-      .getPublicContentDetail(slug)
-      .then((res) => {
-        setItem(res.item);
-        setRelated(res.related);
-      })
-      .catch(() => setItem(null))
-      .finally(() => setLoading(false));
-  }, [slug]);
-
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
-        <div className="h-12 w-3/4 animate-pulse bg-[#E5E0D5]" />
-      </div>
-    );
-  }
-
+export function ArticleDetailPage({
+  item,
+  related = [],
+}: {
+  item: ContentItem | null;
+  related?: ContentItem[];
+}) {
   if (!item) {
     return (
       <div className="mx-auto max-w-3xl px-5 py-20 text-center sm:px-8">
@@ -216,12 +174,31 @@ export function ArticleDetailPage({ slug }: { slug: string }) {
           <div className="mt-5 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
             {related.map((rel) => (
               <div key={rel.id} className="px-5 py-4">
-                <Link
-                  to={`/${rel.contentType === 'publication' ? 'publications' : rel.contentType === 'research' ? 'research' : 'articles'}/${rel.slug}`}
-                  className="font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
-                >
-                  {rel.title}
-                </Link>
+                {rel.contentType === 'publication' ? (
+                  <Link
+                    to="/publications/$slug"
+                    params={{ slug: rel.slug }}
+                    className="font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                  >
+                    {rel.title}
+                  </Link>
+                ) : rel.contentType === 'research' ? (
+                  <Link
+                    to="/research/$slug"
+                    params={{ slug: rel.slug }}
+                    className="font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                  >
+                    {rel.title}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/articles/$slug"
+                    params={{ slug: rel.slug }}
+                    className="font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                  >
+                    {rel.title}
+                  </Link>
+                )}
               </div>
             ))}
           </div>

@@ -1,0 +1,124 @@
+import type { ReactNode } from 'react';
+import {
+  HeadContent,
+  Link,
+  Outlet,
+  Scripts,
+  createRootRoute,
+  useRouterState,
+} from '@tanstack/react-router';
+import { PublicLayout } from '../components/PublicLayout';
+import appCss from '../index.css?url';
+import { PERSON_JSON_LD } from '../lib/seo';
+
+export const Route = createRootRoute({
+  head: () => {
+    return {
+      meta: [
+        { charSet: 'utf-8' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1.0' },
+        { title: 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio' },
+        {
+          name: 'description',
+          content:
+            'Official academic and professional portfolio of Dr. Madhavan Nair Rajeevan — climate research, peer-reviewed publications, lectures, leadership, and office enquiries.',
+        },
+        {
+          property: 'og:title',
+          content: 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio',
+        },
+        {
+          property: 'og:description',
+          content:
+            'Explore climate and monsoon research, publications, essays, lectures, and connect with the Office of Dr. Madhavan Nair Rajeevan.',
+        },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:site_name', content: 'Dr. Madhavan Nair Rajeevan' },
+        { name: 'twitter:card', content: 'summary_large_image' },
+        {
+          name: 'twitter:title',
+          content: 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio',
+        },
+        {
+          name: 'twitter:description',
+          content:
+            'Official academic and professional portfolio of Dr. Madhavan Nair Rajeevan — climate research, publications, media, and institutional leadership.',
+        },
+      ],
+      links: [
+        {
+          rel: 'icon',
+          type: 'image/svg+xml',
+          href: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%230F5C5E"/><text x="16" y="22" font-size="16" text-anchor="middle" fill="white" font-family="serif">R</text></svg>',
+        },
+        { rel: 'stylesheet', href: appCss },
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
+        },
+      ],
+      scripts: [
+        {
+          id: 'structured-data-person',
+          type: 'application/ld+json',
+          children: JSON.stringify(PERSON_JSON_LD),
+        },
+      ],
+    };
+  },
+  shellComponent: RootDocument,
+  component: RootComponent,
+  notFoundComponent: RootNotFoundComponent,
+});
+
+function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+
+  return (
+    <html lang="en">
+      <head>
+        <HeadContent />
+      </head>
+      <body className="bg-[#FBF9F4] text-[#14212B] antialiased selection:bg-[#0F5C5E]/15 selection:text-[#14212B]">
+        {isAdmin ? children : <PublicLayout>{children}</PublicLayout>}
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+function RootComponent() {
+  return <Outlet />;
+}
+
+function RootNotFoundComponent() {
+  return (
+    <section className="mx-auto max-w-4xl px-5 py-20 sm:px-8">
+      <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#0F5C5E]">404 · Not Found</p>
+      <h1 className="mt-3 font-serif text-3xl font-semibold text-[#14212B] sm:text-4xl">
+        Page not found
+      </h1>
+      <p className="mt-4 max-w-xl text-base leading-relaxed text-[#4A5B68]">
+        The requested page or archive entry does not exist or may have moved. Please return to the
+        main portfolio or browse the research and publications archive.
+      </p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link
+          to="/"
+          className="inline-flex items-center bg-[#0F5C5E] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648]"
+        >
+          Return Home
+        </Link>
+        <Link
+          to="/publications"
+          className="inline-flex items-center border border-[#E5E0D5] bg-white px-5 py-2.5 text-sm font-medium text-[#14212B] hover:border-[#0F5C5E]"
+        >
+          Browse Publications
+        </Link>
+      </div>
+    </section>
+  );
+}

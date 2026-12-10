@@ -1,0 +1,548 @@
+import type { AssetRecord, ContentType } from '../../shared/types';
+import type { validateAndParseMediaUrl } from '../../shared/validation';
+
+export type MediaFormat = 'YouTube Video' | 'Podcast' | 'Interview' | 'Lecture' | 'Webinar';
+export type EventTypeOption =
+  | 'Keynote'
+  | 'Conference'
+  | 'Panel'
+  | 'Lecture'
+  | 'Workshop'
+  | 'Institutional Event';
+export type AwardCategoryOption =
+  | 'Academy Fellowship'
+  | 'National Honor'
+  | 'International Recognition'
+  | 'Medal & Award';
+export type ResourceTypeOption =
+  | 'Report'
+  | 'Presentation'
+  | 'Policy Brief'
+  | 'Dataset Guide'
+  | 'Curriculum Vitae';
+export type GalleryCategoryOption =
+  | 'Institutional Leadership'
+  | 'Scientific Conferences'
+  | 'Field & Ocean Science'
+  | 'Academic & Campus';
+export type ProjectStatusOption = 'Active' | 'Completed' | 'Institutional Program';
+
+interface ExtraContentFieldsSectionProps {
+  contentType: ContentType;
+  researchArea: string;
+  setResearchArea: (v: string) => void;
+  projectStatus: ProjectStatusOption;
+  setProjectStatus: (v: ProjectStatusOption) => void;
+  collaboratorsText: string;
+  setCollaboratorsText: (v: string) => void;
+  startDate: string;
+  setStartDate: (v: string) => void;
+  endDate: string;
+  setEndDate: (v: string) => void;
+  mediaType: MediaFormat;
+  setMediaType: (v: MediaFormat) => void;
+  recordedDate: string;
+  setRecordedDate: (v: string) => void;
+  duration: string;
+  setDuration: (v: string) => void;
+  mediaUrl: string;
+  setMediaUrl: (v: string) => void;
+  parsedMedia: ReturnType<typeof validateAndParseMediaUrl> | null;
+  eventName: string;
+  setEventName: (v: string) => void;
+  venue: string;
+  setVenue: (v: string) => void;
+  eventDate: string;
+  setEventDate: (v: string) => void;
+  eventType: EventTypeOption;
+  setEventType: (v: EventTypeOption) => void;
+  eventRole: string;
+  setEventRole: (v: string) => void;
+  awardingBody: string;
+  setAwardingBody: (v: string) => void;
+  awardYear: string;
+  setAwardYear: (v: string) => void;
+  awardCategory: AwardCategoryOption;
+  setAwardCategory: (v: AwardCategoryOption) => void;
+  resourceType: ResourceTypeOption;
+  setResourceType: (v: ResourceTypeOption) => void;
+  resourceAssetId: string;
+  setResourceAssetId: (v: string) => void;
+  resourceAuthorized: boolean;
+  setResourceAuthorized: (v: boolean) => void;
+  pdfAssets: AssetRecord[];
+  galleryCategory: GalleryCategoryOption;
+  setGalleryCategory: (v: GalleryCategoryOption) => void;
+  galleryAssetId: string;
+  setGalleryAssetId: (v: string) => void;
+  galleryImageUrl: string;
+  setGalleryImageUrl: (v: string) => void;
+  galleryAltText: string;
+  setGalleryAltText: (v: string) => void;
+  galleryCaption: string;
+  setGalleryCaption: (v: string) => void;
+  galleryCapturedDate: string;
+  setGalleryCapturedDate: (v: string) => void;
+  galleryLocation: string;
+  setGalleryLocation: (v: string) => void;
+  galleryCredit: string;
+  setGalleryCredit: (v: string) => void;
+  imageAssets: AssetRecord[];
+}
+
+export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps) {
+  const { contentType } = props;
+
+  if (contentType === 'research') {
+    return (
+      <div className="grid gap-4 border-t border-[#E5E0D5] pt-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="res-e-area" className="block text-xs font-medium text-[#14212B]">
+            Research Area
+          </label>
+          <input
+            id="res-e-area"
+            type="text"
+            value={props.researchArea}
+            onChange={(e) => props.setResearchArea(e.target.value)}
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label htmlFor="res-e-status" className="block text-xs font-medium text-[#14212B]">
+            Program Status
+          </label>
+          <select
+            id="res-e-status"
+            value={props.projectStatus}
+            onChange={(e) => props.setProjectStatus(e.target.value as ProjectStatusOption)}
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          >
+            <option value="Active">Active</option>
+            <option value="Institutional Program">Institutional Program</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="res-e-collab" className="block text-xs font-medium text-[#14212B]">
+            Collaborators (comma-separated)
+          </label>
+          <input
+            id="res-e-collab"
+            type="text"
+            value={props.collaboratorsText}
+            onChange={(e) => props.setCollaboratorsText(e.target.value)}
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="res-e-start" className="block text-xs font-medium text-[#14212B]">
+              Start Year
+            </label>
+            <input
+              id="res-e-start"
+              type="text"
+              value={props.startDate}
+              onChange={(e) => props.setStartDate(e.target.value)}
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="res-e-end" className="block text-xs font-medium text-[#14212B]">
+              End Year
+            </label>
+            <input
+              id="res-e-end"
+              type="text"
+              value={props.endDate}
+              onChange={(e) => props.setEndDate(e.target.value)}
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (contentType === 'media') {
+    return (
+      <div className="space-y-4 border-t border-[#E5E0D5] pt-5">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="med-e-type" className="block text-xs font-medium text-[#14212B]">
+              Media Format
+            </label>
+            <select
+              id="med-e-type"
+              value={props.mediaType}
+              onChange={(e) => props.setMediaType(e.target.value as MediaFormat)}
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            >
+              <option value="YouTube Video">YouTube Video</option>
+              <option value="Lecture">Lecture</option>
+              <option value="Interview">Interview</option>
+              <option value="Podcast">Podcast</option>
+              <option value="Webinar">Webinar</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="med-e-date" className="block text-xs font-medium text-[#14212B]">
+              Recorded Date
+            </label>
+            <input
+              id="med-e-date"
+              type="date"
+              value={props.recordedDate}
+              onChange={(e) => props.setRecordedDate(e.target.value)}
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="med-e-dur" className="block text-xs font-medium text-[#14212B]">
+              Duration (Optional)
+            </label>
+            <input
+              id="med-e-dur"
+              type="text"
+              value={props.duration}
+              onChange={(e) => props.setDuration(e.target.value)}
+              placeholder="45 min"
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+        <div>
+          <label htmlFor="med-e-url" className="block text-xs font-medium text-[#14212B]">
+            External YouTube / Podcast URL *
+          </label>
+          <input
+            id="med-e-url"
+            type="url"
+            value={props.mediaUrl}
+            onChange={(e) => props.setMediaUrl(e.target.value)}
+            placeholder="https://www.youtube.com/watch?v=..."
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          />
+          {props.parsedMedia && (
+            <p
+              className={`mt-1.5 text-xs ${
+                props.parsedMedia.valid ? 'text-[#0F5C5E]' : 'text-[#B91C1C]'
+              }`}
+            >
+              {props.parsedMedia.valid
+                ? props.parsedMedia.embedUrl
+                  ? `Validated ${props.parsedMedia.provider} URL — privacy-enhanced embed ready.`
+                  : `Validated external ${props.parsedMedia.provider} URL — will render with graceful fallback link.`
+                : props.parsedMedia.error}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (contentType === 'talk_event') {
+    return (
+      <div className="grid gap-4 border-t border-[#E5E0D5] pt-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="evt-e-name" className="block text-xs font-medium text-[#14212B]">
+            Event / Symposium Name
+          </label>
+          <input
+            id="evt-e-name"
+            type="text"
+            value={props.eventName}
+            onChange={(e) => props.setEventName(e.target.value)}
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label htmlFor="evt-e-venue" className="block text-xs font-medium text-[#14212B]">
+            Venue / City
+          </label>
+          <input
+            id="evt-e-venue"
+            type="text"
+            value={props.venue}
+            onChange={(e) => props.setVenue(e.target.value)}
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label htmlFor="evt-e-date" className="block text-xs font-medium text-[#14212B]">
+            Event Date
+          </label>
+          <input
+            id="evt-e-date"
+            type="date"
+            value={props.eventDate}
+            onChange={(e) => props.setEventDate(e.target.value)}
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="evt-e-type" className="block text-xs font-medium text-[#14212B]">
+              Type
+            </label>
+            <select
+              id="evt-e-type"
+              value={props.eventType}
+              onChange={(e) => props.setEventType(e.target.value as EventTypeOption)}
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-2 py-2 text-sm"
+            >
+              <option value="Keynote">Keynote</option>
+              <option value="Conference">Conference</option>
+              <option value="Panel">Panel</option>
+              <option value="Lecture">Lecture</option>
+              <option value="Workshop">Workshop</option>
+              <option value="Institutional Event">Institutional Event</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="evt-e-role" className="block text-xs font-medium text-[#14212B]">
+              Role
+            </label>
+            <input
+              id="evt-e-role"
+              type="text"
+              value={props.eventRole}
+              onChange={(e) => props.setEventRole(e.target.value)}
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-2 py-2 text-sm"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (contentType === 'award') {
+    return (
+      <div className="grid gap-4 border-t border-[#E5E0D5] pt-5 sm:grid-cols-3">
+        <div>
+          <label htmlFor="awd-e-body" className="block text-xs font-medium text-[#14212B]">
+            Awarding Body
+          </label>
+          <input
+            id="awd-e-body"
+            type="text"
+            value={props.awardingBody}
+            onChange={(e) => props.setAwardingBody(e.target.value)}
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label htmlFor="awd-e-year" className="block text-xs font-medium text-[#14212B]">
+            Year
+          </label>
+          <input
+            id="awd-e-year"
+            type="number"
+            value={props.awardYear}
+            onChange={(e) => props.setAwardYear(e.target.value)}
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
+          />
+        </div>
+        <div>
+          <label htmlFor="awd-e-cat" className="block text-xs font-medium text-[#14212B]">
+            Category
+          </label>
+          <select
+            id="awd-e-cat"
+            value={props.awardCategory}
+            onChange={(e) => props.setAwardCategory(e.target.value as AwardCategoryOption)}
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          >
+            <option value="Academy Fellowship">Academy Fellowship</option>
+            <option value="Medal & Award">Medal &amp; Award</option>
+            <option value="National Honor">National Honor</option>
+            <option value="International Recognition">International Recognition</option>
+          </select>
+        </div>
+      </div>
+    );
+  }
+
+  if (contentType === 'resource') {
+    return (
+      <div className="grid gap-4 border-t border-[#E5E0D5] pt-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="rsc-e-type" className="block text-xs font-medium text-[#14212B]">
+            Resource Type
+          </label>
+          <select
+            id="rsc-e-type"
+            value={props.resourceType}
+            onChange={(e) => props.setResourceType(e.target.value as ResourceTypeOption)}
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          >
+            <option value="Report">Report</option>
+            <option value="Presentation">Presentation</option>
+            <option value="Policy Brief">Policy Brief</option>
+            <option value="Dataset Guide">Dataset Guide</option>
+            <option value="Curriculum Vitae">Curriculum Vitae</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="rsc-e-asset" className="block text-xs font-medium text-[#14212B]">
+            Downloadable PDF (Media Library)
+          </label>
+          <select
+            id="rsc-e-asset"
+            value={props.resourceAssetId}
+            onChange={(e) => props.setResourceAssetId(e.target.value)}
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          >
+            <option value="">External link only</option>
+            {props.pdfAssets.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.originalName} ({a.accessLevel})
+              </option>
+            ))}
+          </select>
+          <label className="mt-2 flex items-center gap-2 text-xs text-[#4A5B68]">
+            <input
+              type="checkbox"
+              checked={props.resourceAuthorized}
+              onChange={(e) => props.setResourceAuthorized(e.target.checked)}
+              className="h-3.5 w-3.5 accent-[#0F5C5E]"
+            />
+            <span>Public distribution authorized</span>
+          </label>
+        </div>
+      </div>
+    );
+  }
+
+  if (contentType === 'gallery') {
+    return (
+      <div className="space-y-4 border-t border-[#E5E0D5] pt-5">
+        <h3 className="font-serif text-base font-medium text-[#14212B]">Photo Gallery Metadata</h3>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="gal-e-cat" className="block text-xs font-medium text-[#14212B]">
+              Gallery Category
+            </label>
+            <select
+              id="gal-e-cat"
+              value={props.galleryCategory}
+              onChange={(e) => props.setGalleryCategory(e.target.value as GalleryCategoryOption)}
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            >
+              <option value="Institutional Leadership">Institutional Leadership</option>
+              <option value="Scientific Conferences">Scientific Conferences</option>
+              <option value="Field & Ocean Science">Field &amp; Ocean Science</option>
+              <option value="Academic & Campus">Academic &amp; Campus</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="gal-e-asset" className="block text-xs font-medium text-[#14212B]">
+              Uploaded Image (Media Library)
+            </label>
+            <select
+              id="gal-e-asset"
+              value={props.galleryAssetId}
+              onChange={(e) => props.setGalleryAssetId(e.target.value)}
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            >
+              <option value="">Use image URL / path below</option>
+              {props.imageAssets.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.originalName} ({a.accessLevel})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {!props.galleryAssetId && (
+          <div>
+            <label htmlFor="gal-e-url" className="block text-xs font-medium text-[#14212B]">
+              Photograph URL or Workspace Asset Path
+            </label>
+            <input
+              id="gal-e-url"
+              type="text"
+              value={props.galleryImageUrl}
+              onChange={(e) => props.setGalleryImageUrl(e.target.value)}
+              placeholder="/src/assets/images/... or https://..."
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            />
+          </div>
+        )}
+
+        <div>
+          <label htmlFor="gal-e-alt" className="block text-xs font-medium text-[#14212B]">
+            Accessible Alt Text *
+          </label>
+          <input
+            id="gal-e-alt"
+            type="text"
+            value={props.galleryAltText}
+            onChange={(e) => props.setGalleryAltText(e.target.value)}
+            placeholder="Describe who or what appears in the photograph for screen readers"
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="gal-e-caption" className="block text-xs font-medium text-[#14212B]">
+            Display Caption
+          </label>
+          <input
+            id="gal-e-caption"
+            type="text"
+            value={props.galleryCaption}
+            onChange={(e) => props.setGalleryCaption(e.target.value)}
+            placeholder="Editorial caption shown beneath the photograph and in lightbox"
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="gal-e-date" className="block text-xs font-medium text-[#14212B]">
+              Year / Date Captured
+            </label>
+            <input
+              id="gal-e-date"
+              type="text"
+              value={props.galleryCapturedDate}
+              onChange={(e) => props.setGalleryCapturedDate(e.target.value)}
+              placeholder="2025"
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="gal-e-loc" className="block text-xs font-medium text-[#14212B]">
+              Location
+            </label>
+            <input
+              id="gal-e-loc"
+              type="text"
+              value={props.galleryLocation}
+              onChange={(e) => props.setGalleryLocation(e.target.value)}
+              placeholder="Atria University, Bengaluru"
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="gal-e-credit" className="block text-xs font-medium text-[#14212B]">
+              Photographer / Archive Credit
+            </label>
+            <input
+              id="gal-e-credit"
+              type="text"
+              value={props.galleryCredit}
+              onChange={(e) => props.setGalleryCredit(e.target.value)}
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}

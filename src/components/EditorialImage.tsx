@@ -13,9 +13,15 @@ const BUNDLED_IMAGES = import.meta.glob('/src/assets/images/*', {
 }) as Record<string, string>;
 
 export function resolveEditorialImageUrl(src?: string | null): string | null {
-  if (!src) return null;
+  if (!src || src.startsWith('/assets/aistudio/')) return null;
   if (BUNDLED_IMAGES[src]) {
     return BUNDLED_IMAGES[src];
+  }
+  if (/\.jpg$/i.test(src)) {
+    const webpCandidate = src.replace(/\.jpg$/i, '.webp');
+    if (BUNDLED_IMAGES[webpCandidate]) {
+      return BUNDLED_IMAGES[webpCandidate];
+    }
   }
   return src;
 }

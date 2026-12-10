@@ -1,15 +1,8 @@
-import { useEffect, useState } from 'react';
 import { ArrowUpRight, FileCode2, ShieldCheck } from 'lucide-react';
-import { api } from '../lib/api';
-import { Link, usePageSeo } from '../lib/router';
+import { Link } from '@tanstack/react-router';
 import type { ContentItem } from '../shared/types';
 
 export function PrivacyNoticePage() {
-  usePageSeo({
-    title: 'Privacy Notice — Dr. Madhavan Nair Rajeevan',
-    description:
-      'Privacy and data handling notice for the academic portfolio and Office of Dr. Madhavan Nair Rajeevan.',
-  });
 
   return (
     <div className="mx-auto max-w-4xl px-5 py-14 sm:px-8 lg:py-20">
@@ -106,29 +99,17 @@ const CORE_ROUTES = [
   { to: '/gallery', label: 'Photo Gallery', desc: 'Curated institutional portraits, academic forums, and field science imagery' },
   { to: '/connect', label: 'Connect / Request a Time Slot', desc: 'Meeting requests and general office enquiries' },
   { to: '/privacy', label: 'Privacy Notice', desc: 'Data handling, confidentiality, and governance standards' },
-];
+] as const;
 
-export function SitemapPage() {
-  const [publications, setPublications] = useState<ContentItem[]>([]);
-  const [research, setResearch] = useState<ContentItem[]>([]);
-
-  usePageSeo({
-    title: 'Sitemap — Dr. Madhavan Nair Rajeevan',
-    description:
-      'Complete directory of public sections, research programs, and published academic works on the portfolio of Dr. Madhavan Nair Rajeevan.',
-  });
-
-  useEffect(() => {
-    Promise.all([
-      api.getPublicContent({ type: 'research' }),
-      api.getPublicContent({ type: 'publication' }),
-    ])
-      .then(([resR, resP]) => {
-        setResearch(resR.items);
-        setPublications(resP.items);
-      })
-      .catch(() => {});
-  }, []);
+export function SitemapPage({
+  initialResearch = [],
+  initialPublications = [],
+}: {
+  initialResearch?: ContentItem[];
+  initialPublications?: ContentItem[];
+}) {
+  const research = initialResearch;
+  const publications = initialPublications;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
@@ -181,7 +162,8 @@ export function SitemapPage() {
             {research.map((item) => (
               <li key={item.id} className="py-3">
                 <Link
-                  to={`/research/${item.slug}`}
+                  to="/research/$slug"
+                  params={{ slug: item.slug }}
                   className="text-sm font-medium text-[#14212B] hover:text-[#0F5C5E]"
                 >
                   {item.title}
@@ -201,7 +183,8 @@ export function SitemapPage() {
             {publications.map((item) => (
               <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
                 <Link
-                  to={`/publications/${item.slug}`}
+                  to="/publications/$slug"
+                  params={{ slug: item.slug }}
                   className="text-sm font-medium text-[#14212B] hover:text-[#0F5C5E]"
                 >
                   {item.title}
