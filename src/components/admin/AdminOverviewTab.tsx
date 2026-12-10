@@ -3,13 +3,24 @@ import type { AdminOverviewResponse } from '../../lib/api';
 import { canPerformRoleAction } from '../../shared/validation';
 import type { ContentType, UserRole } from '../../shared/types';
 
+export interface AdminAnalyticsSummary {
+  totalPageViews: number;
+  meetingCompletions: number;
+  enquiryCompletions: number;
+  topPages: Array<{ label: string; count: number }>;
+  topPublications: Array<{ label: string; count: number }>;
+  topSearchTerms: Array<{ label: string; count: number }>;
+}
+
 export function AdminOverviewTab({
   overview,
   userRole,
+  analytics,
   onQuickCreate,
 }: {
   overview: AdminOverviewResponse;
   userRole: UserRole;
+  analytics?: AdminAnalyticsSummary | null;
   onQuickCreate: (type: ContentType) => void;
 }) {
   return (
@@ -99,6 +110,75 @@ export function AdminOverviewTab({
                 + {label}
               </button>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Privacy-Conscious Site Analytics (Zero-PII Aggregates, PRD §12.3) */}
+      {analytics && (
+        <div className="border border-[#E5E0D5] bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E0D5] pb-3">
+            <div>
+              <h2 className="font-serif text-lg font-medium text-[#14212B]">
+                Privacy-Conscious Analytics (Zero-PII)
+              </h2>
+              <p className="text-xs text-[#4A5B68]">
+                Aggregate page views, popular publications, search terms, and Connect completions
+                without cookies or visitor PII.
+              </p>
+            </div>
+            <div className="flex gap-4 font-mono text-xs text-[#0F5C5E]">
+              <span>Views: {analytics.totalPageViews}</span>
+              <span>Meetings: {analytics.meetingCompletions}</span>
+              <span>Enquiries: {analytics.enquiryCompletions}</span>
+            </div>
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-3 text-xs">
+            <div>
+              <p className="font-medium text-[#14212B]">Top Public Pages</p>
+              <ul className="mt-2 space-y-1 text-[#4A5B68]">
+                {analytics.topPages.length === 0 ? (
+                  <li>No page view aggregates recorded yet.</li>
+                ) : (
+                  analytics.topPages.slice(0, 5).map((p) => (
+                    <li key={p.label} className="flex justify-between font-mono">
+                      <span className="truncate">{p.label}</span>
+                      <span>{p.count}</span>
+                    </li>
+                  ))
+                )}
+              </ul>
+            </div>
+            <div>
+              <p className="font-medium text-[#14212B]">Popular Publications</p>
+              <ul className="mt-2 space-y-1 text-[#4A5B68]">
+                {analytics.topPublications.length === 0 ? (
+                  <li>No publication views recorded yet.</li>
+                ) : (
+                  analytics.topPublications.slice(0, 5).map((p) => (
+                    <li key={p.label} className="flex justify-between font-mono">
+                      <span className="truncate">{p.label}</span>
+                      <span>{p.count}</span>
+                    </li>
+                  ))
+                )}
+              </ul>
+            </div>
+            <div>
+              <p className="font-medium text-[#14212B]">Top Search Terms</p>
+              <ul className="mt-2 space-y-1 text-[#4A5B68]">
+                {analytics.topSearchTerms.length === 0 ? (
+                  <li>No search queries recorded yet.</li>
+                ) : (
+                  analytics.topSearchTerms.slice(0, 5).map((p) => (
+                    <li key={p.label} className="flex justify-between font-mono">
+                      <span className="truncate">{p.label}</span>
+                      <span>{p.count}</span>
+                    </li>
+                  ))
+                )}
+              </ul>
+            </div>
           </div>
         </div>
       )}

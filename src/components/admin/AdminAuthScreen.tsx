@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ShieldCheck } from 'lucide-react';
+import { TurnstileWidget } from '../TurnstileWidget';
 import { api, ApiError } from '../../lib/api';
 import type { UserProfile } from '../../shared/types';
 
@@ -15,11 +16,33 @@ export function AdminAuthScreen({
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authInfo, setAuthInfo] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+
+  const [mfaChallenge, setMfaChallenge] = useState<{ factorId: string; token: string } | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [resetMode, setResetMode] = useState(false);
+  const [recoveryToken, setRecoveryToken] = useState<string | null>(null);
+  const [newRecoveryPass, setNewRecoveryPass] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash) {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const accessToken = hashParams.get('access_token');
+      const type = hashParams.get('type');
+      if (accessToken && type === 'recovery') {
+        setRecoveryToken(accessToken);
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    }
+  }, []);
 
   const handleBootstrap = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
+    setAuthInfo(null);
     setAuthBusy(true);
     try {
       const res = await api.bootstrapAdmin({ email, displayName, password });
@@ -35,13 +58,80 @@ export function AdminAuthScreen({
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
+    setAuthInfo(null);
     setAuthBusy(true);
     try {
-      const res = await api.login({ email, password });
-      onLogin(res.token, res.user);
-      setPassword('');
+      const res = await api.login({ email, password, turnstileToken });
+      if (res.mfaRequired && res.factorId && res.mfaChallengeToken) {
+        setMfaChallenge({ factorId: res.factorId, token: res.mfaChallengeToken });
+        setPassword('');
+        setTurnstileReset((n) => n + 1);
+        return;
+      }
+      if (res.token && res.user) {
+        onLogin(res.token, res.user);
+        setPassword('');
+      }
     } catch (err) {
+      setTurnstileReset((n) => n + 1);
       setAuthError(err instanceof ApiError ? err.message : 'Sign-in failed.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleVerifyMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaChallenge) return;
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      const res = await api.verifyMfa({
+        mfaChallengeToken: mfaChallenge.token,
+        factorId: mfaChallenge.factorId,
+        code: mfaCode,
+      });
+      setMfaChallenge(null);
+      setMfaCode('');
+      onLogin(res.token, res.user);
+    } catch (err) {
+      setAuthError(err instanceof ApiError ? err.message : 'MFA verification failed.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthInfo(null);
+    setAuthBusy(true);
+    try {
+      const res = await api.requestPasswordReset(email);
+      setAuthInfo(res.message);
+      setResetMode(false);
+    } catch (err) {
+      setAuthError(err instanceof ApiError ? err.message : 'Unable to request password recovery.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleCompletePasswordRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!recoveryToken) return;
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      const res = await api.updatePasswordWithRecovery({
+        accessToken: recoveryToken,
+        password: newRecoveryPass,
+      });
+      setRecoveryToken(null);
+      setNewRecoveryPass('');
+      setAuthInfo(res.message);
+    } catch (err) {
+      setAuthError(err instanceof ApiError ? err.message : 'Unable to update password.');
     } finally {
       setAuthBusy(false);
     }
@@ -78,73 +168,205 @@ export function AdminAuthScreen({
             </div>
           )}
 
-          <form
-            onSubmit={needsBootstrap ? handleBootstrap : handleSignIn}
-            className="mt-6 space-y-4"
-          >
-            <div>
-              <label htmlFor="adm-email" className="block text-xs font-medium text-[#14212B]">
-                Administrator Email
-              </label>
-              <input
-                id="adm-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
-              />
+          {authInfo && (
+            <div
+              role="status"
+              className="mt-5 border border-[#0F5C5E]/35 bg-[#F0FDFA] px-3.5 py-2.5 text-xs text-[#0F5C5E]"
+            >
+              {authInfo}
             </div>
+          )}
 
-            {needsBootstrap && (
+          {recoveryToken ? (
+            <form onSubmit={handleCompletePasswordRecovery} className="mt-6 space-y-4">
               <div>
-                <label htmlFor="adm-name" className="block text-xs font-medium text-[#14212B]">
-                  Display Name
+                <label htmlFor="adm-new-pass" className="block text-xs font-medium text-[#14212B]">
+                  Choose New Password (min 8 chars)
                 </label>
                 <input
-                  id="adm-name"
-                  type="text"
+                  id="adm-new-pass"
+                  type="password"
                   required
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
+                  minLength={8}
+                  value={newRecoveryPass}
+                  onChange={(e) => setNewRecoveryPass(e.target.value)}
+                  placeholder="••••••••"
                   className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
                 />
               </div>
-            )}
-
-            <div>
-              <label htmlFor="adm-pass" className="block text-xs font-medium text-[#14212B]">
-                {needsBootstrap ? 'Choose Strong Password (min 8 chars)' : 'Password'}
-              </label>
-              <input
-                id="adm-pass"
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={authBusy}
-              className="w-full bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648] disabled:opacity-60"
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="w-full bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648] disabled:opacity-60"
+              >
+                {authBusy ? 'Updating Password...' : 'Set New Password'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setRecoveryToken(null)}
+                className="w-full text-center text-xs text-[#4A5B68] hover:underline"
+              >
+                Cancel recovery
+              </button>
+            </form>
+          ) : mfaChallenge ? (
+            <form onSubmit={handleVerifyMfa} className="mt-6 space-y-4">
+              <div>
+                <label htmlFor="adm-mfa" className="block text-xs font-medium text-[#14212B]">
+                  Authenticator Verification Code (TOTP)
+                </label>
+                <input
+                  id="adm-mfa"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="\d{6}"
+                  maxLength={6}
+                  required
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value)}
+                  placeholder="123456"
+                  className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 font-mono text-sm tracking-widest text-[#14212B]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="w-full bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648] disabled:opacity-60"
+              >
+                {authBusy ? 'Verifying MFA...' : 'Verify & Enter Office Portal'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMfaChallenge(null);
+                  setMfaCode('');
+                }}
+                className="w-full text-center text-xs text-[#4A5B68] hover:underline"
+              >
+                Cancel and return to sign-in
+              </button>
+            </form>
+          ) : resetMode && !needsBootstrap ? (
+            <form onSubmit={handlePasswordReset} className="mt-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="adm-reset-email"
+                  className="block text-xs font-medium text-[#14212B]"
+                >
+                  Registered Staff Email
+                </label>
+                <input
+                  id="adm-reset-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
+                />
+              </div>
+              <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="w-full bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648] disabled:opacity-60"
+              >
+                {authBusy ? 'Sending Recovery...' : 'Send Password Recovery Link'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setResetMode(false)}
+                className="w-full text-center text-xs text-[#4A5B68] hover:underline"
+              >
+                Back to Sign-In
+              </button>
+            </form>
+          ) : (
+            <form
+              onSubmit={needsBootstrap ? handleBootstrap : handleSignIn}
+              className="mt-6 space-y-4"
             >
-              {authBusy
-                ? 'Verifying...'
-                : needsBootstrap
-                ? 'Claim Super Admin & Enter CMS'
-                : 'Sign In to Office Portal'}
-            </button>
-          </form>
+              <div>
+                <label htmlFor="adm-email" className="block text-xs font-medium text-[#14212B]">
+                  Administrator Email
+                </label>
+                <input
+                  id="adm-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
+                />
+              </div>
+
+              {needsBootstrap && (
+                <div>
+                  <label htmlFor="adm-name" className="block text-xs font-medium text-[#14212B]">
+                    Display Name
+                  </label>
+                  <input
+                    id="adm-name"
+                    type="text"
+                    required
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="adm-pass" className="block text-xs font-medium text-[#14212B]">
+                  {needsBootstrap ? 'Choose Strong Password (min 8 chars)' : 'Password'}
+                </label>
+                <input
+                  id="adm-pass"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
+                />
+              </div>
+
+              {!needsBootstrap && (
+                <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
+              )}
+
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="w-full bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648] disabled:opacity-60"
+              >
+                {authBusy
+                  ? 'Verifying...'
+                  : needsBootstrap
+                  ? 'Claim Super Admin & Enter CMS'
+                  : 'Sign In to Office Portal'}
+              </button>
+
+              {!needsBootstrap && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthError(null);
+                    setResetMode(true);
+                  }}
+                  className="w-full text-center text-xs text-[#0F5C5E] hover:underline"
+                >
+                  Forgot password or need recovery?
+                </button>
+              )}
+            </form>
+          )}
         </div>
       </div>
 
       <p className="mt-8 text-center text-xs text-[#4A5B68]">
-        Protected workspace · Session tokens held strictly in memory · All actions logged.
+        Protected workspace · HttpOnly signed session cookies &amp; RBAC enforced · All actions
+        logged.
       </p>
     </div>
   );

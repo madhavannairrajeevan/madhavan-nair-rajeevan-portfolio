@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
   HeadContent,
   Link,
@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { PublicLayout } from '../components/PublicLayout';
 import appCss from '../index.css?url';
+import { api } from '../lib/api';
 import { PERSON_JSON_LD } from '../lib/seo';
 
 export const Route = createRootRoute({
@@ -91,6 +92,14 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 function RootComponent() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  useEffect(() => {
+    if (!pathname.startsWith('/admin')) {
+      api.trackAnalyticsEvent('page_view', pathname);
+    }
+  }, [pathname]);
+
   return <Outlet />;
 }
 

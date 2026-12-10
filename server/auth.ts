@@ -3,16 +3,23 @@ import type { Request, Response, NextFunction } from 'express';
 import type { UserProfile, UserRole } from '../src/shared/types.ts';
 import { canPerformRoleAction, type RoleAction } from '../src/shared/validation.ts';
 import { getDb, recordAuditLog, saveDb } from './store.ts';
+import {
+  isSessionRevokedInSupabase,
+  isSupabaseConfigured,
+  revokeSessionInSupabase,
+  verifySupabaseAuthUser,
+} from './supabase.ts';
 
-interface SessionRecord {
-  token: string;
-  userId: string;
-  createdAt: number;
-  expiresAt: number;
-}
-
+export const SESSION_COOKIE_NAME = 'mnr_office_session';
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
-const activeSessions = new Map<string, SessionRecord>();
+
+interface SignedSessionPayload {
+  uid: string;
+  sid: string;
+  sat?: string;
+  iat: number;
+  exp: number;
+}
 
 export function hashPassword(password: string): { salt: string; hash: string } {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -38,54 +45,267 @@ export function isEnvPasscodeConfigured(): boolean {
   return Boolean(process.env.ADMIN_PASSCODE && process.env.ADMIN_PASSCODE.trim().length >= 6);
 }
 
-export function createSession(userId: string): { token: string; expiresAt: string } {
-  const token = crypto.randomBytes(32).toString('hex');
-  const now = Date.now();
-  const expiresAt = now + SESSION_TTL_MS;
-  activeSessions.set(token, { token, userId, createdAt: now, expiresAt });
-  return { token, expiresAt: new Date(expiresAt).toISOString() };
-}
-
-export function revokeSession(token: string): void {
-  activeSessions.delete(token);
-}
-
-export function resolveSessionUser(token: string): UserProfile | null {
-  const session = activeSessions.get(token);
-  if (!session) return null;
-  if (Date.now() > session.expiresAt) {
-    activeSessions.delete(token);
-    return null;
+function getSigningSecret(): string {
+  const envSecret = process.env.SESSION_SECRET?.trim();
+  if (envSecret && envSecret.length >= 16) {
+    return envSecret;
+  }
+  const derivedSource =
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.ADMIN_PASSCODE?.trim();
+  if (derivedSource) {
+    return crypto.createHash('sha256').update(`mnr-session:${derivedSource}`).digest('hex');
   }
   const db = getDb();
-  const user = db.profiles.find((p) => p.id === session.userId && p.status === 'active');
-  return user ?? null;
+  if (!db.sessionSecret) {
+    db.sessionSecret = crypto.randomBytes(32).toString('hex');
+    saveDb(db);
+  }
+  return db.sessionSecret;
+}
+
+function signPayload(payloadB64: string): string {
+  return crypto
+    .createHmac('sha256', getSigningSecret())
+    .update(payloadB64)
+    .digest('base64url');
+}
+
+export function createSession(
+  userId: string,
+  supaAccessToken?: string
+): { token: string; expiresAt: string; sid: string } {
+  const now = Date.now();
+  const exp = now + SESSION_TTL_MS;
+  const sid = crypto.randomUUID();
+  const payload: SignedSessionPayload = {
+    uid: userId,
+    sid,
+    ...(supaAccessToken ? { sat: supaAccessToken } : {}),
+    iat: now,
+    exp,
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf-8').toString('base64url');
+  const sig = signPayload(payloadB64);
+  return {
+    token: `${payloadB64}.${sig}`,
+    expiresAt: new Date(exp).toISOString(),
+    sid,
+  };
+}
+
+function verifySignedToken(token: string): SignedSessionPayload | null {
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payloadB64, providedSig] = parts;
+  if (!payloadB64 || !providedSig) return null;
+
+  const expectedSig = signPayload(payloadB64);
+  if (!timingSafeStringEqual(providedSig, expectedSig)) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(payloadB64, 'base64url').toString('utf-8')
+    ) as SignedSessionPayload;
+    if (!parsed.uid || !parsed.sid || typeof parsed.exp !== 'number') return null;
+    if (Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function revokeSession(token: string): Promise<void> {
+  const parsed = verifySignedToken(token);
+  if (!parsed) return;
+  const expiresIso = new Date(parsed.exp).toISOString();
+
+  const db = getDb();
+  const now = Date.now();
+  db.revokedSessions = (db.revokedSessions ?? []).filter(
+    (entry) => new Date(entry.expiresAt).getTime() > now
+  );
+  if (!db.revokedSessions.some((entry) => entry.sid === parsed.sid)) {
+    db.revokedSessions.push({ sid: parsed.sid, expiresAt: expiresIso });
+  }
+  saveDb(db);
+
+  if (isSupabaseConfigured()) {
+    await revokeSessionInSupabase(parsed.sid, expiresIso);
+  }
+}
+
+async function isSessionRevoked(sid: string): Promise<boolean> {
+  const db = getDb();
+  if ((db.revokedSessions ?? []).some((entry) => entry.sid === sid)) {
+    return true;
+  }
+  if (isSupabaseConfigured()) {
+    return isSessionRevokedInSupabase(sid);
+  }
+  return false;
+}
+
+export async function resolveSessionContext(token: string): Promise<{
+  user: UserProfile | null;
+  supaAccessToken?: string;
+}> {
+  if (!token) return { user: null };
+
+  // 1. Stateless HMAC-signed session token (cookie or Bearer)
+  const parsed = verifySignedToken(token);
+  if (parsed) {
+    if (await isSessionRevoked(parsed.sid)) {
+      return { user: null };
+    }
+    const db = getDb();
+    const user = db.profiles.find((p) => p.id === parsed.uid && p.status === 'active');
+    return { user: user ?? null, supaAccessToken: parsed.sat };
+  }
+
+  // 2. Supabase Auth JWT fallback (for direct Supabase Auth access tokens)
+  if (isSupabaseConfigured() && token.split('.').length === 3) {
+    const supaUser = await verifySupabaseAuthUser(token);
+    if (!supaUser) return { user: null };
+    const db = getDb();
+    const profile = db.profiles.find(
+      (p) =>
+        p.status === 'active' &&
+        (p.id === supaUser.id || p.email.toLowerCase() === supaUser.email.toLowerCase())
+    );
+    return { user: profile ?? null, supaAccessToken: token };
+  }
+
+  return { user: null };
+}
+
+export async function resolveSessionUser(token: string): Promise<UserProfile | null> {
+  const ctx = await resolveSessionContext(token);
+  return ctx.user;
+}
+
+export function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+  if (!cookieHeader) return {};
+  const result: Record<string, string> = {};
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) {
+      try {
+        result[key] = decodeURIComponent(val);
+      } catch {
+        result[key] = val;
+      }
+    }
+  }
+  return result;
+}
+
+function isSecureCookieContext(req: Request): boolean {
+  if (req.secure) return true;
+  const proto = req.headers['x-forwarded-proto'];
+  if (typeof proto === 'string' && proto.split(',')[0].trim() === 'https') return true;
+  if (process.env.VERCEL === '1' || process.env.NODE_ENV === 'production') return true;
+  return false;
+}
+
+export function setSessionCookie(req: Request, res: Response, token: string): void {
+  const maxAgeSec = Math.floor(SESSION_TTL_MS / 1000);
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSec}`,
+  ];
+  if (isSecureCookieContext(req)) {
+    parts.push('Secure');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+export function clearSessionCookie(req: Request, res: Response): void {
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
+  ];
+  if (isSecureCookieContext(req)) {
+    parts.push('Secure');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
 }
 
 export interface AuthRequest extends Request {
   authUser?: UserProfile;
   authToken?: string;
+  authViaCookie?: boolean;
+  supaAccessToken?: string;
 }
 
 export function extractBearerToken(req: Request): string | null {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) return null;
-  return header.slice(7).trim() || null;
+  if (header && header.startsWith('Bearer ')) {
+    const token = header.slice(7).trim();
+    if (token && token !== 'cookie-session') return token;
+  }
+  return null;
 }
 
-export function requireAuth(req: AuthRequest, res: Response, next: NextFunction): void {
-  const token = extractBearerToken(req);
+export function extractSessionToken(req: Request): { token: string | null; viaCookie: boolean } {
+  const bearer = extractBearerToken(req);
+  if (bearer) return { token: bearer, viaCookie: false };
+  const cookies = parseCookies(req.headers.cookie);
+  const cookieToken = cookies[SESSION_COOKIE_NAME];
+  if (cookieToken) return { token: cookieToken, viaCookie: true };
+  return { token: null, viaCookie: false };
+}
+
+function isValidSameOriginForCookieMutation(req: Request): boolean {
+  const method = req.method.toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
+
+  // Custom header required on browser fetch mutations to block cross-site form POSTs
+  if (req.headers['x-requested-with'] === 'fetch') {
+    const origin = req.headers.origin;
+    const host = req.headers.host;
+    if (!origin || !host) return true;
+    try {
+      return new URL(origin).host === host;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  const { token, viaCookie } = extractSessionToken(req);
   if (!token) {
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
-  const user = resolveSessionUser(token);
-  if (!user) {
+  if (viaCookie && !isValidSameOriginForCookieMutation(req)) {
+    res.status(403).json({ error: 'CSRF protection check failed. Reload and try again.' });
+    return;
+  }
+  const ctx = await resolveSessionContext(token);
+  if (!ctx.user) {
+    if (viaCookie) {
+      clearSessionCookie(req, res);
+    }
     res.status(401).json({ error: 'Session expired or invalid. Please sign in again.' });
     return;
   }
-  req.authUser = user;
+  req.authUser = ctx.user;
   req.authToken = token;
+  req.authViaCookie = viaCookie;
+  req.supaAccessToken = ctx.supaAccessToken;
   next();
 }
 

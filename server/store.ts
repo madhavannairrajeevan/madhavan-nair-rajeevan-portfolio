@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type {
+  AnalyticsSummary,
   AssetRecord,
   AuditLogRecord,
   ContentItem,
@@ -25,6 +26,8 @@ export interface StoredCredential {
 export interface PortfolioDatabase {
   schemaVersion: number;
   adminBootstrapped: boolean;
+  sessionSecret?: string;
+  revokedSessions?: Array<{ sid: string; expiresAt: string }>;
   profiles: UserProfile[];
   credentials: StoredCredential[];
   contentItems: ContentItem[];
@@ -33,6 +36,7 @@ export interface PortfolioDatabase {
   enquiries: EnquiryRecord[];
   siteSettings: SiteSettings;
   auditLogs: AuditLogRecord[];
+  analytics?: AnalyticsSummary;
   counters: {
     meetingSeq: number;
     enquirySeq: number;
@@ -1092,7 +1096,7 @@ function createInitialSeed(): PortfolioDatabase {
       verificationStatus: 'verified',
       tags: ['Portrait', 'Atria University', 'Leadership'],
       gallery: {
-        imageUrl: '/assets/aistudio/citations_dea0e816.jpg',
+        imageUrl: '/src/assets/placeholder-portrait.svg',
         assetId: null,
         altText: 'Studio portrait of Dr. Madhavan Nair Rajeevan wearing a navy waistcoat with the Atria University emblem against a warm wood backdrop.',
         caption: 'Dr. Madhavan Nair Rajeevan, Vice Chancellor of Atria University, Bengaluru.',
@@ -1314,6 +1318,7 @@ function createInitialSeed(): PortfolioDatabase {
   return {
     schemaVersion: 1,
     adminBootstrapped: false,
+    revokedSessions: [],
     profiles,
     credentials: [],
     contentItems,
@@ -1322,6 +1327,15 @@ function createInitialSeed(): PortfolioDatabase {
     enquiries,
     siteSettings,
     auditLogs,
+    analytics: {
+      pageViews: {},
+      publicationViews: {},
+      searchTerms: {},
+      outboundClicks: {},
+      meetingCompletions: 0,
+      enquiryCompletions: 0,
+      updatedAt: now,
+    },
     counters: {
       meetingSeq: 102,
       enquirySeq: 101,
@@ -1330,7 +1344,9 @@ function createInitialSeed(): PortfolioDatabase {
 }
 
 let cachedDb: PortfolioDatabase | null = null;
-let supabaseHydrated = false;
+let supabaseInitialized = false;
+let lastHydratedAt = 0;
+const SUPABASE_REFRESH_TTL_MS = 2000;
 
 function ensureDirectories() {
   try {
@@ -1345,19 +1361,28 @@ function ensureDirectories() {
   }
 }
 
-export async function hydrateStoreFromSupabase(): Promise<void> {
-  if (!isSupabaseConfigured() || supabaseHydrated) return;
-  supabaseHydrated = true;
+export async function hydrateStoreFromSupabase(force = false): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  const now = Date.now();
+  if (!force && supabaseInitialized && now - lastHydratedAt < SUPABASE_REFRESH_TTL_MS) {
+    return;
+  }
 
   const remote = await loadPortfolioStateFromSupabase();
   if (remote && Array.isArray(remote.contentItems)) {
     cachedDb = remote;
+    supabaseInitialized = true;
+    lastHydratedAt = Date.now();
     return;
   }
 
-  // First-time Supabase initialization: seed remote PostgreSQL with baseline portfolio
-  const initial = getDb();
-  await syncPortfolioStateToSupabase(initial);
+  if (!supabaseInitialized) {
+    supabaseInitialized = true;
+    // First-time Supabase initialization: seed normalized PostgreSQL tables
+    const initial = getDb();
+    await syncPortfolioStateToSupabase(initial);
+    lastHydratedAt = Date.now();
+  }
 }
 
 export function getDb(): PortfolioDatabase {
@@ -1379,6 +1404,7 @@ export function getDb(): PortfolioDatabase {
 
 export function saveDb(db: PortfolioDatabase): void {
   cachedDb = db;
+  lastHydratedAt = Date.now();
   try {
     ensureDirectories();
     const tempPath = `${DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;

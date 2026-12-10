@@ -10,8 +10,9 @@
     "preview": "vite preview",
     "clean": "node -e \"const fs=require('fs');for(const p of ['dist','server.js'])fs.rmSync(p,{recursive:true,force:true})\"",
     "lint": "tsc --noEmit",
-    "test": "tsx --test server/email.test.ts src/shared/validation.test.ts",
-    "test:e2e": "playwright test"
+    "test": "tsx --test server/email.test.ts src/shared/validation.test.ts tests/api.integration.test.ts",
+    "test:e2e": "playwright test",
+    "backup:supabase": "tsx scripts/backup-supabase.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

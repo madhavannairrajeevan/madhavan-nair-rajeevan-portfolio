@@ -1128,7 +1128,7 @@
         "Leadership"
       ],
       "gallery": {
-        "imageUrl": "",
+        "imageUrl": "/src/assets/placeholder-portrait.svg",
         "assetId": null,
         "altText": "Studio portrait of Dr. Madhavan Nair Rajeevan wearing a navy waistcoat with the Atria University emblem against a warm wood backdrop.",
         "caption": "Dr. Madhavan Nair Rajeevan, Vice Chancellor of Atria University, Bengaluru.",
@@ -1494,5 +1494,29 @@
   "counters": {
     "meetingSeq": 102,
     "enquirySeq": 101
+  },
+  "analytics": {
+    "pageViews": {
+      "/": 2,
+      "/about": 1,
+      "/research": 2,
+      "/publications": 2,
+      "/articles": 1,
+      "/media": 1,
+      "/talks": 1,
+      "/awards": 1,
+      "/resources": 1,
+      "/gallery": 1,
+      "/connect": 1,
+      "/privacy": 1,
+      "/sitemap": 1,
+      "/nonexistent-route-smoke-test": 1
+    },
+    "publicationViews": {},
+    "searchTerms": {},
+    "outboundClicks": {},
+    "meetingCompletions": 0,
+    "enquiryCompletions": 0,
+    "updatedAt": "2026-12-10T18:43:00.002Z"
   }
 }

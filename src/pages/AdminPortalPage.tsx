@@ -18,7 +18,7 @@ import { AdminAuthScreen } from '../components/admin/AdminAuthScreen';
 import { AdminContentTab } from '../components/admin/AdminContentTab';
 import { AdminMediaLibraryTab } from '../components/admin/AdminMediaLibraryTab';
 import { AdminMeetingsTab } from '../components/admin/AdminMeetingsTab';
-import { AdminOverviewTab } from '../components/admin/AdminOverviewTab';
+import { AdminOverviewTab, type AdminAnalyticsSummary } from '../components/admin/AdminOverviewTab';
 import { AdminSettingsTab } from '../components/admin/AdminSettingsTab';
 import { AdminUsersTab } from '../components/admin/AdminUsersTab';
 import type {
@@ -70,6 +70,7 @@ export function AdminPortalPage({
 
   const [tab, setTab] = useState<AdminTab>('overview');
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
+  const [analytics, setAnalytics] = useState<AdminAnalyticsSummary | null>(null);
   const [contentItems, setContentItems] = useState<ContentItem[]>([]);
   const [contentTypeFilter, setContentTypeFilter] = useState('');
   const [contentStatusFilter, setContentStatusFilter] = useState('');
@@ -82,11 +83,13 @@ export function AdminPortalPage({
   const [selectedMeeting, setSelectedMeeting] = useState<MeetingRequestRecord | null>(null);
   const [meetingNoteDraft, setMeetingNoteDraft] = useState('');
   const [meetingStatusDraft, setMeetingStatusDraft] = useState<MeetingStatus>('New');
+  const [retryingEmail, setRetryingEmail] = useState(false);
 
   const [assets, setAssets] = useState<AssetRecord[]>([]);
   const [uploadAccess, setUploadAccess] = useState<'public' | 'private'>('private');
   const [uploadCategory, setUploadCategory] = useState<AssetRecord['category']>('document');
   const [uploadStatusMsg, setUploadStatusMsg] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [newUserEmail, setNewUserEmail] = useState('');
@@ -97,10 +100,22 @@ export function AdminPortalPage({
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [infrastructure, setInfrastructure] = useState<InfrastructureStatus | null>(null);
   const [testingEmail, setTestingEmail] = useState(false);
+  const [runningRetention, setRunningRetention] = useState(false);
   const [routingMode, setRoutingMode] = useState<RoutingMode>('PA_EMAIL');
   const [paEmail, setPaEmail] = useState('');
   const [vcEmail, setVcEmail] = useState('');
   const [officeTz, setOfficeTz] = useState('Asia/Kolkata');
+
+  const [mfaSupported, setMfaSupported] = useState(false);
+  const [mfaFactors, setMfaFactors] = useState<
+    Array<{ id: string; friendlyName: string; status: string }>
+  >([]);
+  const [mfaSetup, setMfaSetup] = useState<{
+    factorId: string;
+    qrCode: string;
+    secret: string;
+  } | null>(null);
+  const [mfaSetupCode, setMfaSetupCode] = useState('');
 
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
@@ -110,6 +125,9 @@ export function AdminPortalPage({
       .getAuthStatus(token)
       .then((res) => {
         setAuthStatus(res);
+        if (res.authenticated && res.user && !token) {
+          onLogin('cookie-session', res.user);
+        }
       })
       .finally(() => setLoadingAuth(false));
   }, [token]);
@@ -124,6 +142,11 @@ export function AdminPortalPage({
 
       const assetsRes = await api.getAssets(activeToken);
       setAssets(assetsRes.items);
+
+      if (canPerformRoleAction(activeUser.role, 'content:read_all')) {
+        const analyticsRes = await api.getAnalytics(activeToken);
+        setAnalytics(analyticsRes.summary);
+      }
 
       if (canPerformRoleAction(activeUser.role, 'meetings:view')) {
         const mtgRes = await api.getAdminMeetings(activeToken);
@@ -145,6 +168,11 @@ export function AdminPortalPage({
         setPaEmail(setRes.settings.routing.paEmail);
         setVcEmail(setRes.settings.routing.vcEmail);
         setOfficeTz(setRes.settings.routing.officeTimezone);
+      }
+      const mfaRes = await api.getMfaStatus(activeToken).catch(() => null);
+      if (mfaRes) {
+        setMfaSupported(mfaRes.supported);
+        setMfaFactors(mfaRes.factors);
       }
       if (canPerformRoleAction(activeUser.role, 'audit:view')) {
         const audRes = await api.getAuditLogs(activeToken);
@@ -201,30 +229,99 @@ export function AdminPortalPage({
     }
   };
 
+  const handleRetryNotification = async () => {
+    if (!token || !user || !selectedMeeting) return;
+    setRetryingEmail(true);
+    try {
+      const res = await api.retryMeetingNotification(token, selectedMeeting.id);
+      setSelectedMeeting(res.item);
+      showNotice(
+        res.item.notificationStatus === 'sent' ? 'success' : 'error',
+        res.item.notificationLog
+      );
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Retry failed.');
+    } finally {
+      setRetryingEmail(false);
+    }
+  };
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!token || !user) return;
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploadStatusMsg('Validating & uploading file...');
+    setUploadProgress(5);
+    setUploadStatusMsg(`Preparing "${file.name}"...`);
     const reader = new FileReader();
+    reader.onprogress = (evt) => {
+      if (evt.lengthComputable) {
+        const pct = Math.min(25, Math.round((evt.loaded / evt.total) * 25));
+        setUploadProgress(pct);
+      }
+    };
     reader.onload = async () => {
       try {
         const base64Data = typeof reader.result === 'string' ? reader.result : '';
-        await api.uploadAsset(token, {
-          originalName: file.name,
-          mimeType: file.type || 'application/octet-stream',
-          base64Data,
-          accessLevel: uploadAccess,
-          category: uploadCategory,
-        });
+        await api.uploadAssetWithProgress(
+          token,
+          {
+            originalName: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            base64Data,
+            accessLevel: uploadAccess,
+            category: uploadCategory,
+          },
+          (pct) => {
+            const scaled = Math.max(25, pct);
+            setUploadProgress(scaled);
+            setUploadStatusMsg(`Uploading "${file.name}" (${scaled}%)...`);
+          }
+        );
         setUploadStatusMsg(null);
+        setUploadProgress(null);
         showNotice('success', `Uploaded "${file.name}" (${uploadAccess}).`);
         await loadDashboardData(token, user);
       } catch (err) {
         setUploadStatusMsg(null);
+        setUploadProgress(null);
         showNotice('error', err instanceof ApiError ? err.message : 'File upload rejected.');
       }
       e.target.value = '';
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleReplaceAsset = async (asset: AssetRecord, file: File) => {
+    if (!token || !user) return;
+    setUploadStatusMsg(`Preparing replacement for "${asset.originalName}"...`);
+    setUploadProgress(5);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const base64Data = typeof reader.result === 'string' ? reader.result : '';
+        await api.replaceAssetWithProgress(
+          token,
+          asset.id,
+          {
+            originalName: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            base64Data,
+          },
+          (pct) => {
+            setUploadProgress(pct);
+            setUploadStatusMsg(`Uploading replacement "${file.name}" (${pct}%)...`);
+          }
+        );
+        setUploadStatusMsg(null);
+        setUploadProgress(null);
+        showNotice('success', `Replaced "${asset.originalName}" with "${file.name}".`);
+        await loadDashboardData(token, user);
+      } catch (err) {
+        setUploadStatusMsg(null);
+        setUploadProgress(null);
+        showNotice('error', err instanceof ApiError ? err.message : 'File replacement rejected.');
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -327,6 +424,58 @@ export function AdminPortalPage({
     }
   };
 
+  const handleStartMfaEnroll = async () => {
+    if (!token) return;
+    try {
+      const res = await api.enrollMfa(token);
+      setMfaSetup({ factorId: res.factorId, qrCode: res.qrCode, secret: res.secret });
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Unable to start 2FA setup.');
+    }
+  };
+
+  const handleConfirmMfaEnroll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !user || !mfaSetup) return;
+    try {
+      await api.verifyMfaEnrollment(token, { factorId: mfaSetup.factorId, code: mfaSetupCode });
+      setMfaSetup(null);
+      setMfaSetupCode('');
+      showNotice('success', 'TOTP Two-Factor Authentication enabled on your account.');
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Invalid authenticator code.');
+    }
+  };
+
+  const handleDisableMfa = async (factorId: string) => {
+    if (!token || !user) return;
+    try {
+      await api.unenrollMfa(token, factorId);
+      showNotice('success', 'Removed 2FA authenticator factor.');
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Unable to remove 2FA factor.');
+    }
+  };
+
+  const handleRetentionCleanup = async () => {
+    if (!token || !user) return;
+    setRunningRetention(true);
+    try {
+      const res = await api.runRetentionCleanup(token);
+      showNotice(
+        'success',
+        `Retention policy (${res.retentionDays} days): anonymized ${res.anonymizedMeetings} meeting(s) and ${res.anonymizedEnquiries} enquiry record(s).`
+      );
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Retention cleanup failed.');
+    } finally {
+      setRunningRetention(false);
+    }
+  };
+
   if (loadingAuth) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FBF9F4]">
@@ -392,6 +541,7 @@ export function AdminPortalPage({
               <button
                 key={item.id}
                 type="button"
+                aria-current={tab === item.id ? 'page' : undefined}
                 onClick={() => {
                   setTab(item.id);
                   setEditingItem(undefined);
@@ -472,6 +622,7 @@ export function AdminPortalPage({
               <button
                 key={item.id}
                 type="button"
+                aria-current={tab === item.id ? 'page' : undefined}
                 onClick={() => {
                   setTab(item.id);
                   setEditingItem(undefined);
@@ -489,6 +640,7 @@ export function AdminPortalPage({
           {banner && (
             <div
               role="status"
+              aria-live="polite"
               className={`mb-6 border px-4 py-3 text-sm ${
                 banner.kind === 'success'
                   ? 'border-[#166534]/30 bg-[#F0FDF4] text-[#166534]'
@@ -503,6 +655,7 @@ export function AdminPortalPage({
             <AdminOverviewTab
               overview={overview}
               userRole={user.role}
+              analytics={analytics}
               onQuickCreate={(type) => {
                 setNewContentType(type);
                 setEditingItem(null);
@@ -551,7 +704,9 @@ export function AdminPortalPage({
               setMeetingStatusDraft={setMeetingStatusDraft}
               meetingNoteDraft={meetingNoteDraft}
               setMeetingNoteDraft={setMeetingNoteDraft}
+              retryingEmail={retryingEmail}
               onSaveMeetingUpdate={handleSaveMeetingUpdate}
+              onRetryNotification={handleRetryNotification}
             />
           )}
 
@@ -564,7 +719,9 @@ export function AdminPortalPage({
               uploadAccess={uploadAccess}
               setUploadAccess={setUploadAccess}
               uploadStatusMsg={uploadStatusMsg}
+              uploadProgress={uploadProgress}
               onFileUpload={handleFileUpload}
+              onReplaceAsset={handleReplaceAsset}
               onToggleAssetAccess={handleToggleAssetAccess}
               onAssignPortraitOrCv={handleAssignPortraitOrCv}
             />
@@ -597,9 +754,20 @@ export function AdminPortalPage({
               officeTz={officeTz}
               setOfficeTz={setOfficeTz}
               testingEmail={testingEmail}
+              runningRetention={runningRetention}
               infrastructure={infrastructure}
+              mfaSupported={mfaSupported}
+              mfaFactors={mfaFactors}
+              mfaSetup={mfaSetup}
+              setMfaSetup={setMfaSetup}
+              mfaSetupCode={mfaSetupCode}
+              setMfaSetupCode={setMfaSetupCode}
               onSaveRouting={handleSaveRouting}
               onSendTestEmail={handleSendTestEmail}
+              onStartMfaEnroll={handleStartMfaEnroll}
+              onConfirmMfaEnroll={handleConfirmMfaEnroll}
+              onDisableMfa={handleDisableMfa}
+              onRetentionCleanup={handleRetentionCleanup}
             />
           )}
 

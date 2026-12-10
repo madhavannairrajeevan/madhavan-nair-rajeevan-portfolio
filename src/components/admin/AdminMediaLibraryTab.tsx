@@ -11,7 +11,9 @@ export function AdminMediaLibraryTab({
   uploadAccess,
   setUploadAccess,
   uploadStatusMsg,
+  uploadProgress,
   onFileUpload,
+  onReplaceAsset,
   onToggleAssetAccess,
   onAssignPortraitOrCv,
 }: {
@@ -22,7 +24,9 @@ export function AdminMediaLibraryTab({
   uploadAccess: 'public' | 'private';
   setUploadAccess: (value: 'public' | 'private') => void;
   uploadStatusMsg: string | null;
+  uploadProgress: number | null;
   onFileUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onReplaceAsset: (asset: AssetRecord, file: File) => void;
   onToggleAssetAccess: (asset: AssetRecord) => void;
   onAssignPortraitOrCv: (asset: AssetRecord, slot: 'portrait' | 'cv') => void;
 }) {
@@ -82,7 +86,19 @@ export function AdminMediaLibraryTab({
               </label>
             </div>
           </div>
-          {uploadStatusMsg && <p className="mt-3 text-xs text-[#0F5C5E]">{uploadStatusMsg}</p>}
+          {uploadStatusMsg && (
+            <div className="mt-3 space-y-1.5">
+              <p className="text-xs text-[#0F5C5E]">{uploadStatusMsg}</p>
+              {uploadProgress !== null && (
+                <div className="h-1.5 w-full overflow-hidden bg-[#E5E0D5]">
+                  <div
+                    className="h-full bg-[#0F5C5E] transition-all duration-150"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -98,12 +114,39 @@ export function AdminMediaLibraryTab({
                 key={asset.id}
                 className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs"
               >
-                <div>
-                  <p className="font-medium text-sm text-[#14212B]">{asset.originalName}</p>
-                  <p className="mt-0.5 font-mono text-[#4A5B68]">
-                    {asset.mimeType} · {Math.max(1, Math.round(asset.sizeBytes / 1024))} KB ·{' '}
-                    {asset.accessLevel} · SHA256:{asset.checksum}
-                  </p>
+                <div className="flex items-center gap-3.5">
+                  {asset.mimeType.startsWith('image/') ? (
+                    <img
+                      src={`/api/assets/${asset.id}?variant=thumb`}
+                      alt={asset.originalName}
+                      className="h-12 w-12 shrink-0 border border-[#E5E0D5] bg-[#FBF9F4] object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#E5E0D5] bg-[#FBF9F4] font-mono text-[10px] font-medium text-[#0F5C5E]">
+                      PDF
+                    </div>
+                  )}
+                  <div>
+                    <p className="font-medium text-sm text-[#14212B]">
+                      {asset.originalName}{' '}
+                      <span className="ml-1 font-mono text-xs text-[#4A5B68]">
+                        v{asset.version ?? 1}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 font-mono text-[#4A5B68]">
+                      {asset.mimeType} · {Math.max(1, Math.round(asset.sizeBytes / 1024))} KB ·{' '}
+                      {asset.accessLevel} · SHA256:{asset.checksum}
+                    </p>
+                    {asset.previousVersions && asset.previousVersions.length > 0 && (
+                      <p className="mt-1 text-[11px] text-[#4A5B68]">
+                        Previous versions:{' '}
+                        {asset.previousVersions
+                          .slice(0, 3)
+                          .map((pv) => `v${pv.version} (${pv.originalName})`)
+                          .join(', ')}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <button
@@ -113,6 +156,21 @@ export function AdminMediaLibraryTab({
                   >
                     Make {asset.accessLevel === 'public' ? 'Private' : 'Public'}
                   </button>
+                  {canPerformRoleAction(userRole, 'media:upload') && (
+                    <label className="cursor-pointer font-medium text-[#4A5B68] hover:text-[#0F5C5E] hover:underline">
+                      Replace File
+                      <input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp"
+                        onChange={(ev) => {
+                          const f = ev.target.files?.[0];
+                          if (f) void onReplaceAsset(asset, f);
+                          ev.target.value = '';
+                        }}
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
                   {canPerformRoleAction(userRole, 'settings:manage') &&
                     asset.mimeType.startsWith('image/') && (
                       <button

@@ -29,7 +29,9 @@ export function AdminMeetingsTab({
   setMeetingStatusDraft,
   meetingNoteDraft,
   setMeetingNoteDraft,
+  retryingEmail,
   onSaveMeetingUpdate,
+  onRetryNotification,
 }: {
   userRole: UserRole;
   meetings: MeetingRequestRecord[];
@@ -42,7 +44,9 @@ export function AdminMeetingsTab({
   setMeetingStatusDraft: (value: MeetingStatus) => void;
   meetingNoteDraft: string;
   setMeetingNoteDraft: (value: string) => void;
+  retryingEmail: boolean;
   onSaveMeetingUpdate: () => void;
+  onRetryNotification: () => void;
 }) {
   const filteredMeetings = meetingStatusFilter
     ? meetings.filter((m) => m.status === meetingStatusFilter)
@@ -145,6 +149,19 @@ export function AdminMeetingsTab({
               <div className="border border-[#E5E0D5] bg-[#FBF9F4] p-3 text-xs text-[#4A5B68]">
                 <strong className="text-[#14212B]">Routing Log:</strong>{' '}
                 {selectedMeeting.notificationLog}
+                {selectedMeeting.notificationStatus !== 'sent' &&
+                  canPerformRoleAction(userRole, 'meetings:manage') && (
+                    <div className="mt-2">
+                      <button
+                        type="button"
+                        disabled={retryingEmail}
+                        onClick={onRetryNotification}
+                        className="border border-[#0F5C5E] bg-white px-3 py-1 text-xs font-medium text-[#0F5C5E] hover:bg-[#0F5C5E]/5 disabled:opacity-60"
+                      >
+                        {retryingEmail ? 'Retrying...' : 'Retry Email Notification'}
+                      </button>
+                    </div>
+                  )}
               </div>
 
               {canPerformRoleAction(userRole, 'meetings:manage') && (

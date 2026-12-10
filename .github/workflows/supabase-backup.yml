@@ -1,0 +1,42 @@
+name: Scheduled Supabase Backup (Free-Tier Friendly)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 0' # Weekly Sunday 03:00 UTC
+
+jobs:
+  backup:
+    name: Export PostgreSQL Tables & Storage Objects
+    runs-on: ubuntu-latest
+    if: ${{ vars.ENABLE_SUPABASE_BACKUP == 'true' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Supabase backup & SHA-256 verification
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_STORAGE_PUBLIC_BUCKET: portfolio-public
+          SUPABASE_STORAGE_PRIVATE_BUCKET: portfolio-private
+        run: |
+          npm run backup:supabase -- --out backups/latest
+          npx tsx scripts/backup-supabase.ts --verify backups/latest
+
+      - name: Upload private backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ github.run_number }}
+          path: backups/latest
+          retention-days: 30

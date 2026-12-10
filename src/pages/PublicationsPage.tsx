@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Download, Search, X } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
-import { type PublicContentListResponse } from '../lib/api';
+import { api, type PublicContentListResponse } from '../lib/api';
 import type { ContentItem } from '../shared/types';
 
 export interface PublicationsSearchParams {
@@ -10,6 +10,7 @@ export interface PublicationsSearchParams {
   type?: string;
   topic?: string;
   author?: string;
+  page?: number;
 }
 
 export function PublicationsListPage({
@@ -32,15 +33,24 @@ export function PublicationsListPage({
     setAuthorInput(search.author || '');
   }, [search.author]);
 
+  useEffect(() => {
+    if (search.q && search.q.trim().length >= 3) {
+      api.trackAnalyticsEvent('search_query', search.q.trim());
+    }
+  }, [search.q]);
+
+  const pageSize = 10;
+  const page = search.page ?? 1;
   const year = search.year || '';
   const pubType = search.type || '';
   const topic = search.topic || '';
   const items = initialData.items;
+  const total = initialData.total;
   const facets = initialData.facets;
   const loading = false;
   const error: string | null = null;
 
-  const updateSearch = (patch: Partial<PublicationsSearchParams>) => {
+  const updateSearch = (patch: Partial<PublicationsSearchParams>, resetPage = true) => {
     if (!onSearchChange) return;
     const merged: PublicationsSearchParams = {
       q: search.q,
@@ -48,6 +58,7 @@ export function PublicationsListPage({
       type: search.type,
       topic: search.topic,
       author: search.author,
+      page: resetPage ? undefined : search.page,
       ...patch,
     };
     const cleaned: PublicationsSearchParams = {};
@@ -56,14 +67,17 @@ export function PublicationsListPage({
     if (merged.type) cleaned.type = merged.type;
     if (merged.topic) cleaned.topic = merged.topic;
     if (merged.author?.trim()) cleaned.author = merged.author.trim();
+    if (merged.page && merged.page > 1) cleaned.page = merged.page;
     onSearchChange(cleaned);
   };
 
   const setYear = (next: string) => updateSearch({ year: next || undefined });
   const setPubType = (next: string) => updateSearch({ type: next || undefined });
   const setTopic = (next: string) => updateSearch({ topic: next || undefined });
+  const setPage = (nextPage: number) => updateSearch({ page: nextPage > 1 ? nextPage : undefined }, false);
 
   const hasFilters = Boolean(query || year || pubType || topic || authorInput);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const clearFilters = () => {
     setQuery('');
@@ -176,6 +190,7 @@ export function PublicationsListPage({
             <span className="text-xs text-[#4A5B68]">Research Area:</span>
             <button
               type="button"
+              aria-pressed={topic === ''}
               onClick={() => setTopic('')}
               className={`px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                 topic === ''
@@ -189,6 +204,7 @@ export function PublicationsListPage({
               <button
                 key={area}
                 type="button"
+                aria-pressed={topic === area}
                 onClick={() => setTopic(area)}
                 className={`px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                   topic === area
@@ -202,8 +218,8 @@ export function PublicationsListPage({
           </div>
 
           <div className="flex items-center gap-4 text-xs text-[#4A5B68]">
-            <span className="font-mono tabular-nums">
-              {loading ? 'Searching...' : `${items.length} record${items.length === 1 ? '' : 's'}`}
+            <span aria-live="polite" className="font-mono tabular-nums">
+              {loading ? 'Searching...' : `${total} record${total === 1 ? '' : 's'}`}
             </span>
             {hasFilters && (
               <button
@@ -327,6 +343,35 @@ export function PublicationsListPage({
             ))}
           </div>
         )}
+
+        {!loading && totalPages > 1 && (
+          <nav
+            aria-label="Publications pagination"
+            className="mt-6 flex items-center justify-between border border-[#E5E0D5] bg-white px-5 py-3 text-xs text-[#4A5B68]"
+          >
+            <span className="font-mono tabular-nums">
+              Page {page} of {totalPages} ({total} records)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage(Math.max(1, page - 1))}
+                className="border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-1.5 font-medium text-[#14212B] hover:border-[#0F5C5E] disabled:opacity-45"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage(Math.min(totalPages, page + 1))}
+                className="border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-1.5 font-medium text-[#14212B] hover:border-[#0F5C5E] disabled:opacity-45"
+              >
+                Next
+              </button>
+            </div>
+          </nav>
+        )}
       </div>
     </div>
   );
@@ -339,6 +384,12 @@ export function PublicationDetailPage({
   item: ContentItem | null;
   related?: ContentItem[];
 }) {
+  useEffect(() => {
+    if (item?.slug) {
+      api.trackAnalyticsEvent('publication_view', item.slug);
+    }
+  }, [item?.slug]);
+
   if (!item || !item.publication) {
     return (
       <div className="mx-auto max-w-3xl px-5 py-20 text-center sm:px-8">

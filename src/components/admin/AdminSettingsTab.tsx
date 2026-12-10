@@ -11,9 +11,20 @@ export function AdminSettingsTab({
   officeTz,
   setOfficeTz,
   testingEmail,
+  runningRetention,
   infrastructure,
+  mfaSupported,
+  mfaFactors,
+  mfaSetup,
+  setMfaSetup,
+  mfaSetupCode,
+  setMfaSetupCode,
   onSaveRouting,
   onSendTestEmail,
+  onStartMfaEnroll,
+  onConfirmMfaEnroll,
+  onDisableMfa,
+  onRetentionCleanup,
 }: {
   routingMode: RoutingMode;
   setRoutingMode: (mode: RoutingMode) => void;
@@ -24,9 +35,20 @@ export function AdminSettingsTab({
   officeTz: string;
   setOfficeTz: (value: string) => void;
   testingEmail: boolean;
+  runningRetention: boolean;
   infrastructure: InfrastructureStatus | null;
+  mfaSupported: boolean;
+  mfaFactors: Array<{ id: string; friendlyName: string; status: string }>;
+  mfaSetup: { factorId: string; qrCode: string; secret: string } | null;
+  setMfaSetup: (setup: { factorId: string; qrCode: string; secret: string } | null) => void;
+  mfaSetupCode: string;
+  setMfaSetupCode: (code: string) => void;
   onSaveRouting: (e: React.FormEvent) => void;
   onSendTestEmail: () => void;
+  onStartMfaEnroll: () => void;
+  onConfirmMfaEnroll: (e: React.FormEvent) => void;
+  onDisableMfa: (factorId: string) => void;
+  onRetentionCleanup: () => void;
 }) {
   return (
     <div className="max-w-3xl space-y-6">
@@ -116,6 +138,104 @@ export function AdminSettingsTab({
         </div>
       </form>
 
+      {/* Two-Factor Authentication (Supabase Auth TOTP 2FA) */}
+      <section className="space-y-4 border border-[#E5E0D5] bg-white p-6">
+        <div className="border-b border-[#E5E0D5] pb-3">
+          <h2 className="font-serif text-xl font-medium text-[#14212B]">
+            Administrator Two-Factor Authentication (TOTP 2FA)
+          </h2>
+          <p className="mt-1 text-xs text-[#4A5B68]">
+            Protect privileged VC Office accounts with an authenticator app when signed in via
+            Supabase Auth.
+          </p>
+        </div>
+
+        {!mfaSupported ? (
+          <p className="text-xs text-[#4A5B68]">
+            Sign in with a Supabase Auth staff account (with `SUPABASE_URL` &amp;
+            `SUPABASE_ANON_KEY` configured) to enroll or manage TOTP 2FA factors.
+          </p>
+        ) : (
+          <div className="space-y-4 text-xs">
+            {mfaFactors.length > 0 && (
+              <div className="space-y-2">
+                {mfaFactors.map((f) => (
+                  <div
+                    key={f.id}
+                    className="flex items-center justify-between border border-[#E5E0D5] bg-[#FBF9F4] px-3.5 py-2.5"
+                  >
+                    <span>
+                      <strong className="text-[#14212B]">{f.friendlyName}</strong> ·{' '}
+                      <span className="font-mono text-[#166534]">{f.status}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onDisableMfa(f.id)}
+                      className="text-[#B91C1C] hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {mfaSetup ? (
+              <form
+                onSubmit={onConfirmMfaEnroll}
+                className="space-y-3 border border-[#E5E0D5] bg-[#FBF9F4] p-4"
+              >
+                <p className="font-medium text-[#14212B]">
+                  Scan QR code in Google Authenticator / 1Password / Microsoft Authenticator:
+                </p>
+                <img
+                  src={mfaSetup.qrCode}
+                  alt="TOTP 2FA QR Code"
+                  className="h-40 w-40 border border-[#E5E0D5] bg-white p-2"
+                />
+                <p className="font-mono text-[11px] text-[#4A5B68] break-all">
+                  Manual secret: {mfaSetup.secret}
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\d{6}"
+                    maxLength={6}
+                    required
+                    value={mfaSetupCode}
+                    onChange={(e) => setMfaSetupCode(e.target.value)}
+                    placeholder="6-digit code"
+                    className="w-36 border border-[#E5E0D5] bg-white px-3 py-2 font-mono text-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="bg-[#0F5C5E] px-4 py-2 font-medium text-white hover:bg-[#0B4648]"
+                  >
+                    Confirm &amp; Activate 2FA
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMfaSetup(null)}
+                    className="text-[#4A5B68] hover:underline"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={onStartMfaEnroll}
+                className="border border-[#0F5C5E] bg-white px-4 py-2 font-medium text-[#0F5C5E] hover:bg-[#0F5C5E]/5"
+              >
+                Enroll TOTP Authenticator App
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
       {/* Production Infrastructure Readiness (Supabase, Email, Vercel) */}
       {infrastructure && (
         <section className="space-y-4 border border-[#E5E0D5] bg-white p-6">
@@ -195,6 +315,26 @@ export function AdminSettingsTab({
                   : 'Configured with vercel.json, api/index.ts, HSTS/CSP headers, and /api/health.'}
               </p>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E5E0D5] pt-4">
+            <div className="text-xs text-[#4A5B68]">
+              <p className="font-medium text-[#14212B]">
+                Data Retention &amp; Privacy Anonymization (PRD §10.1)
+              </p>
+              <p className="mt-0.5">
+                Anonymize requester PII on closed, declined, or cancelled requests older than the
+                configured retention period.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={runningRetention}
+              onClick={onRetentionCleanup}
+              className="border border-[#B45309]/40 bg-[#FFFBEB] px-4 py-2 text-xs font-medium text-[#92400E] hover:bg-[#FEF3C7] disabled:opacity-60"
+            >
+              {runningRetention ? 'Running Policy...' : 'Run Retention Cleanup'}
+            </button>
           </div>
         </section>
       )}
