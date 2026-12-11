@@ -58,6 +58,7 @@ import {
   checkDistributedRateLimitInSupabase,
   downloadAssetFromSupabaseStorage,
   enrollSupabaseTotpFactor,
+  findActiveProfileInSupabaseByEmail,
   getPublishedContentBySlugFromSupabase,
   isSupabaseAuthEnabled,
   isSupabaseConfigured,
@@ -789,38 +790,51 @@ app.post('/api/auth/bootstrap', async (req, res) => {
 
   const adminProfile = db.profiles.find((p) => p.id === 'usr-super-admin');
   const now = new Date().toISOString();
+  let effectiveAdminId = 'usr-super-admin';
+  let supaAccessToken: string | undefined;
+
+  if (isSupabaseConfigured()) {
+    const provisioned = await provisionSupabaseAuthUser({
+      email,
+      password,
+      displayName: adminProfile?.displayName || displayName || 'Office Super Administrator',
+      role: 'super_admin',
+    });
+    if (provisioned.ok && provisioned.userId) {
+      effectiveAdminId = provisioned.userId;
+      const loginRes = await signInViaSupabaseAuth(email, password);
+      if (loginRes.ok && loginRes.accessToken) {
+        supaAccessToken = loginRes.accessToken;
+      }
+    }
+  }
+
   if (adminProfile) {
+    adminProfile.id = effectiveAdminId;
     adminProfile.email = email;
     adminProfile.displayName = displayName || 'Office Super Administrator';
     adminProfile.updatedAt = now;
   }
 
-  if (isSupabaseConfigured()) {
-    await provisionSupabaseAuthUser({
-      email,
-      password,
-      displayName: adminProfile?.displayName || 'Office Super Administrator',
-      role: 'super_admin',
-    });
-  }
-
   const { salt, hash } = hashPassword(password);
-  db.credentials = db.credentials.filter((c) => c.userId !== 'usr-super-admin');
-  db.credentials.push({ userId: 'usr-super-admin', passwordSalt: salt, passwordHash: hash });
+  db.credentials = db.credentials.filter(
+    (c) => c.userId !== 'usr-super-admin' && c.userId !== effectiveAdminId
+  );
+  db.credentials.push({ userId: effectiveAdminId, passwordSalt: salt, passwordHash: hash });
   db.adminBootstrapped = true;
 
   recordAuditLog(db, {
-    actorId: 'usr-super-admin',
+    actorId: effectiveAdminId,
     actorName: adminProfile?.displayName || 'Office Super Administrator',
     actorRole: 'super_admin',
     action: 'ADMIN_BOOTSTRAP_CLAIMED',
     targetType: 'user',
-    targetId: 'usr-super-admin',
+    targetId: effectiveAdminId,
     summary: `Super Admin credentials initialized for ${email}.`,
   });
   saveDb(db);
 
-  const session = createSession('usr-super-admin');
+  const session = createSession(effectiveAdminId, supaAccessToken);
   setSessionCookie(req, res, session.token);
   res.status(201).json({
     token: session.token,
@@ -873,9 +887,20 @@ app.post('/api/auth/login', async (req, res) => {
   if (isSupabaseAuthEnabled() && email && password) {
     const supaRes = await signInViaSupabaseAuth(email, password);
     if (supaRes.ok && supaRes.email) {
-      const matchedProfile = db.profiles.find(
+      let matchedProfile = db.profiles.find(
         (p) => p.status === 'active' && p.email.toLowerCase() === supaRes.email
       );
+      if (!matchedProfile) {
+        const remoteProfile = await findActiveProfileInSupabaseByEmail(supaRes.email);
+        if (remoteProfile) {
+          db.profiles = db.profiles.filter(
+            (p) => p.email.toLowerCase() !== remoteProfile.email.toLowerCase()
+          );
+          db.profiles.push(remoteProfile);
+          db.adminBootstrapped = true;
+          matchedProfile = remoteProfile;
+        }
+      }
       if (matchedProfile) {
         if (supaRes.mfaRequired && supaRes.factorId && supaRes.accessToken) {
           res.json({

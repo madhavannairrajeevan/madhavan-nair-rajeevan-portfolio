@@ -442,12 +442,16 @@ export async function loadPortfolioStateFromSupabase(): Promise<PortfolioDatabas
       credentialsFallback?: PortfolioDatabase['credentials'];
     };
 
+    const hasSupabaseSuperAdmin = profiles.some(
+      (p) => p.role === 'super_admin' && p.status === 'active'
+    );
+
     const effectiveProfiles =
       profiles.length > 0 ? profiles : authMeta.profilesFallback ?? [];
 
     return {
       schemaVersion: 2,
-      adminBootstrapped: Boolean(authMeta.adminBootstrapped),
+      adminBootstrapped: Boolean(authMeta.adminBootstrapped) || hasSupabaseSuperAdmin,
       sessionSecret: authMeta.sessionSecret,
       revokedSessions: [],
       profiles: effectiveProfiles,
@@ -1008,6 +1012,33 @@ export async function verifySupabaseMfaChallenge(
     return { ok: true, userId: verifiedUser.id, email: verifiedUser.email };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'MFA verification failed' };
+  }
+}
+
+export async function findActiveProfileInSupabaseByEmail(
+  email: string
+): Promise<UserProfile | null> {
+  const client = getSupabaseAdminClient();
+  if (!client || !email) return null;
+  try {
+    const { data, error } = await client
+      .from('profiles')
+      .select('*')
+      .eq('email', email.toLowerCase())
+      .eq('status', 'active')
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      id: data.id,
+      email: data.email,
+      displayName: data.display_name,
+      role: data.role,
+      status: data.status,
+      createdAt: data.created_at,
+      updatedAt: data.updated_at,
+    };
+  } catch {
+    return null;
   }
 }
 
