@@ -21,16 +21,29 @@ export const SUPABASE_PRIVATE_BUCKET =
 let cachedAdminClient: SupabaseClient | null = null;
 let cachedPublicClient: SupabaseClient | null = null;
 
-export function isSupabaseConfigured(): boolean {
-  return Boolean(
-    process.env.SUPABASE_URL?.trim() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+function getSupabaseSecretKey(): string {
+  return (
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    ''
   );
+}
+
+function getSupabasePublishableKey(): string {
+  return (
+    process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    process.env.SUPABASE_ANON_KEY?.trim() ||
+    ''
+  );
+}
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(process.env.SUPABASE_URL?.trim() && getSupabaseSecretKey());
 }
 
 export function isSupabaseAuthEnabled(): boolean {
   return Boolean(
-    isSupabaseConfigured() &&
-      (process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim())
+    isSupabaseConfigured() && (getSupabasePublishableKey() || getSupabaseSecretKey())
   );
 }
 
@@ -38,16 +51,12 @@ export function getSupabaseAdminClient(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
   if (cachedAdminClient) return cachedAdminClient;
 
-  cachedAdminClient = createClient(
-    process.env.SUPABASE_URL!.trim(),
-    process.env.SUPABASE_SERVICE_ROLE_KEY!.trim(),
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    }
-  );
+  cachedAdminClient = createClient(process.env.SUPABASE_URL!.trim(), getSupabaseSecretKey(), {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
   return cachedAdminClient;
 }
 
@@ -55,8 +64,7 @@ export function getSupabaseAuthClient(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
   if (cachedPublicClient) return cachedPublicClient;
 
-  const key =
-    process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY!.trim();
+  const key = getSupabasePublishableKey() || getSupabaseSecretKey();
   cachedPublicClient = createClient(process.env.SUPABASE_URL!.trim(), key, {
     auth: {
       persistSession: false,
@@ -980,7 +988,7 @@ export async function verifySupabaseMfaChallenge(
   code: string
 ): Promise<{ ok: boolean; userId?: string; email?: string; error?: string }> {
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const key = getSupabasePublishableKey() || getSupabaseSecretKey();
   if (!url || !key) return { ok: false, error: 'Supabase Auth not configured' };
 
   try {
@@ -1156,7 +1164,7 @@ export async function listSupabaseMfaFactors(accessToken: string): Promise<{
   factors: Array<{ id: string; friendlyName: string; status: string }>;
 }> {
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const key = getSupabasePublishableKey() || getSupabaseSecretKey();
   if (!url || !key || !accessToken) return { ok: false, factors: [] };
 
   try {
@@ -1191,7 +1199,7 @@ export async function enrollSupabaseTotpFactor(
   error?: string;
 }> {
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const key = getSupabasePublishableKey() || getSupabaseSecretKey();
   if (!url || !key) return { ok: false, error: 'Supabase Auth not configured' };
 
   try {
@@ -1232,7 +1240,7 @@ export async function unenrollSupabaseTotpFactor(
   factorId: string
 ): Promise<{ ok: boolean; error?: string }> {
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const key = getSupabasePublishableKey() || getSupabaseSecretKey();
   if (!url || !key) return { ok: false, error: 'Supabase Auth not configured' };
 
   try {

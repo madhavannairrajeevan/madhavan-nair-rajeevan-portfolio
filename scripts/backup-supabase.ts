@@ -62,9 +62,12 @@ export function verifyBackupDirectory(targetDir: string): number {
 
 async function runRestoreDrill(targetDir: string): Promise<void> {
   const url = process.env.SUPABASE_URL?.trim();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const serviceKey =
+    process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url || !serviceKey) {
-    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for restore.');
+    throw new Error(
+      'SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) are required for restore.'
+    );
   }
 
   const verifiedCount = verifyBackupDirectory(targetDir);
@@ -115,9 +118,12 @@ async function runRestoreDrill(targetDir: string): Promise<void> {
 
 async function runBackup(outDirArg?: string): Promise<void> {
   const url = process.env.SUPABASE_URL?.trim();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const serviceKey =
+    process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url || !serviceKey) {
-    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required to run a Supabase backup.');
+    throw new Error(
+      'SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) are required to run a Supabase backup.'
+    );
   }
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');

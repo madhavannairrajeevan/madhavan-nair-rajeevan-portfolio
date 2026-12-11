@@ -51,7 +51,9 @@ function getSigningSecret(): string {
     return envSecret;
   }
   const derivedSource =
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.ADMIN_PASSCODE?.trim();
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.ADMIN_PASSCODE?.trim();
   if (derivedSource) {
     return crypto.createHash('sha256').update(`mnr-session:${derivedSource}`).digest('hex');
   }

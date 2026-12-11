@@ -121,7 +121,7 @@ function buildInfrastructureStatus() {
       rlsMigrationReady: true,
       automatedBackupsNote: supabaseConfigured
         ? 'Supabase PostgreSQL connected. Daily automated DB backups are included on Supabase Pro; on Supabase Free tier, schedule `npm run backup:supabase` to export tables and Storage objects.'
-        : 'Local JSON store active in preview. Configure SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY in Vercel for managed PostgreSQL.',
+        : 'Local JSON store active in preview. Configure SUPABASE_URL & SUPABASE_SECRET_KEY in Vercel for managed PostgreSQL.',
     },
     email: emailSummary,
     hosting: {
