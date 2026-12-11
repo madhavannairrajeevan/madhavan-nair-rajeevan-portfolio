@@ -1381,6 +1381,10 @@ export async function hydrateStoreFromSupabase(force = false): Promise<void> {
     // First-time Supabase initialization: seed normalized PostgreSQL tables
     const initial = getDb();
     await syncPortfolioStateToSupabase(initial);
+    const seededRemote = await loadPortfolioStateFromSupabase();
+    if (seededRemote && Array.isArray(seededRemote.contentItems)) {
+      cachedDb = seededRemote;
+    }
     lastHydratedAt = Date.now();
   }
 }
