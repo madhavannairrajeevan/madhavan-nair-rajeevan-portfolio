@@ -78,6 +78,9 @@ function resolveRequestUrl(url: string): string {
   const configuredOrigin =
     process.env.API_BASE_URL ||
     process.env.APP_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : '') ||
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
   const origin = (configuredOrigin || `http://127.0.0.1:${process.env.API_PORT || 3001}`).replace(/\/+$/, '');
   const normalizedPath = url.startsWith('/') ? url : `/${url}`;
