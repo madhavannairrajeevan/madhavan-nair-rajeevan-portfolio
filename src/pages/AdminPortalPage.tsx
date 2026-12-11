@@ -525,16 +525,16 @@ export function AdminPortalPage({
 
   return (
     <div className="flex min-h-screen bg-[#FBF9F4] text-[#14212B]">
-      {/* Left Sidebar (260px) */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E5E0D5] bg-white lg:flex">
-        <div className="border-b border-[#E5E0D5] px-6 py-5">
+      {/* Left Sidebar (256px, viewport-pinned so navigation and Sign Out stay fixed) */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E5E0D5] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen">
+        <div className="shrink-0 border-b border-[#E5E0D5] px-6 py-5">
           <Link to="/" className="font-serif text-lg font-semibold text-[#14212B] hover:text-[#0F5C5E]">
             Dr. M. N. Rajeevan
           </Link>
           <p className="mt-1 text-xs text-[#4A5B68]">Office CMS Workspace</p>
         </div>
 
-        <nav aria-label="Admin Navigation" className="flex-1 space-y-1 p-3">
+        <nav aria-label="Admin Navigation" className="flex-1 space-y-1 overflow-y-auto p-3">
           {navItems
             .filter((n) => n.visible)
             .map((item) => (
@@ -558,7 +558,7 @@ export function AdminPortalPage({
             ))}
         </nav>
 
-        <div className="border-t border-[#E5E0D5] p-4">
+        <div className="shrink-0 border-t border-[#E5E0D5] p-4">
           <p className="text-xs font-medium text-[#14212B] truncate">{user.displayName}</p>
           <p className="mt-0.5 text-xs text-[#0F5C5E]">{roleLabel(user.role)}</p>
           <div className="mt-3 flex items-center justify-between text-xs">
