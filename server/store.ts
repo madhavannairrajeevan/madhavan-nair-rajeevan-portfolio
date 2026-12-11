@@ -45,6 +45,7 @@ export interface PortfolioDatabase {
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'portfolio-db.json');
+const BUNDLED_DB_FILE = path.resolve(process.cwd(), 'dist', 'api', 'portfolio-db.json');
 export const UPLOADS_DIR = path.resolve(process.cwd(), 'data', 'uploads');
 
 function createInitialSeed(): PortfolioDatabase {
@@ -1392,9 +1393,14 @@ export async function hydrateStoreFromSupabase(force = false): Promise<void> {
 export function getDb(): PortfolioDatabase {
   if (cachedDb) return cachedDb;
   ensureDirectories();
-  if (fs.existsSync(DB_FILE)) {
+  const readCandidate = fs.existsSync(DB_FILE)
+    ? DB_FILE
+    : fs.existsSync(BUNDLED_DB_FILE)
+      ? BUNDLED_DB_FILE
+      : null;
+  if (readCandidate) {
     try {
-      const raw = fs.readFileSync(DB_FILE, 'utf-8');
+      const raw = fs.readFileSync(readCandidate, 'utf-8');
       cachedDb = JSON.parse(raw) as PortfolioDatabase;
       return cachedDb;
     } catch (error) {
