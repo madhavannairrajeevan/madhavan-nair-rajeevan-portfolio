@@ -17,6 +17,9 @@ const BUNDLED_IMAGES = import.meta.glob(
 
 export function resolveEditorialImageUrl(src?: string | null): string | null {
   if (!src || src.startsWith('/assets/aistudio/')) return null;
+  if (src === '/src/assets/placeholder-portrait.svg' && BUNDLED_IMAGES['/src/assets/images/citations.jpg']) {
+    return BUNDLED_IMAGES['/src/assets/images/citations.jpg'];
+  }
   if (BUNDLED_IMAGES[src]) {
     return BUNDLED_IMAGES[src];
   }

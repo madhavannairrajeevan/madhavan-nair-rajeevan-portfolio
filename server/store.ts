@@ -1097,7 +1097,7 @@ function createInitialSeed(): PortfolioDatabase {
       verificationStatus: 'verified',
       tags: ['Portrait', 'Atria University', 'Leadership'],
       gallery: {
-        imageUrl: '/src/assets/placeholder-portrait.svg',
+        imageUrl: '/src/assets/images/citations.jpg',
         assetId: null,
         altText: 'Studio portrait of Dr. Madhavan Nair Rajeevan wearing a navy waistcoat with the Atria University emblem against a warm wood backdrop.',
         caption: 'Dr. Madhavan Nair Rajeevan, Vice Chancellor of Atria University, Bengaluru.',

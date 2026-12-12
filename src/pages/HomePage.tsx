@@ -2,7 +2,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { type PublicOverviewResponse } from '../lib/api';
 import { Link } from '@tanstack/react-router';
 import { EditorialImage } from '../components/EditorialImage';
-import placeholderPortrait from '../assets/placeholder-portrait.svg';
+import officialPortrait from '../assets/images/citations.jpg';
 
 export function HomePage({ initialData }: { initialData?: PublicOverviewResponse }) {
   if (!initialData) {
@@ -23,7 +23,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
   const { profile, featuredResearch, featuredPublications, featuredArticles, featuredMedia, featuredTalks } = initialData;
   const portraitSrc = profile.portraitAssetId
     ? `/api/assets/${profile.portraitAssetId}`
-    : placeholderPortrait;
+    : officialPortrait;
 
   return (
     <div>

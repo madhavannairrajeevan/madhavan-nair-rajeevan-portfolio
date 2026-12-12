@@ -1,7 +1,7 @@
 import { ArrowUpRight, Download } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import type { ProfileSettings } from '../shared/types';
-import placeholderPortrait from '../assets/placeholder-portrait.svg';
+import officialPortrait from '../assets/images/citations.jpg';
 
 export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings }) {
   if (!initialProfile) {
@@ -49,7 +49,7 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
                 src={
                   profile.portraitAssetId
                     ? `/api/assets/${profile.portraitAssetId}`
-                    : placeholderPortrait
+                    : officialPortrait
                 }
                 alt={`Portrait of ${profile.fullName}`}
                 className="h-full w-full object-cover object-top"
