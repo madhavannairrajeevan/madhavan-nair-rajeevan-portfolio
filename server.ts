@@ -1150,6 +1150,8 @@ app.post('/api/auth/password-reset', async (req, res) => {
     return;
   }
 
+  let recoveryRateLimited = false;
+  let recoveryNote = '';
   if (isSupabaseAuthEnabled()) {
     const forwardedHost =
       (typeof req.headers['x-forwarded-host'] === 'string' && req.headers['x-forwarded-host']) ||
@@ -1168,7 +1170,17 @@ app.post('/api/auth/password-reset', async (req, res) => {
           : '';
     const canonicalOrigin = getConfiguredCanonicalOrigin();
     const appUrl = (canonicalOrigin || process.env.APP_URL || originFromHeader).replace(/\/$/, '');
-    await sendSupabasePasswordRecovery(email, appUrl ? `${appUrl}/admin` : undefined);
+    const supaRes = await sendSupabasePasswordRecovery(
+      email,
+      appUrl ? `${appUrl}/admin` : undefined
+    );
+    if (!supaRes.ok && supaRes.error) {
+      recoveryNote = ` (${supaRes.error})`;
+      if (/rate limit|too many|exceeded|seconds/i.test(supaRes.error)) {
+        recoveryRateLimited = true;
+      }
+      console.warn('[auth] Password recovery notice:', supaRes.error);
+    }
   }
 
   const db = getDb();
@@ -1179,9 +1191,17 @@ app.post('/api/auth/password-reset', async (req, res) => {
     action: 'PASSWORD_RESET_REQUESTED',
     targetType: 'session',
     targetId: email,
-    summary: `Password recovery requested for ${email}.`,
+    summary: `Password recovery requested for ${email}${recoveryNote}.`,
   });
   saveDb(db);
+
+  if (recoveryRateLimited) {
+    res.status(429).json({
+      error:
+        'Email rate limit reached on Supabase Auth (built-in mailer allows ~2 emails/hour). Please wait and try again, or configure Custom SMTP in Supabase.',
+    });
+    return;
+  }
 
   res.json({
     ok: true,
