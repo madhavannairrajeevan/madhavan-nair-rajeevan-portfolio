@@ -397,6 +397,7 @@ export function AdminContentEditor({
               <option value="publication">Publication</option>
               <option value="research">Research Program</option>
               <option value="article">Article / Essay</option>
+              <option value="blog">Blog Post</option>
               <option value="media">Media (Video / Podcast)</option>
               <option value="talk_event">Talk / Event</option>
               <option value="award">Award / Recognition</option>

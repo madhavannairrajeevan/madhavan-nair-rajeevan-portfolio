@@ -9,6 +9,7 @@ export type ContentType =
   | 'publication'
   | 'research'
   | 'article'
+  | 'blog'
   | 'media'
   | 'talk_event'
   | 'award'

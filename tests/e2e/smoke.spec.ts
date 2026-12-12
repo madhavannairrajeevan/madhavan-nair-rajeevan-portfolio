@@ -5,6 +5,7 @@ const PUBLIC_ROUTES = [
   '/about',
   '/research',
   '/publications',
+  '/blog',
   '/articles',
   '/media',
   '/talks',

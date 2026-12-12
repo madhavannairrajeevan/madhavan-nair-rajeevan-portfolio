@@ -70,10 +70,10 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             Dr. M. N. Rajeevan
           </Link>
 
-          {/* Zone 2: 5 clean single-line navigation links */}
+          {/* Zone 2: Clean single-line navigation links */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-7"
+            className="hidden md:flex items-center gap-6 lg:gap-7"
           >
             <Link
               to="/about"
@@ -95,6 +95,13 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               aria-current={pathname.startsWith('/publications') ? 'page' : undefined}
             >
               Publications
+            </Link>
+            <Link
+              to="/blog"
+              className={navLinkClass(pathname.startsWith('/blog'))}
+              aria-current={pathname.startsWith('/blog') ? 'page' : undefined}
+            >
+              Blog
             </Link>
             <Link
               to="/media"
@@ -184,6 +191,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                 { to: '/about', label: 'About' },
                 { to: '/research', label: 'Research' },
                 { to: '/publications', label: 'Publications' },
+                { to: '/blog', label: 'Blog' },
                 { to: '/articles', label: 'Articles & Essays' },
                 { to: '/media', label: 'Media' },
                 { to: '/talks', label: 'Talks & Events' },
@@ -260,6 +268,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                 <li><Link to="/about" className="hover:text-[#0F5C5E]">About &amp; Biography</Link></li>
                 <li><Link to="/research" className="hover:text-[#0F5C5E]">Research Programs</Link></li>
                 <li><Link to="/publications" className="hover:text-[#0F5C5E]">Publications Archive</Link></li>
+                <li><Link to="/blog" className="hover:text-[#0F5C5E]">Blog</Link></li>
                 <li><Link to="/articles" className="hover:text-[#0F5C5E]">Articles &amp; Essays</Link></li>
                 <li><Link to="/media" className="hover:text-[#0F5C5E]">Media &amp; Lectures</Link></li>
               </ul>

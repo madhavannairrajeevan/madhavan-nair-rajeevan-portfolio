@@ -21,6 +21,8 @@ import { Route as SitemapRouteImport } from './routes/sitemap'
 import { Route as TalksRouteImport } from './routes/talks'
 import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
+import { Route as BlogIndexRouteImport } from './routes/blog/index'
+import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as MediaIndexRouteImport } from './routes/media/index'
 import { Route as MediaSlugRouteImport } from './routes/media/$slug'
 import { Route as PublicationsIndexRouteImport } from './routes/publications/index'
@@ -88,6 +90,16 @@ const ArticlesSlugRoute = ArticlesSlugRouteImport.update({
   path: '/articles/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MediaIndexRoute = MediaIndexRouteImport.update({
   id: '/media/',
   path: '/media/',
@@ -131,10 +143,12 @@ export interface FileRoutesByFullPath {
   '/sitemap': typeof SitemapRoute
   '/talks': typeof TalksRoute
   '/articles/$slug': typeof ArticlesSlugRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/media/$slug': typeof MediaSlugRoute
   '/publications/$slug': typeof PublicationsSlugRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/articles/': typeof ArticlesIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/media/': typeof MediaIndexRoute
   '/publications/': typeof PublicationsIndexRoute
   '/research/': typeof ResearchIndexRoute
@@ -151,10 +165,12 @@ export interface FileRoutesByTo {
   '/sitemap': typeof SitemapRoute
   '/talks': typeof TalksRoute
   '/articles/$slug': typeof ArticlesSlugRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/media/$slug': typeof MediaSlugRoute
   '/publications/$slug': typeof PublicationsSlugRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/articles': typeof ArticlesIndexRoute
+  '/blog': typeof BlogIndexRoute
   '/media': typeof MediaIndexRoute
   '/publications': typeof PublicationsIndexRoute
   '/research': typeof ResearchIndexRoute
@@ -172,10 +188,12 @@ export interface FileRoutesById {
   '/sitemap': typeof SitemapRoute
   '/talks': typeof TalksRoute
   '/articles/$slug': typeof ArticlesSlugRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/media/$slug': typeof MediaSlugRoute
   '/publications/$slug': typeof PublicationsSlugRoute
   '/research/$slug': typeof ResearchSlugRoute
   '/articles/': typeof ArticlesIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/media/': typeof MediaIndexRoute
   '/publications/': typeof PublicationsIndexRoute
   '/research/': typeof ResearchIndexRoute
@@ -194,10 +212,12 @@ export interface FileRouteTypes {
     | '/sitemap'
     | '/talks'
     | '/articles/$slug'
+    | '/blog/$slug'
     | '/media/$slug'
     | '/publications/$slug'
     | '/research/$slug'
     | '/articles/'
+    | '/blog/'
     | '/media/'
     | '/publications/'
     | '/research/'
@@ -214,10 +234,12 @@ export interface FileRouteTypes {
     | '/sitemap'
     | '/talks'
     | '/articles/$slug'
+    | '/blog/$slug'
     | '/media/$slug'
     | '/publications/$slug'
     | '/research/$slug'
     | '/articles'
+    | '/blog'
     | '/media'
     | '/publications'
     | '/research'
@@ -234,10 +256,12 @@ export interface FileRouteTypes {
     | '/sitemap'
     | '/talks'
     | '/articles/$slug'
+    | '/blog/$slug'
     | '/media/$slug'
     | '/publications/$slug'
     | '/research/$slug'
     | '/articles/'
+    | '/blog/'
     | '/media/'
     | '/publications/'
     | '/research/'
@@ -255,10 +279,12 @@ export interface RootRouteChildren {
   SitemapRoute: typeof SitemapRoute
   TalksRoute: typeof TalksRoute
   ArticlesSlugRoute: typeof ArticlesSlugRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   MediaSlugRoute: typeof MediaSlugRoute
   PublicationsSlugRoute: typeof PublicationsSlugRoute
   ResearchSlugRoute: typeof ResearchSlugRoute
   ArticlesIndexRoute: typeof ArticlesIndexRoute
+  BlogIndexRoute: typeof BlogIndexRoute
   MediaIndexRoute: typeof MediaIndexRoute
   PublicationsIndexRoute: typeof PublicationsIndexRoute
   ResearchIndexRoute: typeof ResearchIndexRoute
@@ -350,6 +376,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArticlesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/media/': {
       id: '/media/'
       path: '/media'
@@ -407,10 +447,12 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapRoute: SitemapRoute,
   TalksRoute: TalksRoute,
   ArticlesSlugRoute: ArticlesSlugRoute,
+  BlogSlugRoute: BlogSlugRoute,
   MediaSlugRoute: MediaSlugRoute,
   PublicationsSlugRoute: PublicationsSlugRoute,
   ResearchSlugRoute: ResearchSlugRoute,
   ArticlesIndexRoute: ArticlesIndexRoute,
+  BlogIndexRoute: BlogIndexRoute,
   MediaIndexRoute: MediaIndexRoute,
   PublicationsIndexRoute: PublicationsIndexRoute,
   ResearchIndexRoute: ResearchIndexRoute,

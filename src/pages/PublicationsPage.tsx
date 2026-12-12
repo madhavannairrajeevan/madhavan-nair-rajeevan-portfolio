@@ -581,6 +581,14 @@ export function PublicationDetailPage({
                   >
                     {rel.title}
                   </Link>
+                ) : rel.contentType === 'blog' ? (
+                  <Link
+                    to="/blog/$slug"
+                    params={{ slug: rel.slug }}
+                    className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                  >
+                    {rel.title}
+                  </Link>
                 ) : (
                   <Link
                     to="/articles/$slug"

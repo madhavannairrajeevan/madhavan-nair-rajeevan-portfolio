@@ -41,6 +41,9 @@ export function filterPublicOverview(overview: PublicOverviewResponse): PublicOv
     featuredResearch: filterPublicItems(overview.featuredResearch),
     featuredPublications: filterPublicItems(overview.featuredPublications),
     featuredArticles: filterPublicItems(overview.featuredArticles),
+    featuredBlogPosts: overview.featuredBlogPosts
+      ? filterPublicItems(overview.featuredBlogPosts)
+      : [],
     featuredMedia: filterPublicItems(overview.featuredMedia),
     featuredTalks: filterPublicItems(overview.featuredTalks),
   };

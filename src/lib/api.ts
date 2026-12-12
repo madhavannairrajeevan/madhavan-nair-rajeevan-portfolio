@@ -23,6 +23,7 @@ export interface PublicOverviewResponse {
   featuredResearch: ContentItem[];
   featuredPublications: ContentItem[];
   featuredArticles: ContentItem[];
+  featuredBlogPosts?: ContentItem[];
   featuredMedia: ContentItem[];
   featuredTalks: ContentItem[];
   featuredAwards: ContentItem[];

@@ -96,6 +96,7 @@ export function AdminOverviewTab({
                 ['publication', 'Add Publication'],
                 ['research', 'Add Research Program'],
                 ['article', 'Add Article / Essay'],
+                ['blog', 'Add Blog Post'],
                 ['media', 'Add Video / Podcast'],
                 ['talk_event', 'Add Talk / Event'],
                 ['gallery', 'Add Gallery Photo'],

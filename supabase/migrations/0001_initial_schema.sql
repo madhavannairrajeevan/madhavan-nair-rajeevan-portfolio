@@ -39,7 +39,7 @@ $$;
 CREATE TABLE IF NOT EXISTS public.content_items (
   id TEXT PRIMARY KEY,
   content_type TEXT NOT NULL CHECK (
-    content_type IN ('publication', 'research', 'article', 'media', 'talk_event', 'award', 'resource', 'gallery')
+    content_type IN ('publication', 'research', 'article', 'blog', 'media', 'talk_event', 'award', 'resource', 'gallery')
   ),
   title TEXT NOT NULL,
   slug TEXT NOT NULL UNIQUE,

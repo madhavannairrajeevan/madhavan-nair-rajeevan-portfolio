@@ -190,6 +190,22 @@ export function ArticleDetailPage({
                   >
                     {rel.title}
                   </Link>
+                ) : rel.contentType === 'blog' ? (
+                  <Link
+                    to="/blog/$slug"
+                    params={{ slug: rel.slug }}
+                    className="font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                  >
+                    {rel.title}
+                  </Link>
+                ) : rel.contentType === 'media' ? (
+                  <Link
+                    to="/media/$slug"
+                    params={{ slug: rel.slug }}
+                    className="font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+                  >
+                    {rel.title}
+                  </Link>
                 ) : (
                   <Link
                     to="/articles/$slug"

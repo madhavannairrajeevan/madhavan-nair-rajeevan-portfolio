@@ -94,6 +94,7 @@ export function AdminContentTab({
               <option value="publication">Publications</option>
               <option value="research">Research Programs</option>
               <option value="article">Articles</option>
+              <option value="blog">Blog Posts</option>
               <option value="media">Media</option>
               <option value="talk_event">Talks &amp; Events</option>
               <option value="award">Awards</option>

@@ -91,6 +91,7 @@ const CORE_ROUTES = [
   { to: '/about', label: 'About & Biography', desc: 'Academic background, institutional leadership timeline, and education' },
   { to: '/research', label: 'Research Programs', desc: 'Monsoon dynamics, climate datasets, ocean science, and climate services' },
   { to: '/publications', label: 'Publications Archive', desc: 'Peer-reviewed journal articles, books, reports, and DOI citations' },
+  { to: '/blog', label: 'Blog', desc: 'Dispatches, reflections, and notes on climate science and higher education' },
   { to: '/articles', label: 'Articles & Essays', desc: 'Commentary, scientific essays, and policy reflections' },
   { to: '/media', label: 'Media & Lectures', desc: 'Recorded talks, keynote broadcasts, interviews, and podcasts' },
   { to: '/talks', label: 'Talks & Events', desc: 'Symposiums, convocation addresses, and institutional panels' },

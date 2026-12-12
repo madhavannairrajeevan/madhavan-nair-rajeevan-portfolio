@@ -259,6 +259,7 @@ app.get('/sitemap.xml', (req, res) => {
     '/research',
     '/publications',
     '/articles',
+    '/blog',
     '/media',
     '/talks',
     '/awards',
@@ -274,6 +275,7 @@ app.get('/sitemap.xml', (req, res) => {
     publication: '/publications',
     research: '/research',
     article: '/articles',
+    blog: '/blog',
     media: '/media',
     talk_event: '/talks',
     award: '/awards',
@@ -284,7 +286,7 @@ app.get('/sitemap.xml', (req, res) => {
   const urls = [
     ...staticRoutes.map((route) => ({ loc: `${baseUrl}${route}`, lastmod: db.siteSettings.updatedAt })),
     ...publishedItems
-      .filter((i) => ['publication', 'research', 'article', 'media'].includes(i.contentType))
+      .filter((i) => ['publication', 'research', 'article', 'blog', 'media'].includes(i.contentType))
       .map((item) => ({
         loc: `${baseUrl}${routePrefix[item.contentType]}/${item.slug}`,
         lastmod: item.updatedAt,
@@ -316,6 +318,7 @@ app.get('/api/public/overview', (_req, res) => {
     featuredResearch: published.filter((i) => i.contentType === 'research' && i.featured).slice(0, 3),
     featuredPublications: published.filter((i) => i.contentType === 'publication' && i.featured).slice(0, 3),
     featuredArticles: published.filter((i) => i.contentType === 'article' && i.featured).slice(0, 2),
+    featuredBlogPosts: published.filter((i) => i.contentType === 'blog' && i.featured).slice(0, 3),
     featuredMedia: published.filter((i) => i.contentType === 'media' && i.featured).slice(0, 2),
     featuredTalks: published.filter((i) => i.contentType === 'talk_event').slice(0, 3),
     featuredAwards: published.filter((i) => i.contentType === 'award').slice(0, 4),
