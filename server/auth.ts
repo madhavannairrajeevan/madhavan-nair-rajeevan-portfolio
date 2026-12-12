@@ -272,10 +272,17 @@ function isValidSameOriginForCookieMutation(req: Request): boolean {
   const method = req.method.toUpperCase();
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
 
+  if (req.headers['sec-fetch-site'] === 'cross-site') {
+    return false;
+  }
+
   // Custom header required on browser fetch mutations to block cross-site form POSTs
   if (req.headers['x-requested-with'] === 'fetch') {
     const origin = req.headers.origin;
-    const host = req.headers.host;
+    const rawHost =
+      (typeof req.headers['x-forwarded-host'] === 'string' && req.headers['x-forwarded-host']) ||
+      req.headers.host;
+    const host = rawHost ? rawHost.split(',')[0].trim() : undefined;
     if (!origin || !host) return true;
     try {
       return new URL(origin).host === host;

@@ -81,8 +81,22 @@ import {
 const PORT = Number(process.env.PORT || 3000);
 export const app = express();
 
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '8mb' }));
+
+// Defense-in-depth HTTP security headers for both local SSR/API and Vercel
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  if (req.path.startsWith('/api/') || req.path.startsWith('/admin')) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+  next();
+});
 
 // Hydrate from Supabase PostgreSQL once on cold start when credentials are configured
 app.use(async (_req, _res, next) => {
@@ -714,6 +728,24 @@ app.get('/api/admin/analytics', requireAuth, requirePermission('content:read_all
 // ============================================================================
 // AUTHENTICATION ROUTES (First-Run Super Admin Claim + Staff Login + MFA)
 // ============================================================================
+function getConfiguredCanonicalOrigin(): string | null {
+  const rawApp = process.env.APP_URL?.trim();
+  if (rawApp && /^https?:\/\//i.test(rawApp)) {
+    const normalized = rawApp.replace(/\/+$/, '');
+    if (!normalized.includes('localhost') && !normalized.includes('.vercel.app')) {
+      return normalized;
+    }
+  }
+  const rawDomain = process.env.CUSTOM_DOMAIN?.trim();
+  if (rawDomain) {
+    const host = rawDomain.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    if (host && !host.includes('localhost') && !host.includes('.vercel.app')) {
+      return `https://${host}`;
+    }
+  }
+  return null;
+}
+
 app.get('/api/auth/status', async (req, res) => {
   const db = getDb();
   const { token } = extractSessionToken(req);
@@ -726,10 +758,16 @@ app.get('/api/auth/status', async (req, res) => {
     user,
     needsBootstrap,
     envPasscodeActive: envConfigured,
+    canonicalOrigin: getConfiguredCanonicalOrigin(),
   });
 });
 
 app.post('/api/auth/bootstrap', async (req, res) => {
+  const ip = getClientIp(req);
+  if (!(await checkRateLimitAsync(`bootstrap:${ip}`, 5, 15 * 60 * 1000))) {
+    res.status(429).json({ error: 'Too many initialization attempts. Please wait before retrying.' });
+    return;
+  }
   const db = getDb();
   if (isEnvPasscodeConfigured() || db.adminBootstrapped) {
     res.status(409).json({ error: 'Administrator account is already initialized. Please sign in.' });
@@ -814,6 +852,11 @@ app.post('/api/auth/login', async (req, res) => {
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
+  if (email && !(await checkRateLimitAsync(`login-email:${email}`, 10, 15 * 60 * 1000))) {
+    res.status(429).json({ error: 'Too many sign-in attempts for this account. Please wait 15 minutes.' });
+    return;
+  }
+
   const db = getDb();
   const envPasscode = process.env.ADMIN_PASSCODE?.trim();
 
@@ -885,8 +928,18 @@ app.post('/api/auth/login', async (req, res) => {
 
   const user = db.profiles.find((p) => p.email.toLowerCase() === email);
   const cred = user ? db.credentials.find((c) => c.userId === user.id) : null;
+  const isSupabaseManagedUser =
+    Boolean(user) &&
+    isSupabaseAuthEnabled() &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user!.id);
 
-  if (!user || user.status !== 'active' || !cred || !verifyPassword(password, cred.passwordSalt, cred.passwordHash)) {
+  if (
+    !user ||
+    user.status !== 'active' ||
+    isSupabaseManagedUser ||
+    !cred ||
+    !verifyPassword(password, cred.passwordSalt, cred.passwordHash)
+  ) {
     recordAuditLog(db, {
       actorId: user?.id ?? 'anonymous',
       actorName: email || 'Unknown',
@@ -918,6 +971,11 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 app.post('/api/auth/mfa/verify', async (req, res) => {
+  const ip = getClientIp(req);
+  if (!(await checkRateLimitAsync(`mfa:${ip}`, 10, 10 * 60 * 1000))) {
+    res.status(429).json({ error: 'Too many MFA verification attempts. Please wait a few minutes.' });
+    return;
+  }
   const mfaChallengeToken =
     typeof req.body?.mfaChallengeToken === 'string' ? req.body.mfaChallengeToken : '';
   const factorId = typeof req.body?.factorId === 'string' ? req.body.factorId : '';
@@ -960,10 +1018,16 @@ app.post('/api/auth/mfa/verify', async (req, res) => {
 });
 
 app.post('/api/auth/update-password', async (req, res) => {
+  const ip = getClientIp(req);
+  if (!(await checkRateLimitAsync(`pwupdate:${ip}`, 10, 15 * 60 * 1000))) {
+    res.status(429).json({ error: 'Too many password update attempts. Please wait 15 minutes.' });
+    return;
+  }
+
   const accessToken = typeof req.body?.accessToken === 'string' ? req.body.accessToken.trim() : '';
   const newPassword = typeof req.body?.password === 'string' ? req.body.password : '';
-  if (!accessToken || newPassword.length < 8) {
-    res.status(400).json({ error: 'Valid recovery token and password (min 8 chars) are required.' });
+  if (!accessToken || newPassword.length < 8 || newPassword.length > 128) {
+    res.status(400).json({ error: 'Valid recovery token and password (8–128 chars) are required.' });
     return;
   }
 
@@ -974,7 +1038,11 @@ app.post('/api/auth/update-password', async (req, res) => {
   }
 
   const db = getDb();
-  const profile = db.profiles.find((p) => p.email.toLowerCase() === updated.email);
+  const profile = db.profiles.find((p) => p.email.toLowerCase() === updated.email!.toLowerCase());
+  if (profile && profile.status !== 'active') {
+    res.status(403).json({ error: 'Account is inactive. Contact the Super Administrator.' });
+    return;
+  }
   if (profile) {
     const { salt, hash } = hashPassword(newPassword);
     db.credentials = db.credentials.filter((c) => c.userId !== profile.id);
@@ -990,6 +1058,7 @@ app.post('/api/auth/update-password', async (req, res) => {
     });
     saveDb(db);
   }
+  clearSessionCookie(req, res);
   res.json({ ok: true, message: 'Password updated. You may now sign in with your new password.' });
 });
 
@@ -1097,7 +1166,8 @@ app.post('/api/auth/password-reset', async (req, res) => {
         : forwardedHost
           ? `${forwardedProto}://${forwardedHost}`
           : '';
-    const appUrl = (process.env.APP_URL || originFromHeader).replace(/\/$/, '');
+    const canonicalOrigin = getConfiguredCanonicalOrigin();
+    const appUrl = (canonicalOrigin || process.env.APP_URL || originFromHeader).replace(/\/$/, '');
     await sendSupabasePasswordRecovery(email, appUrl ? `${appUrl}/admin` : undefined);
   }
 

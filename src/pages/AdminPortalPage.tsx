@@ -133,6 +133,18 @@ export function AdminPortalPage({
     api
       .getAuthStatus(token)
       .then((res) => {
+        if (
+          typeof window !== 'undefined' &&
+          res.canonicalOrigin &&
+          window.location.hostname.endsWith('.vercel.app') &&
+          window.location.hash
+        ) {
+          const p = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+          if ((p.get('type') === 'recovery' && p.get('access_token')) || p.get('error_description')) {
+            window.location.replace(`${res.canonicalOrigin}/admin${window.location.hash}`);
+            return;
+          }
+        }
         setAuthStatus(res);
         if (res.authenticated && res.user && !token && !recoveryActive) {
           onLogin('cookie-session', res.user);

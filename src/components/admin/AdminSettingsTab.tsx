@@ -153,7 +153,8 @@ export function AdminSettingsTab({
         {!mfaSupported ? (
           <p className="text-xs text-[#4A5B68]">
             Sign in with a Supabase Auth staff account (with `SUPABASE_URL` &amp;
-            `SUPABASE_ANON_KEY` configured) to enroll or manage TOTP 2FA factors.
+            `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_ANON_KEY` configured) to enroll or manage TOTP
+            2FA factors.
           </p>
         ) : (
           <div className="space-y-4 text-xs">

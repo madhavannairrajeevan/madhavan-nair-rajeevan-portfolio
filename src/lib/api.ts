@@ -44,6 +44,7 @@ export interface AuthStatusResponse {
   user: UserProfile | null;
   needsBootstrap: boolean;
   envPasscodeActive: boolean;
+  canonicalOrigin?: string | null;
 }
 
 export interface AdminOverviewResponse {
@@ -105,11 +106,15 @@ async function requestJson<T>(
   const res = await fetch(resolveRequestUrl(url), { ...options, headers, credentials: 'include' });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ApiError(
-      typeof data?.error === 'string' ? data.error : 'Request failed. Please try again.',
-      res.status,
-      data?.errors
-    );
+    const errMsg =
+      typeof data?.error === 'string'
+        ? data.error
+        : typeof data?.error?.message === 'string'
+          ? data.error.message
+          : typeof data?.message === 'string'
+            ? data.message
+            : `Request failed (${res.status}). Please try again.`;
+    throw new ApiError(errMsg, res.status, data?.errors);
   }
   return data as T;
 }
