@@ -573,7 +573,20 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
         created_at: item.createdAt,
         updated_at: item.updatedAt,
       }));
-      await client.from('content_items').upsert(contentRows, { onConflict: 'id' });
+      const { error: contentErr } = await client
+        .from('content_items')
+        .upsert(contentRows, { onConflict: 'id' });
+      if (contentErr) {
+        console.error('[supabase] content_items batch upsert error:', contentErr.message);
+        for (const row of contentRows) {
+          const { error: rowErr } = await client
+            .from('content_items')
+            .upsert(row, { onConflict: 'id' });
+          if (rowErr) {
+            console.error(`[supabase] content_items row "${row.id}" upsert error:`, rowErr.message);
+          }
+        }
+      }
 
       const pubItems = db.contentItems.filter(
         (item) => item.contentType === 'publication' && item.publication
@@ -749,7 +762,12 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
         previous_versions: a.previousVersions ?? [],
         created_at: a.createdAt,
       }));
-      await client.from('assets').upsert(assetRows, { onConflict: 'id' });
+      const { error: assetsErr } = await client
+        .from('assets')
+        .upsert(assetRows, { onConflict: 'id' });
+      if (assetsErr) {
+        console.error('[supabase] assets upsert error:', assetsErr.message);
+      }
     }
 
     if (db.auditLogs.length > 0) {
@@ -1156,6 +1174,32 @@ export async function updateSupabaseAdminUser(input: {
     }
   } catch {
     // Non-fatal fallback
+  }
+}
+
+export async function deleteSupabaseAdminUser(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  const client = getSupabaseAdminClient();
+  if (!client) return { ok: true };
+  try {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (isUuid) {
+      const { error: authErr } = await client.auth.admin.deleteUser(id);
+      if (authErr) {
+        console.warn('[supabase] auth.admin.deleteUser warning:', authErr.message);
+      }
+    }
+    const { error: profErr } = await client.from('profiles').delete().eq('id', id);
+    if (profErr) {
+      return { ok: false, error: profErr.message };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Failed deleting user from Supabase',
+    };
   }
 }
 

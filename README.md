@@ -10,7 +10,7 @@ Independent academic and professional portfolio platform, searchable research & 
 - **Backend / API:** Express (`server.ts`, exported via `api/index.ts` for Vercel Serverless)
 - **Database, Auth & Storage:** Supabase (PostgreSQL with `GIN` full-text search & RLS, Supabase Auth + TOTP MFA, `portfolio-public` / `portfolio-private` Storage buckets) with local JSON store fallback for development
 - **Transactional Email:** Resend API or SMTP / Amazon SES (`server/email.ts`)
-- **Security & Bot Protection:** `HttpOnly; SameSite=Lax` HMAC-signed session cookies, CSRF origin/header validation, RBAC enforcement, distributed rate limiting, and optional Cloudflare Turnstile
+- **Security:** `HttpOnly; SameSite=Lax` HMAC-signed session cookies, CSRF origin/header validation, RBAC enforcement, honeypot fields, and distributed rate limiting
 
 ---
 
@@ -55,7 +55,7 @@ See [`.env.example`](.env.example) for the full template:
 - **Domain & Sessions:** `APP_URL`, `CUSTOM_DOMAIN`, `SESSION_SECRET`, `CRON_SECRET` *(admin credentials live in Supabase Auth + `public.profiles`)*
 - **Supabase:** `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`), `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), `SUPABASE_STORAGE_PUBLIC_BUCKET`, `SUPABASE_STORAGE_PRIVATE_BUCKET`
 - **Email (choose Resend or SMTP):** `RESEND_API_KEY` + `EMAIL_FROM`, or `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
-- **Bot Protection & Retention (optional):** `VITE_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `MEETING_RETENTION_DAYS`
+- **Retention (optional):** `MEETING_RETENTION_DAYS`
 
 ---
 

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { TurnstileWidget } from '../TurnstileWidget';
 import { api, ApiError } from '../../lib/api';
 import { validateEnquiry } from '../../shared/validation';
 import type { ConnectReceipt } from './MeetingRequestForm';
@@ -19,8 +18,6 @@ export function GeneralEnquiryForm({
   const [enqMessage, setEnqMessage] = useState('');
   const [enqConsent, setEnqConsent] = useState(false);
   const [websiteHoneypot, setWebsiteHoneypot] = useState('');
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -50,16 +47,14 @@ export function GeneralEnquiryForm({
     setFieldErrors({});
     setSubmitting(true);
     try {
-      const res = await api.submitEnquiry({ ...payload, turnstileToken });
+      const res = await api.submitEnquiry(payload);
       onSuccess({
         type: 'enquiry',
         referenceCode: res.referenceCode,
         status: res.status,
         acknowledgement: res.acknowledgement,
       });
-      setTurnstileReset((n) => n + 1);
     } catch (err) {
-      setTurnstileReset((n) => n + 1);
       if (err instanceof ApiError) {
         setFormError(err.message);
         if (err.fieldErrors) setFieldErrors(err.fieldErrors);
@@ -199,8 +194,6 @@ export function GeneralEnquiryForm({
           <p className="mt-1.5 text-xs text-[#B91C1C]">{fieldErrors.consentAccepted}</p>
         )}
       </div>
-
-      <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
 
       <div className="mt-7">
         <button

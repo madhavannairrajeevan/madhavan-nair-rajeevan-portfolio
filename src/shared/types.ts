@@ -262,6 +262,28 @@ export interface EducationItem {
   verificationStatus: VerificationStatus;
 }
 
+export interface ProfileQuote {
+  id: string;
+  text: string;
+  attribution?: string;
+  imageAssetId?: string | null;
+  verificationStatus: VerificationStatus;
+}
+
+export interface ProfileHighlight {
+  label: string;
+  value: string;
+}
+
+export interface ScholarMetrics {
+  peerReviewedPublications: number;
+  conferenceProceedings: number;
+  totalCitations: number;
+  hIndex: number;
+  i10Index: number;
+  asOfDate: string;
+}
+
 export interface ProfileSettings {
   fullName: string;
   shortName: string;
@@ -281,6 +303,9 @@ export interface ProfileSettings {
   officeAddressDisplay: string;
   careerMilestones: CareerMilestone[];
   education: EducationItem[];
+  quotes?: ProfileQuote[];
+  highlights?: ProfileHighlight[];
+  scholarMetrics?: ScholarMetrics;
 }
 
 export interface RoutingSettings {

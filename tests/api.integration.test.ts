@@ -12,7 +12,6 @@ process.env.NODE_ENV = 'test';
 delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 delete process.env.ADMIN_PASSCODE;
-delete process.env.TURNSTILE_SECRET_KEY;
 
 const DB_FILE = path.resolve(process.cwd(), 'data', 'portfolio-db.json');
 const UPLOADS_DIR = path.resolve(process.cwd(), 'data', 'uploads');

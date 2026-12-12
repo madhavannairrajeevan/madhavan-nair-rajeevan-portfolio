@@ -202,7 +202,7 @@ export const api = {
   },
 
   // Connect
-  submitMeetingRequest: (payload: MeetingRequestInput & { turnstileToken?: string }) =>
+  submitMeetingRequest: (payload: MeetingRequestInput) =>
     requestJson<{
       referenceCode: string;
       status: string;
@@ -212,7 +212,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  submitEnquiry: (payload: EnquiryInput & { turnstileToken?: string }) =>
+  submitEnquiry: (payload: EnquiryInput) =>
     requestJson<{
       referenceCode: string;
       status: string;
@@ -231,7 +231,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  login: (payload: { email: string; password: string; turnstileToken?: string }) =>
+  login: (payload: { email: string; password: string }) =>
     requestJson<{
       token?: string;
       expiresAt?: string;
@@ -438,6 +438,12 @@ export const api = {
     requestJson<{ item: UserProfile }>(
       `/api/admin/users/${encodeURIComponent(id)}`,
       { method: 'PATCH', body: JSON.stringify(payload) },
+      token
+    ),
+  deleteUser: (token: string, id: string) =>
+    requestJson<{ ok: boolean; deletedId: string }>(
+      `/api/admin/users/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
       token
     ),
   getSettings: (token: string) =>

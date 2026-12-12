@@ -20,10 +20,27 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
     );
   }
 
-  const { profile, featuredResearch, featuredPublications, featuredArticles, featuredMedia, featuredTalks } = initialData;
+  const {
+    profile,
+    featuredResearch,
+    featuredPublications,
+    featuredArticles,
+    featuredBlogPosts = [],
+    featuredMedia,
+    featuredTalks,
+  } = initialData;
   const portraitSrc = profile.portraitAssetId
     ? `/api/assets/${profile.portraitAssetId}`
     : officialPortrait;
+  const highlights =
+    profile.highlights && profile.highlights.length > 0
+      ? profile.highlights
+      : [
+          { label: 'Current Appointment', value: 'Vice Chancellor, Atria University' },
+          { label: 'Government Service', value: 'Former Secretary, Ministry of Earth Sciences' },
+          { label: 'National Science Academies', value: 'Fellow — INSA, IASc & NASI' },
+          { label: 'Primary Domains', value: 'Monsoon Dynamics, Climate Data & Deep Ocean' },
+        ];
 
   return (
     <div>
@@ -116,32 +133,16 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
             </div>
           </div>
 
-          {/* Institutional Affiliation & Recognition Strip (Verified, Zero Unverified Counts) */}
+          {/* Institutional Affiliation & Recognition Strip (CMS-driven) */}
           <div className="mt-12 grid gap-6 border-t border-[#E5E0D5] pt-8 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <p className="text-xs font-medium text-[#4A5B68]">Current Appointment</p>
-              <p className="mt-1 font-serif text-base font-medium text-[#14212B]">
-                Vice Chancellor, Atria University
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-[#4A5B68]">Government Service</p>
-              <p className="mt-1 font-serif text-base font-medium text-[#14212B]">
-                Former Secretary, Ministry of Earth Sciences
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-[#4A5B68]">National Science Academies</p>
-              <p className="mt-1 font-serif text-base font-medium text-[#14212B]">
-                Fellow — INSA, IASc &amp; NASI
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-[#4A5B68]">Primary Domains</p>
-              <p className="mt-1 font-serif text-base font-medium text-[#14212B]">
-                Monsoon Dynamics, Climate Data &amp; Deep Ocean
-              </p>
-            </div>
+            {highlights.map((item, idx) => (
+              <div key={idx}>
+                <p className="text-xs font-medium text-[#4A5B68]">{item.label}</p>
+                <p className="mt-1 font-serif text-base font-medium text-[#14212B]">
+                  {item.value}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -306,15 +307,37 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
                   Essays &amp; Recent Talks
                 </h2>
               </div>
-              <Link
-                to="/articles"
-                className="text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648]"
-              >
-                All essays
-              </Link>
+              <div className="flex items-center gap-4">
+                <Link
+                  to="/blog"
+                  className="text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648]"
+                >
+                  Blog
+                </Link>
+                <Link
+                  to="/articles"
+                  className="text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648]"
+                >
+                  All essays
+                </Link>
+              </div>
             </div>
 
             <div className="mt-4 divide-y divide-[#E5E0D5]">
+              {featuredBlogPosts.map((post) => (
+                <article key={post.id} className="py-5">
+                  <p className="text-xs text-[#4A5B68]">
+                    Blog{post.tags.length > 0 ? ` · ${post.tags.slice(0, 2).join(' · ')}` : ''}
+                  </p>
+                  <h3 className="mt-1.5 font-serif text-lg font-medium leading-snug text-[#14212B]">
+                    <Link to="/blog/$slug" params={{ slug: post.slug }} className="hover:text-[#0F5C5E]">
+                      {post.title}
+                    </Link>
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#4A5B68]">{post.summary}</p>
+                </article>
+              ))}
+
               {featuredArticles.map((art) => (
                 <article key={art.id} className="py-5">
                   <p className="text-xs text-[#4A5B68]">

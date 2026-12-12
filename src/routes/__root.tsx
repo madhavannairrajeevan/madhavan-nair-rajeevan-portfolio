@@ -95,6 +95,16 @@ function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && !pathname.startsWith('/admin') && window.location.hash) {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const type = hashParams.get('type');
+      const accessToken = hashParams.get('access_token');
+      const errCode = hashParams.get('error_code') || hashParams.get('error');
+      if ((type === 'recovery' && accessToken) || (errCode && hashParams.get('error_description'))) {
+        window.location.replace(`/admin${window.location.hash}`);
+        return;
+      }
+    }
     if (!pathname.startsWith('/admin')) {
       api.trackAnalyticsEvent('page_view', pathname);
     }

@@ -39,6 +39,43 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
           <blockquote className="my-10 border-y border-[#E5E0D5] py-7 font-serif text-2xl italic leading-relaxed text-[#14212B]">
             “{profile.researchPhilosophy}”
           </blockquote>
+
+          {profile.quotes && profile.quotes.length > 0 && (
+            <section className="space-y-6 pt-2">
+              <h2 className="font-serif text-2xl font-medium text-[#14212B]">
+                Reflections &amp; Guiding Quotes
+              </h2>
+              <div className="grid gap-6 sm:grid-cols-2">
+                {profile.quotes.map((q) => (
+                  <figure
+                    key={q.id}
+                    className="flex flex-col justify-between border border-[#E5E0D5] bg-white p-5"
+                  >
+                    {q.imageAssetId && (
+                      <div className="mb-4 overflow-hidden border border-[#E5E0D5] bg-[#F2EFE8]">
+                        <img
+                          src={`/api/assets/${q.imageAssetId}`}
+                          alt={q.text || 'Reflection quote'}
+                          loading="lazy"
+                          className="h-56 w-full object-cover"
+                        />
+                      </div>
+                    )}
+                    {q.text && (
+                      <blockquote className="font-serif text-base italic leading-relaxed text-[#14212B]">
+                        “{q.text}”
+                      </blockquote>
+                    )}
+                    {q.attribution && (
+                      <figcaption className="mt-3 text-xs text-[#4A5B68]">
+                        — {q.attribution}
+                      </figcaption>
+                    )}
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Margin Rail */}
@@ -105,6 +142,22 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
                   </a>
                 </dd>
               </div>
+              {profile.scholarMetrics && profile.scholarMetrics.totalCitations > 0 && (
+                <div className="py-3">
+                  <dt className="text-xs text-[#4A5B68]">
+                    Scholarly Metrics
+                    {profile.scholarMetrics.asOfDate
+                      ? ` (${profile.scholarMetrics.asOfDate})`
+                      : ''}
+                  </dt>
+                  <dd className="mt-1.5 grid grid-cols-2 gap-2 font-mono text-xs text-[#14212B]">
+                    <span>Papers: {profile.scholarMetrics.peerReviewedPublications}</span>
+                    <span>Citations: {profile.scholarMetrics.totalCitations.toLocaleString()}</span>
+                    <span>h-index: {profile.scholarMetrics.hIndex}</span>
+                    <span>i10-index: {profile.scholarMetrics.i10Index}</span>
+                  </dd>
+                </div>
+              )}
             </dl>
 
             <div className="mt-5 border-t border-[#E5E0D5] pt-5">

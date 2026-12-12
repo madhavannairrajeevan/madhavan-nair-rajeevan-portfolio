@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import type { UserProfile, UserRole } from '../../shared/types';
 
 export function AdminUsersTab({
+  currentUser,
   users,
   newUserName,
   setNewUserName,
@@ -13,7 +15,9 @@ export function AdminUsersTab({
   setNewUserPass,
   onCreateUser,
   onUpdateUserRole,
+  onDeleteUser,
 }: {
+  currentUser: UserProfile;
   users: UserProfile[];
   newUserName: string;
   setNewUserName: (value: string) => void;
@@ -25,7 +29,22 @@ export function AdminUsersTab({
   setNewUserPass: (value: string) => void;
   onCreateUser: (e: React.FormEvent) => void;
   onUpdateUserRole: (target: UserProfile, role: UserRole) => void;
+  onDeleteUser: (target: UserProfile) => Promise<void>;
 }) {
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const isSuperAdmin = currentUser.role === 'super_admin';
+
+  const handleConfirmDelete = async (target: UserProfile) => {
+    setDeletingId(target.id);
+    try {
+      await onDeleteUser(target);
+      setConfirmDeleteId(null);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -108,31 +127,79 @@ export function AdminUsersTab({
 
       <div className="border border-[#E5E0D5] bg-white">
         <div className="divide-y divide-[#E5E0D5]">
-          {users.map((u) => (
-            <div
-              key={u.id}
-              className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-sm"
-            >
-              <div>
-                <p className="font-medium text-[#14212B]">{u.displayName}</p>
-                <p className="text-xs text-[#4A5B68]">
-                  {u.email} · Status: {u.status}
-                </p>
-              </div>
-              <select
-                aria-label={`Change role for ${u.displayName}`}
-                value={u.role}
-                onChange={(e) => onUpdateUserRole(u, e.target.value as UserRole)}
-                className="border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-1.5 text-xs"
+          {users.map((u) => {
+            const isSelf = u.id === currentUser.id;
+            const isConfirming = confirmDeleteId === u.id;
+            const isDeleting = deletingId === u.id;
+            return (
+              <div
+                key={u.id}
+                className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-sm"
               >
-                <option value="super_admin">Super Admin</option>
-                <option value="publisher">Publisher</option>
-                <option value="editor">Editor</option>
-                <option value="pa_coordinator">PA / Coordinator</option>
-                <option value="vc_viewer">VC Viewer</option>
-              </select>
-            </div>
-          ))}
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium text-[#14212B]">{u.displayName}</p>
+                    {isSelf && (
+                      <span className="border border-[#E5E0D5] bg-[#FBF9F4] px-2 py-0.5 text-[11px] text-[#4A5B68]">
+                        Current account
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[#4A5B68]">
+                    {u.email} · Status: {u.status}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <select
+                    aria-label={`Change role for ${u.displayName}`}
+                    value={u.role}
+                    onChange={(e) => onUpdateUserRole(u, e.target.value as UserRole)}
+                    className="border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-1.5 text-xs"
+                  >
+                    <option value="super_admin">Super Admin</option>
+                    <option value="publisher">Publisher</option>
+                    <option value="editor">Editor</option>
+                    <option value="pa_coordinator">PA / Coordinator</option>
+                    <option value="vc_viewer">VC Viewer</option>
+                  </select>
+
+                  {isSuperAdmin && !isSelf && (
+                    isConfirming ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => handleConfirmDelete(u)}
+                          className="bg-[#B91C1C] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#991B1B] disabled:opacity-60"
+                        >
+                          {isDeleting ? 'Deleting...' : 'Confirm Delete'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="border border-[#E5E0D5] bg-white px-2.5 py-1.5 text-xs text-[#4A5B68] hover:text-[#14212B]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`Delete staff account ${u.displayName}`}
+                        onClick={() => setConfirmDeleteId(u.id)}
+                        className="inline-flex items-center gap-1.5 border border-[#B91C1C]/30 bg-white px-3 py-1.5 text-xs font-medium text-[#B91C1C] hover:bg-[#FEF2F2]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Delete</span>
+                      </button>
+                    )
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

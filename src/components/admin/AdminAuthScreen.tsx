@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ShieldCheck } from 'lucide-react';
-import { TurnstileWidget } from '../TurnstileWidget';
 import { api, ApiError } from '../../lib/api';
 import type { UserProfile } from '../../shared/types';
 
@@ -24,16 +23,20 @@ export function AdminAuthScreen({
   const [resetMode, setResetMode] = useState(false);
   const [recoveryToken, setRecoveryToken] = useState<string | null>(null);
   const [newRecoveryPass, setNewRecoveryPass] = useState('');
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileReset, setTurnstileReset] = useState(0);
+  const [confirmRecoveryPass, setConfirmRecoveryPass] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
       const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       const accessToken = hashParams.get('access_token');
       const type = hashParams.get('type');
+      const errorDesc = hashParams.get('error_description');
       if (accessToken && type === 'recovery') {
         setRecoveryToken(accessToken);
+        setAuthError(null);
+        window.history.replaceState({}, '', window.location.pathname);
+      } else if (errorDesc) {
+        setAuthError(errorDesc);
         window.history.replaceState({}, '', window.location.pathname);
       }
     }
@@ -61,11 +64,10 @@ export function AdminAuthScreen({
     setAuthInfo(null);
     setAuthBusy(true);
     try {
-      const res = await api.login({ email, password, turnstileToken });
+      const res = await api.login({ email, password });
       if (res.mfaRequired && res.factorId && res.mfaChallengeToken) {
         setMfaChallenge({ factorId: res.factorId, token: res.mfaChallengeToken });
         setPassword('');
-        setTurnstileReset((n) => n + 1);
         return;
       }
       if (res.token && res.user) {
@@ -73,7 +75,6 @@ export function AdminAuthScreen({
         setPassword('');
       }
     } catch (err) {
-      setTurnstileReset((n) => n + 1);
       setAuthError(err instanceof ApiError ? err.message : 'Sign-in failed.');
     } finally {
       setAuthBusy(false);
@@ -120,6 +121,10 @@ export function AdminAuthScreen({
   const handleCompletePasswordRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!recoveryToken) return;
+    if (newRecoveryPass !== confirmRecoveryPass) {
+      setAuthError('Passwords do not match. Please enter the same password twice.');
+      return;
+    }
     setAuthError(null);
     setAuthBusy(true);
     try {
@@ -129,6 +134,7 @@ export function AdminAuthScreen({
       });
       setRecoveryToken(null);
       setNewRecoveryPass('');
+      setConfirmRecoveryPass('');
       setAuthInfo(res.message);
     } catch (err) {
       setAuthError(err instanceof ApiError ? err.message : 'Unable to update password.');
@@ -194,6 +200,24 @@ export function AdminAuthScreen({
                   className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
                 />
               </div>
+              <div>
+                <label
+                  htmlFor="adm-confirm-pass"
+                  className="block text-xs font-medium text-[#14212B]"
+                >
+                  Confirm New Password
+                </label>
+                <input
+                  id="adm-confirm-pass"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={confirmRecoveryPass}
+                  onChange={(e) => setConfirmRecoveryPass(e.target.value)}
+                  placeholder="••••••••"
+                  className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
+                />
+              </div>
               <button
                 type="submit"
                 disabled={authBusy}
@@ -203,7 +227,11 @@ export function AdminAuthScreen({
               </button>
               <button
                 type="button"
-                onClick={() => setRecoveryToken(null)}
+                onClick={() => {
+                  setRecoveryToken(null);
+                  setNewRecoveryPass('');
+                  setConfirmRecoveryPass('');
+                }}
                 className="w-full text-center text-xs text-[#4A5B68] hover:underline"
               >
                 Cancel recovery
@@ -264,7 +292,6 @@ export function AdminAuthScreen({
                   className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
                 />
               </div>
-              <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
               <button
                 type="submit"
                 disabled={authBusy}
@@ -330,10 +357,6 @@ export function AdminAuthScreen({
                   className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B]"
                 />
               </div>
-
-              {!needsBootstrap && (
-                <TurnstileWidget onToken={setTurnstileToken} resetSignal={turnstileReset} />
-              )}
 
               <button
                 type="submit"

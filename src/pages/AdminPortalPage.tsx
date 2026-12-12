@@ -8,6 +8,7 @@ import {
   LogOut,
   Plus,
   Settings,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
@@ -19,6 +20,7 @@ import { AdminContentTab } from '../components/admin/AdminContentTab';
 import { AdminMediaLibraryTab } from '../components/admin/AdminMediaLibraryTab';
 import { AdminMeetingsTab } from '../components/admin/AdminMeetingsTab';
 import { AdminOverviewTab, type AdminAnalyticsSummary } from '../components/admin/AdminOverviewTab';
+import { AdminProfileTab } from '../components/admin/AdminProfileTab';
 import { AdminSettingsTab } from '../components/admin/AdminSettingsTab';
 import { AdminUsersTab } from '../components/admin/AdminUsersTab';
 import type {
@@ -31,13 +33,14 @@ import type {
   InfrastructureStatus,
   MeetingRequestRecord,
   MeetingStatus,
+  ProfileSettings,
   RoutingMode,
   SiteSettings,
   UserProfile,
   UserRole,
 } from '../shared/types';
 
-type AdminTab = 'overview' | 'content' | 'meetings' | 'assets' | 'users' | 'settings' | 'audit';
+type AdminTab = 'overview' | 'content' | 'profile' | 'meetings' | 'assets' | 'users' | 'settings' | 'audit';
 
 function roleLabel(role: UserRole): string {
   switch (role) {
@@ -98,6 +101,7 @@ export function AdminPortalPage({
   const [newUserPass, setNewUserPass] = useState('');
 
   const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
   const [infrastructure, setInfrastructure] = useState<InfrastructureStatus | null>(null);
   const [testingEmail, setTestingEmail] = useState(false);
   const [runningRetention, setRunningRetention] = useState(false);
@@ -119,18 +123,23 @@ export function AdminPortalPage({
 
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const [recoveryActive, setRecoveryActive] = useState(() => {
+    if (typeof window === 'undefined' || !window.location.hash) return false;
+    const p = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    return p.get('type') === 'recovery' && Boolean(p.get('access_token'));
+  });
 
   useEffect(() => {
     api
       .getAuthStatus(token)
       .then((res) => {
         setAuthStatus(res);
-        if (res.authenticated && res.user && !token) {
+        if (res.authenticated && res.user && !token && !recoveryActive) {
           onLogin('cookie-session', res.user);
         }
       })
       .finally(() => setLoadingAuth(false));
-  }, [token]);
+  }, [token, recoveryActive]);
 
   const loadDashboardData = async (activeToken: string, activeUser: UserProfile) => {
     try {
@@ -357,6 +366,21 @@ export function AdminPortalPage({
     }
   };
 
+  const handleSaveProfile = async (patch: Partial<ProfileSettings>) => {
+    if (!token || !user) return;
+    setSavingProfile(true);
+    try {
+      const res = await api.updateProfileSettings(token, patch);
+      setSettings(res.settings);
+      showNotice('success', 'Official profile, biography, and quotes updated.');
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Unable to save profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token || !user) return;
@@ -385,6 +409,17 @@ export function AdminPortalPage({
       await loadDashboardData(token, user);
     } catch (err) {
       showNotice('error', err instanceof ApiError ? err.message : 'Unable to update role.');
+    }
+  };
+
+  const handleDeleteUser = async (target: UserProfile) => {
+    if (!token || !user) return;
+    try {
+      await api.deleteUser(token, target.id);
+      showNotice('success', `Deleted staff account "${target.displayName}" (${target.email}).`);
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Unable to delete staff account.');
     }
   };
 
@@ -484,11 +519,14 @@ export function AdminPortalPage({
     );
   }
 
-  if (!token || !user) {
+  if (!token || !user || recoveryActive) {
     return (
       <AdminAuthScreen
         needsBootstrap={Boolean(authStatus?.needsBootstrap)}
-        onLogin={onLogin}
+        onLogin={(nextToken, nextUser) => {
+          setRecoveryActive(false);
+          onLogin(nextToken, nextUser);
+        }}
       />
     );
   }
@@ -496,6 +534,12 @@ export function AdminPortalPage({
   const navItems: Array<{ id: AdminTab; label: string; icon: React.ReactNode; visible: boolean }> = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, visible: true },
     { id: 'content', label: 'Content Manager', icon: <FileText className="h-4 w-4" />, visible: true },
+    {
+      id: 'profile',
+      label: 'Profile & Bio',
+      icon: <UserCheck className="h-4 w-4" />,
+      visible: canPerformRoleAction(user.role, 'settings:manage'),
+    },
     {
       id: 'meetings',
       label: 'Meeting Requests',
@@ -687,6 +731,15 @@ export function AdminPortalPage({
             />
           )}
 
+          {tab === 'profile' && (
+            <AdminProfileTab
+              profile={settings?.profile ?? null}
+              assets={assets}
+              saving={savingProfile}
+              onSaveProfile={handleSaveProfile}
+            />
+          )}
+
           {tab === 'meetings' && (
             <AdminMeetingsTab
               userRole={user.role}
@@ -729,6 +782,7 @@ export function AdminPortalPage({
 
           {tab === 'users' && (
             <AdminUsersTab
+              currentUser={user}
               users={users}
               newUserName={newUserName}
               setNewUserName={setNewUserName}
@@ -740,6 +794,7 @@ export function AdminPortalPage({
               setNewUserPass={setNewUserPass}
               onCreateUser={handleCreateUser}
               onUpdateUserRole={handleUpdateUserRole}
+              onDeleteUser={handleDeleteUser}
             />
           )}
 

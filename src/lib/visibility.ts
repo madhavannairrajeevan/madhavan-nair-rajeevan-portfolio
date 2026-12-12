@@ -30,6 +30,9 @@ export function filterPublicProfile(profile: ProfileSettings): ProfileSettings {
       isVerificationVisible(m.verificationStatus)
     ),
     education: profile.education.filter((e) => isVerificationVisible(e.verificationStatus)),
+    quotes: profile.quotes
+      ? profile.quotes.filter((q) => isVerificationVisible(q.verificationStatus))
+      : undefined,
   };
 }
 

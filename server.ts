@@ -55,6 +55,7 @@ import {
 } from './server/store.ts';
 import {
   checkDistributedRateLimitInSupabase,
+  deleteSupabaseAdminUser,
   downloadAssetFromSupabaseStorage,
   enrollSupabaseTotpFactor,
   findActiveProfileInSupabaseByEmail,
@@ -175,36 +176,6 @@ async function checkRateLimitAsync(
     }
   }
   return checkRateLimit(key, maxRequests, windowMs);
-}
-
-async function verifyTurnstileIfConfigured(
-  token: unknown,
-  remoteIp: string
-): Promise<{ ok: boolean; error?: string }> {
-  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
-  if (!secret) return { ok: true };
-  if (typeof token !== 'string' || !token.trim()) {
-    return { ok: false, error: 'Please complete the bot-protection verification check.' };
-  }
-  try {
-    const body = new URLSearchParams({
-      secret,
-      response: token.trim(),
-      remoteip: remoteIp,
-    });
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString(),
-    });
-    const data = (await res.json()) as { success?: boolean };
-    if (!data.success) {
-      return { ok: false, error: 'Bot verification failed. Please retry and submit again.' };
-    }
-    return { ok: true };
-  } catch {
-    return { ok: false, error: 'Unable to verify anti-bot check right now. Please try again.' };
-  }
 }
 
 function getClientIp(req: Request): string {
@@ -519,12 +490,6 @@ app.post('/api/connect/meeting-request', async (req, res) => {
     return;
   }
 
-  const turnstile = await verifyTurnstileIfConfigured(req.body?.turnstileToken, ip);
-  if (!turnstile.ok) {
-    res.status(400).json({ error: turnstile.error });
-    return;
-  }
-
   const validation = validateMeetingRequest(req.body ?? {});
   if (!validation.valid) {
     res.status(400).json({ error: 'Please review the highlighted fields.', errors: validation.errors });
@@ -610,12 +575,6 @@ app.post('/api/connect/enquiry', async (req, res) => {
   const ip = getClientIp(req);
   if (!(await checkRateLimitAsync(`enquiry:${ip}`, 10, 10 * 60 * 1000))) {
     res.status(429).json({ error: 'Too many submissions. Please wait a few minutes.' });
-    return;
-  }
-
-  const turnstile = await verifyTurnstileIfConfigured(req.body?.turnstileToken, ip);
-  if (!turnstile.ok) {
-    res.status(400).json({ error: turnstile.error });
     return;
   }
 
@@ -849,12 +808,6 @@ app.post('/api/auth/login', async (req, res) => {
   const ip = getClientIp(req);
   if (!(await checkRateLimitAsync(`login:${ip}`, 15, 10 * 60 * 1000))) {
     res.status(429).json({ error: 'Too many sign-in attempts. Please try again later.' });
-    return;
-  }
-
-  const turnstile = await verifyTurnstileIfConfigured(req.body?.turnstileToken, ip);
-  if (!turnstile.ok) {
-    res.status(400).json({ error: turnstile.error });
     return;
   }
 
@@ -1129,7 +1082,22 @@ app.post('/api/auth/password-reset', async (req, res) => {
   }
 
   if (isSupabaseAuthEnabled()) {
-    const appUrl = (process.env.APP_URL || '').replace(/\/$/, '');
+    const forwardedHost =
+      (typeof req.headers['x-forwarded-host'] === 'string' && req.headers['x-forwarded-host']) ||
+      req.get('host') ||
+      '';
+    const forwardedProto =
+      (typeof req.headers['x-forwarded-proto'] === 'string' &&
+        req.headers['x-forwarded-proto'].split(',')[0].trim()) ||
+      req.protocol ||
+      'https';
+    const originFromHeader =
+      typeof req.headers.origin === 'string' && /^https?:\/\//i.test(req.headers.origin)
+        ? req.headers.origin
+        : forwardedHost
+          ? `${forwardedProto}://${forwardedHost}`
+          : '';
+    const appUrl = (process.env.APP_URL || originFromHeader).replace(/\/$/, '');
     await sendSupabasePasswordRecovery(email, appUrl ? `${appUrl}/admin` : undefined);
   }
 
@@ -2011,6 +1979,57 @@ app.patch('/api/admin/users/:id', requireAuth, requirePermission('users:manage')
   res.json({ item: target });
 });
 
+app.delete('/api/admin/users/:id', requireAuth, requirePermission('users:manage'), async (req: AuthRequest, res) => {
+  if (req.authUser!.role !== 'super_admin') {
+    res.status(403).json({ error: 'Only a Super Admin can delete staff accounts.' });
+    return;
+  }
+
+  const db = getDb();
+  const target = db.profiles.find((p) => p.id === req.params.id);
+  if (!target) {
+    res.status(404).json({ error: 'User not found.' });
+    return;
+  }
+
+  if (target.id === req.authUser!.id) {
+    res.status(400).json({ error: 'You cannot delete your own signed-in Super Admin account.' });
+    return;
+  }
+
+  const activeSuperAdmins = db.profiles.filter(
+    (p) => p.role === 'super_admin' && p.status === 'active'
+  );
+  if (target.role === 'super_admin' && activeSuperAdmins.length <= 1) {
+    res.status(400).json({ error: 'Cannot delete the sole active Super Admin.' });
+    return;
+  }
+
+  if (isSupabaseConfigured()) {
+    const supaDel = await deleteSupabaseAdminUser(target.id);
+    if (!supaDel.ok) {
+      res.status(502).json({ error: supaDel.error || 'Failed deleting staff account in Supabase.' });
+      return;
+    }
+  }
+
+  db.profiles = db.profiles.filter((p) => p.id !== target.id);
+  db.credentials = db.credentials.filter((c) => c.userId !== target.id);
+
+  recordAuditLog(db, {
+    actorId: req.authUser!.id,
+    actorName: req.authUser!.displayName,
+    actorRole: req.authUser!.role,
+    action: 'USER_DELETED',
+    targetType: 'user',
+    targetId: target.id,
+    summary: `Deleted staff account ${target.email} (${target.role}).`,
+  });
+  saveDb(db);
+
+  res.json({ ok: true, deletedId: target.id });
+});
+
 // SETTINGS & PA/VC EMAIL ROUTING (Super Admin only)
 app.get('/api/admin/settings', requireAuth, requirePermission('settings:manage'), (_req, res) => {
   const db = getDb();
@@ -2063,10 +2082,26 @@ app.patch('/api/admin/settings/profile', requireAuth, requirePermission('setting
   const incoming = req.body ?? {};
   const p = db.siteSettings.profile;
   if (typeof incoming.fullName === 'string' && incoming.fullName.trim()) p.fullName = incoming.fullName.trim();
+  if (typeof incoming.shortName === 'string' && incoming.shortName.trim()) p.shortName = incoming.shortName.trim();
   if (typeof incoming.designation === 'string' && incoming.designation.trim()) p.designation = incoming.designation.trim();
+  if (typeof incoming.institution === 'string' && incoming.institution.trim()) p.institution = incoming.institution.trim();
+  if (typeof incoming.location === 'string' && incoming.location.trim()) p.location = incoming.location.trim();
   if (typeof incoming.heroStatement === 'string' && incoming.heroStatement.trim()) p.heroStatement = incoming.heroStatement.trim();
   if (typeof incoming.biographyLead === 'string' && incoming.biographyLead.trim()) p.biographyLead = incoming.biographyLead.trim();
+  if (Array.isArray(incoming.biographyParagraphs)) {
+    p.biographyParagraphs = incoming.biographyParagraphs
+      .map((para: unknown) => (typeof para === 'string' ? para.trim() : ''))
+      .filter(Boolean);
+  }
   if (typeof incoming.researchPhilosophy === 'string') p.researchPhilosophy = incoming.researchPhilosophy.trim();
+  if (typeof incoming.googleScholarUrl === 'string' && isSafeHttpUrl(incoming.googleScholarUrl)) {
+    p.googleScholarUrl = incoming.googleScholarUrl.trim();
+  }
+  if (typeof incoming.linkedInUrl === 'string' && isSafeHttpUrl(incoming.linkedInUrl)) {
+    p.linkedInUrl = incoming.linkedInUrl.trim();
+  }
+  if (typeof incoming.officeEmailDisplay === 'string') p.officeEmailDisplay = incoming.officeEmailDisplay.trim();
+  if (typeof incoming.officeAddressDisplay === 'string') p.officeAddressDisplay = incoming.officeAddressDisplay.trim();
   if (typeof incoming.portraitAssetId === 'string' || incoming.portraitAssetId === null) {
     p.portraitAssetId = incoming.portraitAssetId;
   }
@@ -2075,6 +2110,76 @@ app.patch('/api/admin/settings/profile', requireAuth, requirePermission('setting
   }
   if (typeof incoming.cvApprovedForPublic === 'boolean') {
     p.cvApprovedForPublic = incoming.cvApprovedForPublic;
+  }
+  if (Array.isArray(incoming.careerMilestones)) {
+    p.careerMilestones = (incoming.careerMilestones as unknown[])
+      .filter((m): m is Record<string, unknown> => Boolean(m && typeof m === 'object'))
+      .map((m, idx) => ({
+        id: typeof m.id === 'string' && m.id.trim() ? m.id.trim() : `cm-${idx + 1}`,
+        period: typeof m.period === 'string' ? m.period.trim() : '',
+        role: typeof m.role === 'string' ? m.role.trim() : '',
+        institution: typeof m.institution === 'string' ? m.institution.trim() : '',
+        location: typeof m.location === 'string' ? m.location.trim() : '',
+        summary: typeof m.summary === 'string' ? m.summary.trim() : '',
+        verificationStatus: (
+          m.verificationStatus === 'pending_office_review' ? 'pending_office_review' : 'verified'
+        ) as 'verified' | 'pending_office_review',
+      }))
+      .filter((m) => m.role && m.institution);
+  }
+  if (Array.isArray(incoming.education)) {
+    p.education = (incoming.education as unknown[])
+      .filter((e): e is Record<string, unknown> => Boolean(e && typeof e === 'object'))
+      .map((e) => ({
+        degree: typeof e.degree === 'string' ? e.degree.trim() : '',
+        institution: typeof e.institution === 'string' ? e.institution.trim() : '',
+        year: typeof e.year === 'string' ? e.year.trim() : '',
+        notes: typeof e.notes === 'string' && e.notes.trim() ? e.notes.trim() : undefined,
+        verificationStatus: (
+          e.verificationStatus === 'pending_office_review' ? 'pending_office_review' : 'verified'
+        ) as 'verified' | 'pending_office_review',
+      }))
+      .filter((e) => e.degree && e.institution);
+  }
+  if (Array.isArray(incoming.quotes)) {
+    p.quotes = (incoming.quotes as unknown[])
+      .filter((q): q is Record<string, unknown> => Boolean(q && typeof q === 'object'))
+      .map((q, idx) => ({
+        id: typeof q.id === 'string' && q.id.trim() ? q.id.trim() : `qt-${idx + 1}`,
+        text: typeof q.text === 'string' ? q.text.trim() : '',
+        attribution:
+          typeof q.attribution === 'string' && q.attribution.trim()
+            ? q.attribution.trim()
+            : undefined,
+        imageAssetId:
+          typeof q.imageAssetId === 'string' && q.imageAssetId.trim()
+            ? q.imageAssetId.trim()
+            : null,
+        verificationStatus: (
+          q.verificationStatus === 'pending_office_review' ? 'pending_office_review' : 'verified'
+        ) as 'verified' | 'pending_office_review',
+      }))
+      .filter((q) => q.text || q.imageAssetId);
+  }
+  if (Array.isArray(incoming.highlights)) {
+    p.highlights = (incoming.highlights as unknown[])
+      .filter((h): h is Record<string, unknown> => Boolean(h && typeof h === 'object'))
+      .map((h) => ({
+        label: typeof h.label === 'string' ? h.label.trim() : '',
+        value: typeof h.value === 'string' ? h.value.trim() : '',
+      }))
+      .filter((h) => h.label && h.value);
+  }
+  if (incoming.scholarMetrics && typeof incoming.scholarMetrics === 'object') {
+    const sm = incoming.scholarMetrics as Record<string, unknown>;
+    p.scholarMetrics = {
+      peerReviewedPublications: Math.max(0, Number(sm.peerReviewedPublications) || 0),
+      conferenceProceedings: Math.max(0, Number(sm.conferenceProceedings) || 0),
+      totalCitations: Math.max(0, Number(sm.totalCitations) || 0),
+      hIndex: Math.max(0, Number(sm.hIndex) || 0),
+      i10Index: Math.max(0, Number(sm.i10Index) || 0),
+      asOfDate: typeof sm.asOfDate === 'string' ? sm.asOfDate.trim() : '',
+    };
   }
 
   db.siteSettings.updatedBy = req.authUser!.id;
@@ -2087,7 +2192,7 @@ app.patch('/api/admin/settings/profile', requireAuth, requirePermission('setting
     action: 'PROFILE_SETTINGS_UPDATED',
     targetType: 'site_settings',
     targetId: 'profile',
-    summary: 'Updated official biography, portrait, or CV display settings.',
+    summary: 'Updated official profile, biography, quotes, career history, or CV settings.',
   });
   saveDb(db);
 
