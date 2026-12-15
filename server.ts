@@ -62,6 +62,7 @@ import {
   getPublishedContentBySlugFromSupabase,
   isSupabaseAuthEnabled,
   isSupabaseConfigured,
+  listAuditLogsFromSupabase,
   listSupabaseMfaFactors,
   moveAssetBetweenSupabaseBuckets,
   provisionSupabaseAuthUser,
@@ -2439,7 +2440,14 @@ app.all('/api/cron/maintenance', async (req, res) => {
 });
 
 // AUDIT LOGS
-app.get('/api/admin/audit-logs', requireAuth, requirePermission('audit:view'), (_req, res) => {
+app.get('/api/admin/audit-logs', requireAuth, requirePermission('audit:view'), async (_req, res) => {
+  if (isSupabaseConfigured()) {
+    const remoteLogs = await listAuditLogsFromSupabase(500);
+    if (remoteLogs) {
+      res.json({ items: remoteLogs });
+      return;
+    }
+  }
   const db = getDb();
   res.json({ items: db.auditLogs });
 });

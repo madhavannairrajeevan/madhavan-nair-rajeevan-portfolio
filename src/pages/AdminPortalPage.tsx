@@ -118,6 +118,8 @@ export function AdminPortalPage({
   const [mfaSetupCode, setMfaSetupCode] = useState('');
 
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [loadingAudit, setLoadingAudit] = useState(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [recoveryActive, setRecoveryActive] = useState(() => {
     if (typeof window === 'undefined' || !window.location.hash) return false;
@@ -149,56 +151,75 @@ export function AdminPortalPage({
       .finally(() => setLoadingAuth(false));
   }, [token, recoveryActive]);
 
-  const loadDashboardData = async (activeToken: string, activeUser: UserProfile) => {
+  const refreshAuditLogs = async (activeToken: string, activeUser: UserProfile) => {
+    if (!canPerformRoleAction(activeUser.role, 'audit:view')) return;
+    setLoadingAudit(true);
+    setAuditError(null);
     try {
-      const ov = await api.getAdminOverview(activeToken);
-      setOverview(ov);
-
-      const contentRes = await api.getAdminContent(activeToken);
-      setContentItems(contentRes.items);
-
-      const assetsRes = await api.getAssets(activeToken);
-      setAssets(assetsRes.items);
-
-      if (canPerformRoleAction(activeUser.role, 'content:read_all')) {
-        const analyticsRes = await api.getAnalytics(activeToken);
-        setAnalytics(analyticsRes.summary);
-      }
-
-      if (canPerformRoleAction(activeUser.role, 'meetings:view')) {
-        const mtgRes = await api.getAdminMeetings(activeToken);
-        setMeetings(mtgRes.items);
-        setEnquiries(mtgRes.enquiries);
-      }
-      if (canPerformRoleAction(activeUser.role, 'users:manage')) {
-        const usersRes = await api.getUsers(activeToken);
-        setUsers(usersRes.items);
-      }
-      if (canPerformRoleAction(activeUser.role, 'settings:manage')) {
-        const [setRes, infraRes] = await Promise.all([
-          api.getSettings(activeToken),
-          api.getInfrastructure(activeToken),
-        ]);
-        setSettings(setRes.settings);
-        setInfrastructure(infraRes.infrastructure);
-        setRoutingMode(setRes.settings.routing.routingMode);
-        setPaEmail(setRes.settings.routing.paEmail);
-        setVcEmail(setRes.settings.routing.vcEmail);
-        setOfficeTz(setRes.settings.routing.officeTimezone);
-      }
-      const mfaRes = await api.getMfaStatus(activeToken).catch(() => null);
-      if (mfaRes) {
-        setMfaSupported(mfaRes.supported);
-        setMfaFactors(mfaRes.factors);
-      }
-      if (canPerformRoleAction(activeUser.role, 'audit:view')) {
-        const audRes = await api.getAuditLogs(activeToken);
-        setAuditLogs(audRes.items);
-      }
+      const audRes = await api.getAuditLogs(activeToken);
+      setAuditLogs(audRes.items);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         onLogout();
+        return;
       }
+      setAuditError(err instanceof ApiError ? err.message : 'Unable to load audit log entries.');
+    } finally {
+      setLoadingAudit(false);
+    }
+  };
+
+  const loadDashboardData = async (activeToken: string, activeUser: UserProfile) => {
+    const tasks: Array<Promise<unknown>> = [
+      api.getAdminOverview(activeToken).then((ov) => setOverview(ov)),
+      api.getAdminContent(activeToken).then((res) => setContentItems(res.items)),
+      api.getAssets(activeToken).then((res) => setAssets(res.items)),
+      api.getMfaStatus(activeToken).then((mfaRes) => {
+        if (mfaRes) {
+          setMfaSupported(mfaRes.supported);
+          setMfaFactors(mfaRes.factors);
+        }
+      }).catch(() => null),
+    ];
+
+    if (canPerformRoleAction(activeUser.role, 'content:read_all')) {
+      tasks.push(api.getAnalytics(activeToken).then((res) => setAnalytics(res.summary)));
+    }
+    if (canPerformRoleAction(activeUser.role, 'meetings:view')) {
+      tasks.push(
+        api.getAdminMeetings(activeToken).then((res) => {
+          setMeetings(res.items);
+          setEnquiries(res.enquiries);
+        })
+      );
+    }
+    if (canPerformRoleAction(activeUser.role, 'users:manage')) {
+      tasks.push(api.getUsers(activeToken).then((res) => setUsers(res.items)));
+    }
+    if (canPerformRoleAction(activeUser.role, 'settings:manage')) {
+      tasks.push(
+        api.getSettings(activeToken).then((setRes) => {
+          setSettings(setRes.settings);
+          setRoutingMode(setRes.settings.routing.routingMode);
+          setPaEmail(setRes.settings.routing.paEmail);
+          setVcEmail(setRes.settings.routing.vcEmail);
+          setOfficeTz(setRes.settings.routing.officeTimezone);
+        }),
+        api.getInfrastructure(activeToken).then((infraRes) => {
+          setInfrastructure(infraRes.infrastructure);
+        })
+      );
+    }
+    if (canPerformRoleAction(activeUser.role, 'audit:view')) {
+      tasks.push(refreshAuditLogs(activeToken, activeUser));
+    }
+
+    const results = await Promise.allSettled(tasks);
+    const hasUnauthorized = results.some(
+      (r) => r.status === 'rejected' && r.reason instanceof ApiError && r.reason.status === 401
+    );
+    if (hasUnauthorized) {
+      onLogout();
     }
   };
 
@@ -207,6 +228,12 @@ export function AdminPortalPage({
       loadDashboardData(token, user);
     }
   }, [token, user]);
+
+  useEffect(() => {
+    if (tab === 'audit' && token && user && canPerformRoleAction(user.role, 'audit:view')) {
+      refreshAuditLogs(token, user);
+    }
+  }, [tab, token, user]);
 
   const showNotice = (kind: 'success' | 'error', text: string) => {
     setBanner({ kind, text });
@@ -834,7 +861,14 @@ export function AdminPortalPage({
             />
           )}
 
-          {tab === 'audit' && <AdminAuditTab auditLogs={auditLogs} />}
+          {tab === 'audit' && (
+            <AdminAuditTab
+              auditLogs={auditLogs}
+              loading={loadingAudit}
+              error={auditError}
+              onRefresh={() => refreshAuditLogs(token, user)}
+            />
+          )}
         </main>
       </div>
     </div>

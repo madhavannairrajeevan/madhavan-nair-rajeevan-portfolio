@@ -311,6 +311,20 @@ export async function getPublishedContentBySlugFromSupabase(
 // ============================================================================
 // FULL RELATIONAL LOAD & SYNC (Normalized PostgreSQL Tables — No JSON Blob)
 // ============================================================================
+function mapAuditLogRow(l: any): AuditLogRecord {
+  return {
+    id: l.id,
+    actorId: l.actor_id,
+    actorName: l.actor_name,
+    actorRole: l.actor_role,
+    action: l.action,
+    targetType: l.target_type,
+    targetId: l.target_id,
+    summary: l.summary,
+    timestamp: l.timestamp,
+  };
+}
+
 export async function loadPortfolioStateFromSupabase(): Promise<PortfolioDatabase | null> {
   const client = getSupabaseAdminClient();
   if (!client) return null;
@@ -422,17 +436,7 @@ export async function loadPortfolioStateFromSupabase(): Promise<PortfolioDatabas
       updatedAt: e.updated_at,
     }));
 
-    const auditLogs: AuditLogRecord[] = (auditRes.data ?? []).map((l: any) => ({
-      id: l.id,
-      actorId: l.actor_id,
-      actorName: l.actor_name,
-      actorRole: l.actor_role,
-      action: l.action,
-      targetType: l.target_type,
-      targetId: l.target_id,
-      summary: l.summary,
-      timestamp: l.timestamp,
-    }));
+    const auditLogs: AuditLogRecord[] = (auditRes.data ?? []).map(mapAuditLogRow);
 
     const profiles: UserProfile[] = (profilesRes.data ?? []).map((p: any) => ({
       id: p.id,
@@ -1298,6 +1302,24 @@ export async function unenrollSupabaseTotpFactor(
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Failed to disable 2FA' };
+  }
+}
+
+export async function listAuditLogsFromSupabase(
+  limit = 500
+): Promise<AuditLogRecord[] | null> {
+  const client = getSupabaseAdminClient();
+  if (!client) return null;
+  try {
+    const { data, error } = await client
+      .from('audit_logs')
+      .select('*')
+      .order('timestamp', { ascending: false })
+      .limit(limit);
+    if (error || !data) return null;
+    return data.map(mapAuditLogRow);
+  } catch {
+    return null;
   }
 }
 
