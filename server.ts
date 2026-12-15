@@ -1958,7 +1958,7 @@ app.post('/api/admin/users', requireAuth, requirePermission('users:manage'), asy
     res.status(400).json({ error: 'Display name is required.' });
     return;
   }
-  if (!['super_admin', 'publisher', 'editor', 'pa_coordinator', 'vc_viewer'].includes(role)) {
+  if (!['super_admin', 'editor', 'pa_coordinator'].includes(role)) {
     res.status(400).json({ error: 'Select a valid RBAC role.' });
     return;
   }
@@ -2028,7 +2028,7 @@ app.patch('/api/admin/users/:id', requireAuth, requirePermission('users:manage')
     return;
   }
 
-  if (nextRole && ['super_admin', 'publisher', 'editor', 'pa_coordinator', 'vc_viewer'].includes(nextRole)) {
+  if (nextRole && ['super_admin', 'editor', 'pa_coordinator'].includes(nextRole)) {
     target.role = nextRole;
   }
   if (nextStatus === 'active' || nextStatus === 'inactive') {

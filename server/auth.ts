@@ -349,14 +349,10 @@ export function formatRoleName(role: UserRole): string {
   switch (role) {
     case 'super_admin':
       return 'Super Admin';
-    case 'publisher':
-      return 'Publisher';
     case 'editor':
       return 'Editor';
     case 'pa_coordinator':
-      return 'PA / Meeting Coordinator';
-    case 'vc_viewer':
-      return 'VC Viewer / Approver';
+      return 'PA / Coordinator & Approver';
     default:
       return role;
   }

@@ -9,9 +9,12 @@ import type { AddressInfo } from 'node:net';
 import { verifyBackupDirectory } from '../scripts/backup-supabase.ts';
 
 process.env.NODE_ENV = 'test';
-delete process.env.SUPABASE_URL;
-delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-delete process.env.ADMIN_PASSCODE;
+process.env.SUPABASE_URL = '';
+process.env.SUPABASE_SECRET_KEY = '';
+process.env.SUPABASE_SERVICE_ROLE_KEY = '';
+process.env.SUPABASE_PUBLISHABLE_KEY = '';
+process.env.SUPABASE_ANON_KEY = '';
+process.env.ADMIN_PASSCODE = '';
 
 const DB_FILE = path.resolve(process.cwd(), 'data', 'portfolio-db.json');
 const UPLOADS_DIR = path.resolve(process.cwd(), 'data', 'uploads');
@@ -23,6 +26,23 @@ let baseUrl = '';
 before(async () => {
   if (fs.existsSync(DB_FILE)) {
     originalDbBackup = fs.readFileSync(DB_FILE, 'utf-8');
+    const parsed = JSON.parse(originalDbBackup);
+    const now = new Date().toISOString();
+    parsed.adminBootstrapped = false;
+    parsed.credentials = [];
+    parsed.revokedSessions = [];
+    parsed.profiles = [
+      {
+        id: 'usr-super-admin',
+        email: 'office.admin@rajeevan-portfolio.edu',
+        displayName: 'Office Super Administrator',
+        role: 'super_admin',
+        status: 'active',
+        createdAt: now,
+        updatedAt: now,
+      },
+    ];
+    fs.writeFileSync(DB_FILE, JSON.stringify(parsed, null, 2), 'utf-8');
   }
   if (fs.existsSync(UPLOADS_DIR)) {
     originalUploads = new Set(fs.readdirSync(UPLOADS_DIR));
@@ -157,7 +177,7 @@ test('Auth lifecycle, HttpOnly cookie, CSRF check, RBAC, content workflow, asset
   const editorBlockedSettings = await jsonReq('/api/admin/settings', { token: editorToken });
   assert.equal(editorBlockedSettings.res.status, 403);
 
-  // 5. AC-04 & AC-05: Editor creates draft (hidden from public), Publisher publishes (visible publicly)
+  // 5. AC-04 & AC-05: Editor creates draft (hidden from public), Super Admin / PA Approver publishes (visible publicly)
   const draftPub = await jsonReq('/api/admin/content', {
     method: 'POST',
     token: editorToken,
@@ -201,6 +221,61 @@ test('Auth lifecycle, HttpOnly cookie, CSRF check, RBAC, content workflow, asset
   const publicAfter = await jsonReq(`/api/public/content/${pubSlug}`);
   assert.equal(publicAfter.res.status, 200);
   assert.equal(publicAfter.json.item.title, 'Subseasonal Monsoon Predictability Test Monograph');
+
+  // 5b. Merged PA / Coordinator & Approver can publish/unpublish + manage meetings, blocked from content edit/settings
+  const createPa = await jsonReq('/api/admin/users', {
+    method: 'POST',
+    token: superToken,
+    body: JSON.stringify({
+      email: 'pa.approver.test@rajeevan-portfolio.edu',
+      displayName: 'PA & VC Approver Test',
+      role: 'pa_coordinator',
+      password: 'PaApproverPassword#2026',
+    }),
+  });
+  assert.equal(createPa.res.status, 201);
+
+  const paLogin = await jsonReq('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      email: 'pa.approver.test@rajeevan-portfolio.edu',
+      password: 'PaApproverPassword#2026',
+    }),
+  });
+  assert.equal(paLogin.res.status, 200);
+  const paToken = paLogin.json.token as string;
+
+  const paMeetings = await jsonReq('/api/admin/meetings', { token: paToken });
+  assert.equal(paMeetings.res.status, 200);
+
+  const paUnpublish = await jsonReq(`/api/admin/content/${pubId}/status`, {
+    method: 'POST',
+    token: paToken,
+    body: JSON.stringify({ status: 'unpublished' }),
+  });
+  assert.equal(paUnpublish.res.status, 200);
+
+  const paRepublish = await jsonReq(`/api/admin/content/${pubId}/status`, {
+    method: 'POST',
+    token: paToken,
+    body: JSON.stringify({ status: 'published' }),
+  });
+  assert.equal(paRepublish.res.status, 200);
+
+  const paBlockedEdit = await jsonReq('/api/admin/content', {
+    method: 'POST',
+    token: paToken,
+    body: JSON.stringify({
+      contentType: 'article',
+      title: 'Unauthorized PA Edit',
+      summary: 'Should be rejected',
+      status: 'draft',
+    }),
+  });
+  assert.equal(paBlockedEdit.res.status, 403);
+
+  const paBlockedSettings = await jsonReq('/api/admin/settings', { token: paToken });
+  assert.equal(paBlockedSettings.res.status, 403);
 
   // 6. AC-07 & Section 7.3: Private PDF upload, access confinement, and versioned replacement
   const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n', 'utf-8');

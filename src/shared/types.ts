@@ -1,9 +1,7 @@
 export type UserRole =
   | 'super_admin'
-  | 'publisher'
   | 'editor'
-  | 'pa_coordinator'
-  | 'vc_viewer';
+  | 'pa_coordinator';
 
 export type ContentType =
   | 'publication'

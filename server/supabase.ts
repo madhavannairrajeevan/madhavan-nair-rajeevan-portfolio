@@ -12,6 +12,7 @@ import type {
   UserProfile,
 } from '../src/shared/types.ts';
 import type { PortfolioDatabase } from './store.ts';
+import { normalizeUserRole } from '../src/shared/validation.ts';
 
 export const SUPABASE_PUBLIC_BUCKET =
   process.env.SUPABASE_STORAGE_PUBLIC_BUCKET?.trim() || 'portfolio-public';
@@ -437,7 +438,7 @@ export async function loadPortfolioStateFromSupabase(): Promise<PortfolioDatabas
       id: p.id,
       email: p.email,
       displayName: p.display_name,
-      role: p.role,
+      role: normalizeUserRole(p.role),
       status: p.status,
       createdAt: p.created_at,
       updatedAt: p.updated_at,
@@ -1058,7 +1059,7 @@ export async function findActiveProfileInSupabaseByEmail(
       id: data.id,
       email: data.email,
       displayName: data.display_name,
-      role: data.role,
+      role: normalizeUserRole(data.role),
       status: data.status,
       createdAt: data.created_at,
       updatedAt: data.updated_at,

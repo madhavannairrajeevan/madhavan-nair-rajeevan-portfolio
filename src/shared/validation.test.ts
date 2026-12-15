@@ -5,6 +5,7 @@ import {
   canTransitionContentStatus,
   detectDuplicatePublication,
   generateReferenceCode,
+  normalizeUserRole,
   slugify,
   validateAndParseMediaUrl,
   validateEnquiry,
@@ -161,11 +162,16 @@ test('RBAC role checks enforce least privilege per PRD Section 3.5', () => {
   assert.equal(canPerformRoleAction('editor', 'content:publish_unpublish'), false);
   assert.equal(canTransitionContentStatus('editor', 'draft', 'review'), true);
   assert.equal(canTransitionContentStatus('editor', 'review', 'published'), false);
-  assert.equal(canTransitionContentStatus('publisher', 'review', 'published'), true);
   assert.equal(canPerformRoleAction('pa_coordinator', 'meetings:manage'), true);
+  assert.equal(canPerformRoleAction('pa_coordinator', 'meetings:view'), true);
+  assert.equal(canPerformRoleAction('pa_coordinator', 'content:publish_unpublish'), true);
+  assert.equal(canTransitionContentStatus('pa_coordinator', 'review', 'published'), true);
+  assert.equal(canTransitionContentStatus('pa_coordinator', 'published', 'unpublished'), true);
+  assert.equal(canPerformRoleAction('pa_coordinator', 'content:create_edit'), false);
   assert.equal(canPerformRoleAction('pa_coordinator', 'settings:manage'), false);
-  assert.equal(canPerformRoleAction('vc_viewer', 'meetings:view'), true);
-  assert.equal(canPerformRoleAction('vc_viewer', 'meetings:manage'), false);
+  assert.equal(normalizeUserRole('vc_viewer'), 'pa_coordinator');
+  assert.equal(normalizeUserRole('publisher'), 'editor');
+  assert.equal(normalizeUserRole('super_admin'), 'super_admin');
 });
 
 test('validateUploadedFile checks MIME allowlist and magic-byte signatures', () => {

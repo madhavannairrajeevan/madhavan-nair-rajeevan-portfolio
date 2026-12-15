@@ -342,15 +342,6 @@ const ROLE_PERMISSIONS: Readonly<Record<UserRole, ReadonlySet<RoleAction>>> = {
     'settings:manage',
     'audit:view',
   ]),
-  publisher: new Set<RoleAction>([
-    'content:read_all',
-    'content:create_edit',
-    'content:submit_review',
-    'content:publish_unpublish',
-    'content:archive_restore',
-    'media:upload',
-    'audit:view',
-  ]),
   editor: new Set<RoleAction>([
     'content:read_all',
     'content:create_edit',
@@ -359,15 +350,25 @@ const ROLE_PERMISSIONS: Readonly<Record<UserRole, ReadonlySet<RoleAction>>> = {
   ]),
   pa_coordinator: new Set<RoleAction>([
     'content:read_all',
+    'content:publish_unpublish',
     'meetings:view',
     'meetings:manage',
   ]),
-  vc_viewer: new Set<RoleAction>([
-    'content:read_all',
-    'content:publish_unpublish',
-    'meetings:view',
-  ]),
 };
+
+export function normalizeUserRole(rawRole: string | undefined | null): UserRole {
+  switch (rawRole) {
+    case 'super_admin':
+      return 'super_admin';
+    case 'pa_coordinator':
+    case 'vc_viewer':
+      return 'pa_coordinator';
+    case 'editor':
+    case 'publisher':
+    default:
+      return 'editor';
+  }
+}
 
 export function canPerformRoleAction(role: UserRole, action: RoleAction): boolean {
   return ROLE_PERMISSIONS[role]?.has(action) ?? false;

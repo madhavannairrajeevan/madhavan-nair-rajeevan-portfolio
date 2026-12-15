@@ -97,9 +97,7 @@ export function AdminUsersTab({
             className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
           >
             <option value="editor">Editor</option>
-            <option value="publisher">Publisher</option>
-            <option value="pa_coordinator">PA / Meeting Coordinator</option>
-            <option value="vc_viewer">VC Viewer / Approver</option>
+            <option value="pa_coordinator">PA / Coordinator &amp; Approver</option>
             <option value="super_admin">Super Admin</option>
           </select>
         </div>
@@ -158,10 +156,8 @@ export function AdminUsersTab({
                     className="border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-1.5 text-xs"
                   >
                     <option value="super_admin">Super Admin</option>
-                    <option value="publisher">Publisher</option>
                     <option value="editor">Editor</option>
-                    <option value="pa_coordinator">PA / Coordinator</option>
-                    <option value="vc_viewer">VC Viewer</option>
+                    <option value="pa_coordinator">PA / Coordinator &amp; Approver</option>
                   </select>
 
                   {isSuperAdmin && !isSelf && (
