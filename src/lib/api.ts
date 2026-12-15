@@ -355,6 +355,18 @@ export const api = {
       { method: 'PATCH', body: JSON.stringify(payload) },
       token
     ),
+  deleteMeeting: (token: string, id: string) =>
+    requestJson<{ ok: boolean; deletedId: string }>(
+      `/api/admin/meetings/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+      token
+    ),
+  deleteEnquiry: (token: string, id: string) =>
+    requestJson<{ ok: boolean; deletedId: string }>(
+      `/api/admin/enquiries/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+      token
+    ),
   getAssets: (token: string) =>
     requestJson<{ items: AssetRecord[] }>('/api/admin/assets', {}, token),
   uploadAssetWithProgress: (

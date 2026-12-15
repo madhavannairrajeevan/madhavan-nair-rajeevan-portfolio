@@ -291,6 +291,47 @@ export function AdminPortalPage({
     }
   };
 
+  const handleDeleteMeeting = async (mtg: MeetingRequestRecord) => {
+    if (!token || !user) return;
+    try {
+      await api.deleteMeeting(token, mtg.id);
+      if (selectedMeeting?.id === mtg.id) {
+        setSelectedMeeting(null);
+      }
+      showNotice('success', `Removed meeting request ${mtg.referenceCode}.`);
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Could not delete meeting.');
+    }
+  };
+
+  const handleSaveEnquiryUpdate = async (
+    enq: EnquiryRecord,
+    payload: { status: EnquiryRecord['status']; internalNotes: string }
+  ): Promise<EnquiryRecord | null> => {
+    if (!token || !user) return null;
+    try {
+      const res = await api.updateEnquiry(token, enq.id, payload);
+      showNotice('success', `Enquiry ${res.item.referenceCode} updated to ${res.item.status}.`);
+      await loadDashboardData(token, user);
+      return res.item;
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Could not update enquiry.');
+      return null;
+    }
+  };
+
+  const handleDeleteEnquiry = async (enq: EnquiryRecord) => {
+    if (!token || !user) return;
+    try {
+      await api.deleteEnquiry(token, enq.id);
+      showNotice('success', `Removed enquiry ${enq.referenceCode}.`);
+      await loadDashboardData(token, user);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Could not delete enquiry.');
+    }
+  };
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!token || !user) return;
     const file = e.target.files?.[0];
@@ -795,6 +836,9 @@ export function AdminPortalPage({
               retryingEmail={retryingEmail}
               onSaveMeetingUpdate={handleSaveMeetingUpdate}
               onRetryNotification={handleRetryNotification}
+              onDeleteMeeting={handleDeleteMeeting}
+              onSaveEnquiryUpdate={handleSaveEnquiryUpdate}
+              onDeleteEnquiry={handleDeleteEnquiry}
             />
           )}
 

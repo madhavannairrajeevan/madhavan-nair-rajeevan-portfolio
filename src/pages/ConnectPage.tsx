@@ -6,10 +6,11 @@ import {
   MeetingRequestForm,
   type ConnectReceipt,
 } from '../components/connect/MeetingRequestForm';
+import type { ProfileSettings } from '../shared/types';
 
 type ConnectTab = 'meeting' | 'enquiry';
 
-export function ConnectPage() {
+export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
   const [activeTab, setActiveTab] = useState<ConnectTab>('meeting');
   const [receipt, setReceipt] = useState<ConnectReceipt | null>(null);
   const [formKey, setFormKey] = useState(0);
@@ -22,7 +23,9 @@ export function ConnectPage() {
   return (
     <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
       <div className="max-w-3xl">
-        <p className="text-xs font-medium text-[#0F5C5E]">Office of Dr. Madhavan Nair Rajeevan</p>
+        <p className="text-xs font-medium text-[#0F5C5E]">
+          Office of {profile?.fullName || 'the Vice Chancellor'}
+        </p>
         <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
           Connect &amp; Request a Time Slot
         </h1>
@@ -113,7 +116,7 @@ export function ConnectPage() {
           )}
         </div>
 
-        <ConnectSidebar />
+        <ConnectSidebar profile={profile} />
       </div>
     </div>
   );

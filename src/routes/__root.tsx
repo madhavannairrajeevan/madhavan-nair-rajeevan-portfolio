@@ -11,8 +11,17 @@ import { PublicLayout } from '../components/PublicLayout';
 import appCss from '../index.css?url';
 import { api } from '../lib/api';
 import { PERSON_JSON_LD } from '../lib/seo';
+import { filterPublicProfile } from '../lib/visibility';
 
 export const Route = createRootRoute({
+  loader: async () => {
+    try {
+      const res = await api.getPublicProfile();
+      return { profile: filterPublicProfile(res.profile) };
+    } catch {
+      return { profile: undefined };
+    }
+  },
   head: () => {
     return {
       meta: [
@@ -75,16 +84,13 @@ export const Route = createRootRoute({
 });
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
-
   return (
     <html lang="en">
       <head>
         <HeadContent />
       </head>
       <body className="bg-[#FBF9F4] text-[#14212B] antialiased selection:bg-[#0F5C5E]/15 selection:text-[#14212B]">
-        {isAdmin ? children : <PublicLayout>{children}</PublicLayout>}
+        {children}
         <Scripts />
       </body>
     </html>
@@ -93,6 +99,8 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 
 function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const loaderData = Route.useLoaderData();
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
 
   useEffect(() => {
     if (typeof window !== 'undefined' && !pathname.startsWith('/admin') && window.location.hash) {
@@ -110,7 +118,14 @@ function RootComponent() {
     }
   }, [pathname]);
 
-  return <Outlet />;
+  if (isAdmin) {
+    return <Outlet />;
+  }
+  return (
+    <PublicLayout profile={loaderData?.profile}>
+      <Outlet />
+    </PublicLayout>
+  );
 }
 
 function RootNotFoundComponent() {

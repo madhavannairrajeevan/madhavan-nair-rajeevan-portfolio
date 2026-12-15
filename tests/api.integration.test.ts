@@ -361,6 +361,46 @@ test('Auth lifecycle, HttpOnly cookie, CSRF check, RBAC, content workflow, asset
   assert.equal(retryRes.res.status, 200);
   assert.equal(retryRes.json.item.retryCount, 1);
 
+  const enqSubmit = await jsonReq('/api/connect/enquiry', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: 'Prof. S. Krishnan',
+      email: 'krishnan@example.org',
+      organization: 'Climate Institute',
+      subject: 'Dataset Reference Request',
+      message: 'Seeking citation details for IMD gridded rainfall dataset.',
+      consentAccepted: true,
+      websiteHoneypot: '',
+    }),
+  });
+  assert.equal(enqSubmit.res.status, 201);
+
+  const meetingsWithEnq = await jsonReq('/api/admin/meetings', { token: paToken });
+  const createdEnq = meetingsWithEnq.json.enquiries.find(
+    (e: any) => e.referenceCode === enqSubmit.json.referenceCode
+  );
+  assert.ok(createdEnq);
+
+  const enqUpdate = await jsonReq(`/api/admin/enquiries/${createdEnq.id}`, {
+    method: 'PATCH',
+    token: paToken,
+    body: JSON.stringify({ status: 'Responded', internalNotes: 'Sent citation reference.' }),
+  });
+  assert.equal(enqUpdate.res.status, 200);
+  assert.equal(enqUpdate.json.item.status, 'Responded');
+
+  const enqDel = await jsonReq(`/api/admin/enquiries/${createdEnq.id}`, {
+    method: 'DELETE',
+    token: paToken,
+  });
+  assert.equal(enqDel.res.status, 200);
+
+  const mtgDel = await jsonReq(`/api/admin/meetings/${createdMeeting.id}`, {
+    method: 'DELETE',
+    token: paToken,
+  });
+  assert.equal(mtgDel.res.status, 200);
+
   // 7b. Duplicate publication & unsafe javascript: URL rejection
   const dupPub = await jsonReq('/api/admin/content', {
     method: 'POST',

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { Link, useRouterState } from '@tanstack/react-router';
+import type { ProfileSettings } from '../shared/types';
 
 const ARCHIVE_LINKS = [
   { to: '/articles', label: 'Articles & Essays', desc: 'Commentary, opinion pieces & technical prose' },
@@ -10,7 +11,13 @@ const ARCHIVE_LINKS = [
   { to: '/gallery', label: 'Photo Gallery', desc: 'Institutional portraits, conferences & field photography' },
 ];
 
-export function PublicLayout({ children }: { children: React.ReactNode }) {
+export function PublicLayout({
+  children,
+  profile,
+}: {
+  children: React.ReactNode;
+  profile?: ProfileSettings;
+}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -67,7 +74,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             to="/"
             className="font-serif text-lg font-semibold tracking-tight text-[#14212B] whitespace-nowrap shrink-0 hover:text-[#0F5C5E] transition-colors"
           >
-            Dr. M. N. Rajeevan
+            {profile?.shortName || profile?.fullName || 'Academic Portfolio'}
           </Link>
 
           {/* Zone 2: Clean single-line navigation links */}
@@ -225,32 +232,39 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           <div className="grid gap-10 md:grid-cols-12">
             <div className="md:col-span-5">
               <p className="font-serif text-xl font-semibold text-[#14212B]">
-                Dr. Madhavan Nair Rajeevan
+                {profile?.fullName || 'Academic Portfolio'}
               </p>
               <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#4A5B68]">
-                Independent academic and professional portfolio consolidating climate research,
-                peer-reviewed publications, lectures, institutional leadership, and office
-                enquiries.
+                {profile?.heroStatement ||
+                  'Independent academic and professional portfolio consolidating research, peer-reviewed publications, lectures, and office enquiries.'}
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#4A5B68]">
-                <a
-                  href="https://scholar.google.com/citations?user=ibTFfv8AAAAJ&hl=en"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"
-                >
-                  Google Scholar
-                </a>
-                <span aria-hidden="true">·</span>
-                <a
-                  href="https://www.linkedin.com/in/madhavan-nair-rajeevan-38822526/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"
-                >
-                  LinkedIn
-                </a>
-                <span aria-hidden="true">·</span>
+                {profile?.googleScholarUrl && (
+                  <>
+                    <a
+                      href={profile.googleScholarUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"
+                    >
+                      Google Scholar
+                    </a>
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
+                {profile?.linkedInUrl && (
+                  <>
+                    <a
+                      href={profile.linkedInUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"
+                    >
+                      LinkedIn
+                    </a>
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
                 <Link
                   to="/connect"
                   className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"
@@ -290,8 +304,8 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
           <div className="mt-12 flex flex-col gap-3 border-t border-[#E5E0D5] pt-6 text-xs text-[#4A5B68] sm:flex-row sm:items-center sm:justify-between">
             <p>
-              © {new Date().getFullYear()} Office of Dr. Madhavan Nair Rajeevan. All rights
-              reserved.
+              © {new Date().getFullYear()} Office of{' '}
+              {profile?.fullName || profile?.shortName || 'the Vice Chancellor'}. All rights reserved.
             </p>
             <div className="flex items-center gap-3">
               <Link to="/sitemap" className="hover:text-[#0F5C5E]">

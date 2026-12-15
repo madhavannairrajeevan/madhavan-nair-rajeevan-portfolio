@@ -1,7 +1,7 @@
 import { ArrowUpRight, Download } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import type { ProfileSettings } from '../shared/types';
-import officialPortrait from '../assets/images/citations.jpg';
+import { EditorialImage } from '../components/EditorialImage';
 
 export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings }) {
   if (!initialProfile) {
@@ -80,22 +80,16 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
 
         {/* Margin Rail */}
         <aside className="space-y-8 lg:col-span-4">
-          <figure className="mx-auto w-full max-w-sm overflow-hidden border border-[#E5E0D5] bg-white lg:mx-0 lg:max-w-none">
-            <div className="aspect-square w-full overflow-hidden bg-[#ECE8DF]">
-              <img
-                src={
-                  profile.portraitAssetId
-                    ? `/api/assets/${profile.portraitAssetId}`
-                    : officialPortrait
-                }
-                alt={`Portrait of ${profile.fullName}`}
-                className="h-full w-full object-cover object-top"
-              />
-            </div>
-            <figcaption className="border-t border-[#E5E0D5] bg-[#FBF9F4] px-5 py-3.5 text-xs text-[#4A5B68]">
-              {profile.fullName} · {profile.institution}
-            </figcaption>
-          </figure>
+          <EditorialImage
+            src={profile.portraitAssetId ? `/api/assets/${profile.portraitAssetId}` : null}
+            alt={`Portrait of ${profile.fullName}`}
+            aspectClass="aspect-square w-full"
+            className="mx-auto w-full max-w-sm overflow-hidden border border-[#E5E0D5] bg-white lg:mx-0 lg:max-w-none"
+            imgClassName="object-top"
+            bordered={false}
+            captionClassName="border-t border-[#E5E0D5] bg-[#FBF9F4] px-5 py-3.5 text-xs text-[#4A5B68]"
+            caption={`${profile.fullName} · ${profile.institution}`}
+          />
 
           <div className="border border-[#E5E0D5] bg-white p-6">
             <h2 className="font-serif text-lg font-medium text-[#14212B]">Official Profiles</h2>
@@ -107,12 +101,6 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
               <div className="py-3">
                 <dt className="text-xs text-[#4A5B68]">Location</dt>
                 <dd className="mt-0.5 text-[#14212B]">{profile.location}</dd>
-              </div>
-              <div className="py-3">
-                <dt className="text-xs text-[#4A5B68]">Scholarly Domains</dt>
-                <dd className="mt-0.5 text-[#14212B]">
-                  Atmospheric Science, Climate &amp; Meteorology
-                </dd>
               </div>
               <div className="py-3">
                 <dt className="text-xs text-[#4A5B68]">Academic Index</dt>

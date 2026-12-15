@@ -51,35 +51,7 @@ export const UPLOADS_DIR = path.resolve(process.cwd(), 'data', 'uploads');
 function createInitialSeed(): PortfolioDatabase {
   const now = '2026-12-01T09:00:00.000Z';
 
-  const profiles: UserProfile[] = [
-    {
-      id: 'usr-super-admin',
-      email: 'office.admin@rajeevan-portfolio.edu',
-      displayName: 'Office Super Administrator',
-      role: 'super_admin',
-      status: 'active',
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: 'usr-pa',
-      email: 'pa.office@rajeevan-portfolio.edu',
-      displayName: 'PA & VC Approver — VC Office',
-      role: 'pa_coordinator',
-      status: 'active',
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: 'usr-editor',
-      email: 'research.desk@rajeevan-portfolio.edu',
-      displayName: 'Content Editor',
-      role: 'editor',
-      status: 'active',
-      createdAt: now,
-      updatedAt: now,
-    },
-  ];
+  const profiles: UserProfile[] = [];
 
   const siteSettings: SiteSettings = {
     profile: {
@@ -1107,7 +1079,7 @@ function createInitialSeed(): PortfolioDatabase {
       verificationStatus: 'pending_office_review',
       tags: ['Keynote', 'Lecture Hall', 'Academic Forum'],
       gallery: {
-        imageUrl: '/src/assets/images/media_university_lecture_1796714513852.jpg',
+        imageUrl: '/src/assets/images/media_university_lecture_1796714513852.webp',
         assetId: null,
         altText: 'Warm wood-paneled university lecture auditorium prepared for an academic climate science colloquium.',
         caption: 'Academic symposium and climate leadership colloquium setting — ready for official VC Office event photography.',
@@ -1135,7 +1107,7 @@ function createInitialSeed(): PortfolioDatabase {
       verificationStatus: 'verified',
       tags: ['Monsoon Clouds', 'Western Ghats', 'Atmospheric Physics'],
       gallery: {
-        imageUrl: '/src/assets/images/hero_monsoon_atmosphere_1796714514344.jpg',
+        imageUrl: '/src/assets/images/hero_monsoon_atmosphere_1796714514344.webp',
         assetId: null,
         altText: 'Deep layered southwest monsoon rain clouds moving across the misty ridges of the Western Ghats in India.',
         caption: 'Southwest monsoon atmospheric convection across the Western Ghats orographic barrier.',
@@ -1163,7 +1135,7 @@ function createInitialSeed(): PortfolioDatabase {
       verificationStatus: 'verified',
       tags: ['Doppler Radar', 'Observations', 'MoES', 'IMD'],
       gallery: {
-        imageUrl: '/src/assets/images/research_monsoon_radar_1796714515374.jpg',
+        imageUrl: '/src/assets/images/research_monsoon_radar_1796714515374.webp',
         assetId: null,
         altText: 'White spherical Doppler weather radar dome mounted at an atmospheric observatory beneath monsoon skies.',
         caption: 'Observational radar instrumentation underpinning India’s operational monsoon and extreme-weather monitoring.',
@@ -1191,7 +1163,7 @@ function createInitialSeed(): PortfolioDatabase {
       verificationStatus: 'verified',
       tags: ['Deep Ocean Mission', 'Indian Ocean', 'Oceanography'],
       gallery: {
-        imageUrl: '/src/assets/images/research_deep_ocean_1796714514276.jpg',
+        imageUrl: '/src/assets/images/research_deep_ocean_1796714514276.webp',
         assetId: null,
         altText: 'Oceanographic research vessel navigating deep teal waters of the Indian Ocean under a clear horizon.',
         caption: 'Ocean–atmosphere observation and India’s Deep Ocean Mission exploration horizon.',
@@ -1208,95 +1180,11 @@ function createInitialSeed(): PortfolioDatabase {
     },
   ];
 
-  const meetingRequests: MeetingRequestRecord[] = [
-    {
-      id: 'mtg-seed-1',
-      referenceCode: 'MTG-2026-000101',
-      requesterName: 'Prof. Kavitha Subramanian',
-      requesterEmail: 'kavitha.s@climate-consortium.org',
-      phone: '+91 80 2293 0000',
-      organization: 'South Asia Climate Research Consortium',
-      designation: 'Program Chair',
-      purpose: 'Joint Workshop on Monsoon Extremes & Climate Services',
-      message:
-        'We would be honored to discuss co-hosting a two-day academic symposium in Bengaluru focused on urban rainfall extremes and early-warning advisories.',
-      preferredSlots: [
-        { date: '2026-12-16', startTime: '10:30', endTime: '11:15', timezone: 'Asia/Kolkata' },
-        { date: '2026-12-18', startTime: '15:00', endTime: '15:45', timezone: 'Asia/Kolkata' },
-      ],
-      alternativeAvailability: 'Flexible on Tuesday or Thursday mornings IST.',
-      meetingMode: 'online',
-      timezone: 'Asia/Kolkata',
-      consentAccepted: true,
-      routingMode: 'PA_EMAIL',
-      routedRecipient: 'Pending PA Email Configuration',
-      notificationStatus: 'logged_pending_smtp',
-      notificationLog: 'Stored in office queue; awaiting PA email recipient & SMTP configuration.',
-      status: 'New',
-      assignedTo: 'Personal Assistant — VC Office',
-      internalNotes: 'Seeded sample request for PA triage walkthrough.',
-      createdAt: '2026-12-05T06:30:00.000Z',
-      updatedAt: '2026-12-05T06:30:00.000Z',
-    },
-    {
-      id: 'mtg-seed-2',
-      referenceCode: 'MTG-2026-000102',
-      requesterName: 'Dr. Arvind Deshmukh',
-      requesterEmail: 'a.deshmukh@earthpolicy.in',
-      organization: 'Centre for Ocean & Atmospheric Policy',
-      designation: 'Senior Fellow',
-      purpose: 'Advisory Consultation on Deep Ocean Science Curriculum',
-      message:
-        'Seeking a brief 30-minute consultation on structuring postgraduate interdisciplinary fellowships in marine science and climate instrumentation.',
-      preferredSlots: [
-        { date: '2026-12-19', startTime: '11:00', endTime: '11:30', timezone: 'Asia/Kolkata' },
-      ],
-      meetingMode: 'in_person',
-      timezone: 'Asia/Kolkata',
-      consentAccepted: true,
-      routingMode: 'PA_EMAIL',
-      routedRecipient: 'Pending PA Email Configuration',
-      notificationStatus: 'logged_pending_smtp',
-      notificationLog: 'Stored in office queue; awaiting PA email recipient & SMTP configuration.',
-      status: 'Under Review',
-      assignedTo: 'Personal Assistant — VC Office',
-      internalNotes: 'Checking VC calendar availability for mid-December.',
-      createdAt: '2026-12-06T09:15:00.000Z',
-      updatedAt: '2026-12-06T12:10:00.000Z',
-    },
-  ];
+  const meetingRequests: MeetingRequestRecord[] = [];
 
-  const enquiries: EnquiryRecord[] = [
-    {
-      id: 'enq-seed-1',
-      referenceCode: 'ENQ-2026-000101',
-      name: 'Rohan Menon',
-      email: 'rohan.menon@sciencejournal.in',
-      organization: 'Indian Science Review',
-      subject: 'Media Quote Request — Monsoon Outlook Feature',
-      message:
-        'Writing a year-end feature on operational monsoon forecasting progress in India and would appreciate guidance on coordinating a brief interview with the VC Office.',
-      consentAccepted: true,
-      status: 'New',
-      internalNotes: '',
-      createdAt: '2026-12-06T14:20:00.000Z',
-      updatedAt: '2026-12-06T14:20:00.000Z',
-    },
-  ];
+  const enquiries: EnquiryRecord[] = [];
 
-  const auditLogs: AuditLogRecord[] = [
-    {
-      id: 'aud-seed-1',
-      actorId: 'usr-super-admin',
-      actorName: 'Office Super Administrator',
-      actorRole: 'super_admin',
-      action: 'SYSTEM_INITIALIZED',
-      targetType: 'site_settings',
-      targetId: 'initial_seed',
-      summary: 'Initialized portfolio archive with verified institutional milestones and office-review placeholders.',
-      timestamp: now,
-    },
-  ];
+  const auditLogs: AuditLogRecord[] = [];
 
   return {
     schemaVersion: 1,
@@ -1320,8 +1208,8 @@ function createInitialSeed(): PortfolioDatabase {
       updatedAt: now,
     },
     counters: {
-      meetingSeq: 102,
-      enquirySeq: 101,
+      meetingSeq: 100,
+      enquirySeq: 100,
     },
   };
 }

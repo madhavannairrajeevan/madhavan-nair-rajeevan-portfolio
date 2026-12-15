@@ -1,15 +1,21 @@
-export function ConnectSidebar() {
+import type { ProfileSettings } from '../../shared/types';
+
+export function ConnectSidebar({ profile }: { profile?: ProfileSettings }) {
+  const officeLine = [profile?.institution, profile?.location].filter(Boolean).join(', ');
+
   return (
     <aside className="space-y-6 lg:col-span-4">
       <div className="border border-[#E5E0D5] bg-white p-6">
         <h2 className="font-serif text-lg font-medium text-[#14212B]">Office Correspondence</h2>
         <dl className="mt-4 divide-y divide-[#E5E0D5] text-sm">
-          <div className="py-3">
-            <dt className="text-xs text-[#4A5B68]">Office</dt>
-            <dd className="mt-0.5 text-[#14212B]">
-              Office of the Vice Chancellor, Atria University, Bengaluru, India
-            </dd>
-          </div>
+          {officeLine && (
+            <div className="py-3">
+              <dt className="text-xs text-[#4A5B68]">Office</dt>
+              <dd className="mt-0.5 text-[#14212B]">
+                Office of the Vice Chancellor, {officeLine}
+              </dd>
+            </div>
+          )}
           <div className="py-3">
             <dt className="text-xs text-[#4A5B68]">Default Time Zone</dt>
             <dd className="mt-0.5 font-mono text-xs text-[#14212B]">Asia/Kolkata (IST, UTC+5:30)</dd>
@@ -29,7 +35,7 @@ export function ConnectSidebar() {
         <h2 className="font-serif text-lg font-medium text-[#14212B]">Privacy Notice</h2>
         <p className="mt-2.5 text-xs leading-relaxed text-[#4A5B68]">
           Contact and meeting-request details are collected strictly to evaluate and coordinate
-          your enquiry. Records are restricted to authorized VC Office personnel, excluded from
+          your enquiry. Records are restricted to authorized office personnel, excluded from
           public search and APIs, and retained in accordance with institutional privacy
           governance.
         </p>

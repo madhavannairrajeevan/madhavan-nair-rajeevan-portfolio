@@ -451,24 +451,19 @@ export async function loadPortfolioStateFromSupabase(): Promise<PortfolioDatabas
     const authMeta = (authMetaSetting?.value ?? {}) as {
       adminBootstrapped?: boolean;
       sessionSecret?: string;
-      profilesFallback?: UserProfile[];
-      credentialsFallback?: PortfolioDatabase['credentials'];
     };
 
     const hasSupabaseSuperAdmin = profiles.some(
       (p) => p.role === 'super_admin' && p.status === 'active'
     );
 
-    const effectiveProfiles =
-      profiles.length > 0 ? profiles : authMeta.profilesFallback ?? [];
-
     return {
       schemaVersion: 2,
       adminBootstrapped: Boolean(authMeta.adminBootstrapped) || hasSupabaseSuperAdmin,
       sessionSecret: authMeta.sessionSecret,
       revokedSessions: [],
-      profiles: effectiveProfiles,
-      credentials: authMeta.credentialsFallback ?? [],
+      profiles,
+      credentials: [],
       contentItems,
       assets,
       meetingRequests,
@@ -527,8 +522,6 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
         value: {
           adminBootstrapped: db.adminBootstrapped,
           sessionSecret: db.sessionSecret,
-          profilesFallback: db.profiles,
-          credentialsFallback: db.credentials,
         },
         updated_by: db.siteSettings.updatedBy || 'system',
         updated_at: now,

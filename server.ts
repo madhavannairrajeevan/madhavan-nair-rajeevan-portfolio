@@ -55,6 +55,7 @@ import {
 } from './server/store.ts';
 import {
   checkDistributedRateLimitInSupabase,
+  deleteMeetingOrEnquiryRecordsFromSupabase,
   deleteSupabaseAdminUser,
   downloadAssetFromSupabaseStorage,
   enrollSupabaseTotpFactor,
@@ -788,16 +789,16 @@ app.post('/api/auth/bootstrap', async (req, res) => {
     return;
   }
 
-  const adminProfile = db.profiles.find((p) => p.id === 'usr-super-admin');
+  let adminProfile = db.profiles.find((p) => p.id === 'usr-super-admin' || p.role === 'super_admin');
   const now = new Date().toISOString();
-  let effectiveAdminId = 'usr-super-admin';
+  let effectiveAdminId = adminProfile?.id || 'usr-super-admin';
   let supaAccessToken: string | undefined;
 
   if (isSupabaseConfigured()) {
     const provisioned = await provisionSupabaseAuthUser({
       email,
       password,
-      displayName: adminProfile?.displayName || displayName || 'Office Super Administrator',
+      displayName: displayName || adminProfile?.displayName || 'Office Super Administrator',
       role: 'super_admin',
     });
     if (provisioned.ok && provisioned.userId) {
@@ -813,7 +814,19 @@ app.post('/api/auth/bootstrap', async (req, res) => {
     adminProfile.id = effectiveAdminId;
     adminProfile.email = email;
     adminProfile.displayName = displayName || 'Office Super Administrator';
+    adminProfile.status = 'active';
     adminProfile.updatedAt = now;
+  } else {
+    adminProfile = {
+      id: effectiveAdminId,
+      email,
+      displayName: displayName || 'Office Super Administrator',
+      role: 'super_admin',
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.profiles.push(adminProfile);
   }
 
   const { salt, hash } = hashPassword(password);
@@ -1730,6 +1743,54 @@ app.patch('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:m
   saveDb(db);
 
   res.json({ item });
+});
+
+app.delete('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:manage'), async (req: AuthRequest, res) => {
+  const db = getDb();
+  const idx = db.meetingRequests.findIndex((m) => m.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Meeting request not found.' });
+    return;
+  }
+  const [removed] = db.meetingRequests.splice(idx, 1);
+  if (isSupabaseConfigured()) {
+    await deleteMeetingOrEnquiryRecordsFromSupabase('meeting_requests', [removed.id]);
+  }
+  recordAuditLog(db, {
+    actorId: req.authUser!.id,
+    actorName: req.authUser!.displayName,
+    actorRole: req.authUser!.role,
+    action: 'MEETING_DELETED',
+    targetType: 'meeting_request',
+    targetId: removed.referenceCode,
+    summary: `Removed meeting request ${removed.referenceCode} (${removed.requesterName}).`,
+  });
+  saveDb(db);
+  res.json({ ok: true, deletedId: removed.id });
+});
+
+app.delete('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:manage'), async (req: AuthRequest, res) => {
+  const db = getDb();
+  const idx = db.enquiries.findIndex((e) => e.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Enquiry not found.' });
+    return;
+  }
+  const [removed] = db.enquiries.splice(idx, 1);
+  if (isSupabaseConfigured()) {
+    await deleteMeetingOrEnquiryRecordsFromSupabase('enquiries', [removed.id]);
+  }
+  recordAuditLog(db, {
+    actorId: req.authUser!.id,
+    actorName: req.authUser!.displayName,
+    actorRole: req.authUser!.role,
+    action: 'ENQUIRY_DELETED',
+    targetType: 'enquiry',
+    targetId: removed.referenceCode,
+    summary: `Removed enquiry ${removed.referenceCode} (${removed.name}).`,
+  });
+  saveDb(db);
+  res.json({ ok: true, deletedId: removed.id });
 });
 
 // MEDIA LIBRARY / FILE UPLOADS

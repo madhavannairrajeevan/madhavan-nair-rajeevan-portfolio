@@ -2,7 +2,6 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { type PublicOverviewResponse } from '../lib/api';
 import { Link } from '@tanstack/react-router';
 import { EditorialImage } from '../components/EditorialImage';
-import officialPortrait from '../assets/images/citations.jpg';
 
 export function HomePage({ initialData }: { initialData?: PublicOverviewResponse }) {
   if (!initialData) {
@@ -31,16 +30,8 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
   } = initialData;
   const portraitSrc = profile.portraitAssetId
     ? `/api/assets/${profile.portraitAssetId}`
-    : officialPortrait;
-  const highlights =
-    profile.highlights && profile.highlights.length > 0
-      ? profile.highlights
-      : [
-          { label: 'Current Appointment', value: 'Vice Chancellor, Atria University' },
-          { label: 'Government Service', value: 'Former Secretary, Ministry of Earth Sciences' },
-          { label: 'National Science Academies', value: 'Fellow — INSA, IASc & NASI' },
-          { label: 'Primary Domains', value: 'Monsoon Dynamics, Climate Data & Deep Ocean' },
-        ];
+    : null;
+  const highlights = profile.highlights ?? [];
 
   return (
     <div>
@@ -110,7 +101,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
             <div className="mx-auto flex w-full max-w-sm flex-col lg:col-span-5 lg:mx-0 lg:max-w-none">
               <EditorialImage
                 src={portraitSrc}
-                alt={`Portrait of ${profile.fullName}, Vice Chancellor of Atria University`}
+                alt={`Portrait of ${profile.fullName}${profile.institution ? `, ${profile.institution}` : ''}`}
                 aspectClass="aspect-square w-full flex-1"
                 className="flex flex-1 flex-col overflow-hidden border border-[#E5E0D5] bg-white"
                 imgClassName="object-top"
@@ -124,9 +115,11 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
                     <p className="font-serif text-base font-medium text-[#14212B]">
                       {profile.fullName}
                     </p>
-                    <p className="mt-0.5 text-xs text-[#4A5B68]">
-                      Atmospheric Science · Climate · Meteorology · Atria University
-                    </p>
+                    {profile.institution && (
+                      <p className="mt-0.5 text-xs text-[#4A5B68]">
+                        {profile.institution}{profile.location ? ` · ${profile.location}` : ''}
+                      </p>
+                    )}
                   </>
                 }
               />
@@ -134,16 +127,18 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
           </div>
 
           {/* Institutional Affiliation & Recognition Strip (CMS-driven) */}
-          <div className="mt-12 grid gap-6 border-t border-[#E5E0D5] pt-8 sm:grid-cols-2 lg:grid-cols-4">
-            {highlights.map((item, idx) => (
-              <div key={idx}>
-                <p className="text-xs font-medium text-[#4A5B68]">{item.label}</p>
-                <p className="mt-1 font-serif text-base font-medium text-[#14212B]">
-                  {item.value}
-                </p>
-              </div>
-            ))}
-          </div>
+          {highlights.length > 0 && (
+            <div className="mt-12 grid gap-6 border-t border-[#E5E0D5] pt-8 sm:grid-cols-2 lg:grid-cols-4">
+              {highlights.map((item, idx) => (
+                <div key={idx}>
+                  <p className="text-xs font-medium text-[#4A5B68]">{item.label}</p>
+                  <p className="mt-1 font-serif text-base font-medium text-[#14212B]">
+                    {item.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
