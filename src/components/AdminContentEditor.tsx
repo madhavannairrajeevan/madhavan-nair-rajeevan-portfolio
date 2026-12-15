@@ -71,10 +71,10 @@ export function AdminContentEditor({
   const [researchArea, setResearchArea] = useState(
     initialItem?.publication?.researchArea ||
       initialItem?.research?.researchArea ||
-      'Monsoon Dynamics & Prediction'
+      ''
   );
   const [authorsText, setAuthorsText] = useState(
-    initialItem?.publication?.authors.map((a) => a.authorName).join(', ') || 'M. N. Rajeevan'
+    initialItem?.publication?.authors.map((a) => a.authorName).join(', ') || ''
   );
   const [pdfAssetId, setPdfAssetId] = useState<string>(initialItem?.publication?.pdfAssetId || '');
   const [pdfAuthorized, setPdfAuthorized] = useState(
@@ -85,8 +85,8 @@ export function AdminContentEditor({
   const [collaboratorsText, setCollaboratorsText] = useState(
     (initialItem?.research?.collaborators || []).join(', ')
   );
-  const [startDate, setStartDate] = useState(initialItem?.research?.startDate || '2024');
-  const [endDate, setEndDate] = useState(initialItem?.research?.endDate || 'Ongoing');
+  const [startDate, setStartDate] = useState(initialItem?.research?.startDate || '');
+  const [endDate, setEndDate] = useState(initialItem?.research?.endDate || '');
   const [projectStatus, setProjectStatus] = useState<
     'Active' | 'Completed' | 'Institutional Program'
   >(initialItem?.research?.projectStatus || 'Active');

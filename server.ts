@@ -2532,9 +2532,11 @@ function injectRouteSeoIntoHtml(html: string, req: Request): string {
   const baseUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   const canonicalUrl = `${baseUrl}${reqPath}`;
 
-  let title = 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio';
+  const profileName = db.siteSettings.profile.fullName || 'Academic Portfolio';
+  let title = `${profileName} — Academic & Professional Portfolio`;
   let description =
-    'Official academic and professional portfolio of Dr. Madhavan Nair Rajeevan — climate research, peer-reviewed publications, lectures, leadership, and office enquiries.';
+    db.siteSettings.profile.heroStatement ||
+    `Official academic and professional portfolio of ${profileName}.`;
   let extraJsonLd: Record<string, unknown> | null = null;
 
   const detailMatch = reqPath.match(/^\/(publications|research|articles|media)\/([^/]+)$/);
@@ -2542,7 +2544,7 @@ function injectRouteSeoIntoHtml(html: string, req: Request): string {
     const slug = decodeURIComponent(detailMatch[2]);
     const item = db.contentItems.find((i) => i.slug === slug && i.status === 'published');
     if (item) {
-      title = `${item.title} — Dr. Madhavan Nair Rajeevan`;
+      title = `${item.title} — ${profileName}`;
       description = item.summary || description;
       if (item.contentType === 'publication' && item.publication) {
         extraJsonLd = {
@@ -2562,19 +2564,19 @@ function injectRouteSeoIntoHtml(html: string, req: Request): string {
           headline: item.title,
           description: item.summary,
           datePublished: item.publishedAt || item.createdAt,
-          author: { '@type': 'Person', name: 'Dr. Madhavan Nair Rajeevan' },
+          author: { '@type': 'Person', name: profileName },
           url: canonicalUrl,
         };
       }
     }
   } else if (reqPath === '/about') {
-    title = 'About & Career — Dr. Madhavan Nair Rajeevan';
+    title = `About & Career — ${profileName}`;
   } else if (reqPath === '/publications') {
-    title = 'Publications Archive — Dr. Madhavan Nair Rajeevan';
+    title = `Publications Archive — ${profileName}`;
   } else if (reqPath === '/research') {
-    title = 'Research Programs — Dr. Madhavan Nair Rajeevan';
+    title = `Research Programs — ${profileName}`;
   } else if (reqPath === '/connect') {
-    title = 'Connect & Request a Meeting — Office of Dr. Madhavan Nair Rajeevan';
+    title = `Connect & Request a Meeting — Office of ${profileName}`;
   }
 
   let updated = html
