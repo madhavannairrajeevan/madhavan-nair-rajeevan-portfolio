@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Search } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import type { ContentItem } from '../shared/types';
@@ -67,6 +67,26 @@ function RelatedContentLink({ item }: { item: ContentItem }) {
 export function BlogListPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
   const [query, setQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState<string>('All');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const param = new URLSearchParams(window.location.search).get('tag');
+    if (param) {
+      setSelectedTag(param);
+    }
+  }, []);
+
+  const handleSelectTag = (tag: string) => {
+    setSelectedTag(tag);
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (tag === 'All') {
+      url.searchParams.delete('tag');
+    } else {
+      url.searchParams.set('tag', tag);
+    }
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  };
 
   const availableTags = useMemo(() => {
     const tags = new Set<string>();
@@ -138,7 +158,7 @@ export function BlogListPage({ initialItems = [] }: { initialItems?: ContentItem
             <button
               key={tag}
               type="button"
-              onClick={() => setSelectedTag(tag)}
+              onClick={() => handleSelectTag(tag)}
               className={`px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                 selectedTag === tag
                   ? 'bg-[#0F5C5E] text-white'

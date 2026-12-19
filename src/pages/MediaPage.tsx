@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Play } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { EditorialImage } from '../components/EditorialImage';
@@ -10,6 +10,26 @@ export function MediaListPage({ initialItems = [] }: { initialItems?: ContentIte
   const items = initialItems;
   const [activeType, setActiveType] = useState<string>('All');
   const loading = false;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const param = new URLSearchParams(window.location.search).get('type');
+    if (param && (MEDIA_FILTERS as readonly string[]).includes(param)) {
+      setActiveType(param);
+    }
+  }, []);
+
+  const handleSelectType = (type: string) => {
+    setActiveType(type);
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (type === 'All') {
+      url.searchParams.delete('type');
+    } else {
+      url.searchParams.set('type', type);
+    }
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  };
 
   const filtered =
     activeType === 'All'
@@ -34,7 +54,7 @@ export function MediaListPage({ initialItems = [] }: { initialItems?: ContentIte
           <button
             key={type}
             type="button"
-            onClick={() => setActiveType(type)}
+            onClick={() => handleSelectType(type)}
             className={`px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
               activeType === type
                 ? 'bg-[#0F5C5E] text-white'
@@ -57,7 +77,7 @@ export function MediaListPage({ initialItems = [] }: { initialItems?: ContentIte
           <p className="font-serif text-xl text-[#14212B]">No media items in this category yet.</p>
           <button
             type="button"
-            onClick={() => setActiveType('All')}
+            onClick={() => handleSelectType('All')}
             className="mt-3 text-sm text-[#0F5C5E] hover:underline"
           >
             View all media

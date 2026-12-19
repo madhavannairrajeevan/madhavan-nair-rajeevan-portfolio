@@ -12,10 +12,13 @@ const GALLERY_CATEGORIES = [
 ] as const;
 
 function resolveGallerySrc(item: ContentItem): string | null {
+  if (item.gallery?.imageUrl) {
+    return item.gallery.imageUrl;
+  }
   if (item.gallery?.assetId) {
     return `/api/assets/${encodeURIComponent(item.gallery.assetId)}`;
   }
-  return item.gallery?.imageUrl || null;
+  return null;
 }
 
 export function GalleryPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
@@ -23,6 +26,26 @@ export function GalleryPage({ initialItems = [] }: { initialItems?: ContentItem[
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const loading = false;
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const param = new URLSearchParams(window.location.search).get('category');
+    if (param && (GALLERY_CATEGORIES as readonly string[]).includes(param)) {
+      setActiveCategory(param);
+    }
+  }, []);
+
+  const handleSelectCategory = (category: string) => {
+    setActiveCategory(category);
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (category === 'All') {
+      url.searchParams.delete('category');
+    } else {
+      url.searchParams.set('category', category);
+    }
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  };
 
   const filtered =
     activeCategory === 'All'
@@ -75,7 +98,7 @@ export function GalleryPage({ initialItems = [] }: { initialItems?: ContentItem[
           <button
             key={category}
             type="button"
-            onClick={() => setActiveCategory(category)}
+            onClick={() => handleSelectCategory(category)}
             className={`px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
               activeCategory === category
                 ? 'bg-[#0F5C5E] text-white'
@@ -103,7 +126,7 @@ export function GalleryPage({ initialItems = [] }: { initialItems?: ContentItem[
           </p>
           <button
             type="button"
-            onClick={() => setActiveCategory('All')}
+            onClick={() => handleSelectCategory('All')}
             className="mt-4 text-sm font-medium text-[#0F5C5E] hover:underline"
           >
             View all photographs

@@ -42,6 +42,23 @@ import type {
 
 type AdminTab = 'overview' | 'content' | 'profile' | 'meetings' | 'assets' | 'users' | 'settings' | 'audit';
 
+const VALID_ADMIN_TABS: ReadonlySet<AdminTab> = new Set<AdminTab>([
+  'overview',
+  'content',
+  'profile',
+  'meetings',
+  'assets',
+  'users',
+  'settings',
+  'audit',
+]);
+
+function readInitialAdminTab(): AdminTab {
+  if (typeof window === 'undefined') return 'overview';
+  const param = new URLSearchParams(window.location.search).get('tab');
+  return param && VALID_ADMIN_TABS.has(param as AdminTab) ? (param as AdminTab) : 'overview';
+}
+
 function roleLabel(role: UserRole): string {
   switch (role) {
     case 'super_admin':
@@ -67,7 +84,31 @@ export function AdminPortalPage({
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
 
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const [tab, setTab] = useState<AdminTab>(readInitialAdminTab);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (tab === 'overview') {
+      url.searchParams.delete('tab');
+    } else {
+      url.searchParams.set('tab', tab);
+    }
+    const nextSearch = url.searchParams.toString();
+    const nextUrl = `${url.pathname}${nextSearch ? `?${nextSearch}` : ''}${url.hash}`;
+    if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+      window.history.replaceState(window.history.state, '', nextUrl);
+    }
+  }, [tab]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      setTab(readInitialAdminTab());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
   const [analytics, setAnalytics] = useState<AdminAnalyticsSummary | null>(null);
   const [contentItems, setContentItems] = useState<ContentItem[]>([]);
