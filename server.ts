@@ -95,6 +95,14 @@ export const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
+app.get('/api/webhooks/resend-inbound', (_req, res) => {
+  res.status(200).json({
+    ok: true,
+    endpoint: '/api/webhooks/resend-inbound',
+    message: 'Resend inbound webhook is active. Send signed POST requests only.',
+  });
+});
+
 // Resend inbound email webhook (must run BEFORE express.json to verify raw body signature)
 app.post(
   '/api/webhooks/resend-inbound',
