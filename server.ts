@@ -283,6 +283,19 @@ function getClientIp(req: Request): string {
   return req.socket.remoteAddress ?? 'unknown';
 }
 
+function getDirectPublicAssetUrl(value?: string | null): string | null | undefined {
+  if (!value || !isSupabaseConfigured() || !process.env.SUPABASE_URL) return value;
+  const match = value.match(/^\/api\/assets\/([^/?#]+)$/);
+  if (!match) return value;
+  const db = getDb();
+  const asset = db.assets.find((a) => a.id === match[1]);
+  if (!asset) return value;
+  const base = process.env.SUPABASE_URL.trim().replace(/\/+$/, '');
+  return `${base}/storage/v1/object/public/${encodeURIComponent(
+    SUPABASE_PUBLIC_BUCKET
+  )}/${encodeURIComponent(asset.storagePath)}`;
+}
+
 function sanitizePublicProfile(dbProfile: ReturnType<typeof getDb>['siteSettings']['profile']) {
   return { ...dbProfile };
 }
@@ -294,6 +307,24 @@ function sanitizePublicContent(item: ContentItem): ContentItem {
       ? {
           ...item.publication,
           pdfAssetId: item.publication.pdfAuthorizedForPublic ? item.publication.pdfAssetId : null,
+        }
+      : undefined,
+    research: item.research
+      ? {
+          ...item.research,
+          imageUrl: getDirectPublicAssetUrl(item.research.imageUrl) ?? undefined,
+        }
+      : undefined,
+    media: item.media
+      ? {
+          ...item.media,
+          thumbnailUrl: getDirectPublicAssetUrl(item.media.thumbnailUrl) ?? undefined,
+        }
+      : undefined,
+    gallery: item.gallery
+      ? {
+          ...item.gallery,
+          imageUrl: getDirectPublicAssetUrl(item.gallery.imageUrl) || '',
         }
       : undefined,
     resource: item.resource
@@ -376,6 +407,11 @@ app.get('/sitemap.xml', (req, res) => {
 // ============================================================================
 // PUBLIC PORTFOLIO APIs (Read-only, strictly published items only)
 // ============================================================================
+app.use('/api/public', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+  next();
+});
+
 app.get('/api/public/overview', (_req, res) => {
   const db = getDb();
   const published = db.contentItems
