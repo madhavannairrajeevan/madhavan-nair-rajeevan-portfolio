@@ -338,9 +338,15 @@ export const api = {
   updateMeeting: (
     token: string,
     id: string,
-    payload: { status?: MeetingStatus; internalNotes?: string; assignedTo?: string }
+    payload: {
+      status?: MeetingStatus;
+      internalNotes?: string;
+      assignedTo?: string;
+      notifyRequester?: boolean;
+      requesterMessage?: string;
+    }
   ) =>
-    requestJson<{ item: MeetingRequestRecord }>(
+    requestJson<{ item: MeetingRequestRecord; emailNotification?: { notificationStatus: NotificationStatus; notificationLog: string } }>(
       `/api/admin/meetings/${encodeURIComponent(id)}`,
       { method: 'PATCH', body: JSON.stringify(payload) },
       token

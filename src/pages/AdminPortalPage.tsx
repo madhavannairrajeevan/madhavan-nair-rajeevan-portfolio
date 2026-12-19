@@ -258,15 +258,27 @@ export function AdminPortalPage({
     }
   };
 
-  const handleSaveMeetingUpdate = async () => {
+  const handleSaveMeetingUpdate = async (options?: {
+    notifyRequester: boolean;
+    requesterMessage: string;
+  }) => {
     if (!token || !user || !selectedMeeting) return;
     try {
       const res = await api.updateMeeting(token, selectedMeeting.id, {
         status: meetingStatusDraft,
         internalNotes: meetingNoteDraft,
+        notifyRequester: Boolean(options?.notifyRequester),
+        requesterMessage: options?.requesterMessage || undefined,
       });
       setSelectedMeeting(res.item);
-      showNotice('success', `Meeting ${res.item.referenceCode} updated to ${res.item.status}.`);
+      setMeetings((prev) => prev.map((m) => (m.id === res.item.id ? res.item : m)));
+      const note = res.emailNotification
+        ? ` (${res.emailNotification.notificationLog})`
+        : '';
+      showNotice(
+        res.emailNotification?.notificationStatus === 'failed' ? 'error' : 'success',
+        `Meeting ${res.item.referenceCode} updated to ${res.item.status}.${note}`
+      );
       await loadDashboardData(token, user);
     } catch (err) {
       showNotice('error', err instanceof ApiError ? err.message : 'Could not update meeting.');
@@ -312,6 +324,7 @@ export function AdminPortalPage({
     if (!token || !user) return null;
     try {
       const res = await api.updateEnquiry(token, enq.id, payload);
+      setEnquiries((prev) => prev.map((e) => (e.id === res.item.id ? res.item : e)));
       showNotice('success', `Enquiry ${res.item.referenceCode} updated to ${res.item.status}.`);
       await loadDashboardData(token, user);
       return res.item;

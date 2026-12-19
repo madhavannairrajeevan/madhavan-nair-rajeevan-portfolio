@@ -57,7 +57,7 @@ export function AdminMeetingsTab({
   meetingNoteDraft: string;
   setMeetingNoteDraft: (value: string) => void;
   retryingEmail: boolean;
-  onSaveMeetingUpdate: () => void;
+  onSaveMeetingUpdate: (options?: { notifyRequester: boolean; requesterMessage: string }) => void;
   onRetryNotification: () => void;
   onDeleteMeeting: (mtg: MeetingRequestRecord) => Promise<void>;
   onSaveEnquiryUpdate: (
@@ -69,6 +69,8 @@ export function AdminMeetingsTab({
   const canManage = canPerformRoleAction(userRole, 'meetings:manage');
   const [confirmDeleteMeetingId, setConfirmDeleteMeetingId] = useState<string | null>(null);
   const [deletingMeeting, setDeletingMeeting] = useState(false);
+  const [notifyRequester, setNotifyRequester] = useState(false);
+  const [requesterMessage, setRequesterMessage] = useState('');
 
   const [enquiryStatusFilter, setEnquiryStatusFilter] = useState('');
   const [selectedEnquiry, setSelectedEnquiry] = useState<EnquiryRecord | null>(null);
@@ -176,6 +178,8 @@ export function AdminMeetingsTab({
                   onClick={() => {
                     onSelectMeeting(mtg);
                     setConfirmDeleteMeetingId(null);
+                    setNotifyRequester(false);
+                    setRequesterMessage('');
                   }}
                   className={`block w-full px-5 py-4 text-left transition-colors ${
                     selectedMeeting?.id === mtg.id ? 'bg-[#F2EFE8]' : 'hover:bg-[#FBF9F4]'
@@ -271,7 +275,17 @@ export function AdminMeetingsTab({
                     <select
                       id="mtg-status-select"
                       value={meetingStatusDraft}
-                      onChange={(e) => setMeetingStatusDraft(e.target.value as MeetingStatus)}
+                      onChange={(e) => {
+                        const next = e.target.value as MeetingStatus;
+                        setMeetingStatusDraft(next);
+                        if (
+                          ['Confirmed', 'Declined', 'Proposed', 'More Information Required'].includes(
+                            next
+                          )
+                        ) {
+                          setNotifyRequester(true);
+                        }
+                      }}
                       className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
                     >
                       {MEETING_STATUSES.map((st) => (
@@ -283,7 +297,7 @@ export function AdminMeetingsTab({
                   </div>
                   <div>
                     <label htmlFor="mtg-notes" className="block text-xs font-medium text-[#14212B]">
-                      Internal Office Notes
+                      Internal Office Notes (private)
                     </label>
                     <textarea
                       id="mtg-notes"
@@ -293,13 +307,37 @@ export function AdminMeetingsTab({
                       className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
                     />
                   </div>
+                  <div className="space-y-2 border border-[#E5E0D5] bg-[#FBF9F4] p-3">
+                    <label className="flex items-center gap-2 text-xs font-medium text-[#14212B]">
+                      <input
+                        type="checkbox"
+                        checked={notifyRequester}
+                        onChange={(e) => setNotifyRequester(e.target.checked)}
+                      />
+                      <span>Email requester about this status update</span>
+                    </label>
+                    {notifyRequester && (
+                      <textarea
+                        aria-label="Optional message to requester"
+                        rows={2}
+                        placeholder="Optional message included in the email (e.g. Zoom link, venue, or alternative slot)..."
+                        value={requesterMessage}
+                        onChange={(e) => setRequesterMessage(e.target.value)}
+                        className="w-full border border-[#E5E0D5] bg-white px-3 py-2 text-xs"
+                      />
+                    )}
+                  </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
-                      onClick={onSaveMeetingUpdate}
+                      onClick={() => {
+                        onSaveMeetingUpdate({ notifyRequester, requesterMessage });
+                        setRequesterMessage('');
+                        setNotifyRequester(false);
+                      }}
                       className="bg-[#0F5C5E] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B4648]"
                     >
-                      Save Status &amp; Notes
+                      {notifyRequester ? 'Save & Email Requester' : 'Save Status & Notes'}
                     </button>
 
                     {confirmDeleteMeetingId === selectedMeeting.id ? (

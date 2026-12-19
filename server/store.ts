@@ -106,8 +106,8 @@ export function createEmptyDatabase(): PortfolioDatabase {
       updatedAt: now,
     },
     counters: {
-      meetingSeq: 100,
-      enquirySeq: 100,
+      meetingSeq: 0,
+      enquirySeq: 0,
     },
   };
 }
@@ -193,6 +193,24 @@ export function saveDb(db: PortfolioDatabase): void {
   if (isSupabaseConfigured()) {
     void syncPortfolioStateToSupabase(db);
   }
+}
+
+export async function saveDbAsync(db: PortfolioDatabase): Promise<void> {
+  cachedDb = db;
+  lastHydratedAt = Date.now();
+  if (!isSupabaseConfigured()) {
+    try {
+      ensureDirectories();
+      const tempPath = `${DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+      fs.writeFileSync(tempPath, JSON.stringify(db, null, 2), 'utf-8');
+      fs.renameSync(tempPath, DB_FILE);
+    } catch (err) {
+      console.error('Local store write failed:', err);
+    }
+    return;
+  }
+
+  await syncPortfolioStateToSupabase(db);
 }
 
 export function recordAuditLog(

@@ -45,6 +45,7 @@ import {
   dispatchMeetingNotification,
   forwardResendInboundEmail,
   getEmailProviderSummary,
+  sendMeetingStatusUpdateEmail,
   sendTestRoutingEmail,
   verifyResendWebhookSignature,
 } from './server/email.ts';
@@ -53,6 +54,7 @@ import {
   hydrateStoreFromSupabase,
   recordAuditLog,
   saveDb,
+  saveDbAsync,
   UPLOADS_DIR,
 } from './server/store.ts';
 import {
@@ -1696,7 +1698,7 @@ app.get('/api/admin/meetings', requireAuth, requirePermission('meetings:view'), 
   res.json({ items, enquiries: db.enquiries });
 });
 
-app.patch('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:manage'), (req: AuthRequest, res) => {
+app.patch('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:manage'), async (req: AuthRequest, res) => {
   const db = getDb();
   const item = db.meetingRequests.find((m) => m.id === req.params.id);
   if (!item) {
@@ -1727,6 +1729,27 @@ app.patch('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:ma
   }
   item.updatedAt = new Date().toISOString();
 
+  const notifyRequester = Boolean(req.body?.notifyRequester);
+  const requesterMessage =
+    typeof req.body?.requesterMessage === 'string' ? req.body.requesterMessage.slice(0, 2000) : '';
+  let emailNotification: { notificationStatus: string; notificationLog: string } | undefined;
+
+  if (notifyRequester) {
+    const emailRes = await sendMeetingStatusUpdateEmail(
+      item,
+      db.siteSettings.routing,
+      item.status,
+      requesterMessage
+    );
+    item.notificationStatus = emailRes.notificationStatus;
+    item.notificationLog = emailRes.notificationLog;
+    item.lastNotificationAttemptAt = new Date().toISOString();
+    emailNotification = {
+      notificationStatus: emailRes.notificationStatus,
+      notificationLog: emailRes.notificationLog,
+    };
+  }
+
   recordAuditLog(db, {
     actorId: req.authUser!.id,
     actorName: req.authUser!.displayName,
@@ -1734,11 +1757,13 @@ app.patch('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:ma
     action: 'MEETING_STATUS_UPDATED',
     targetType: 'meeting_request',
     targetId: item.referenceCode,
-    summary: `Updated ${item.referenceCode} (${item.requesterName}) from ${prevStatus} to ${item.status}.`,
+    summary: `Updated ${item.referenceCode} (${item.requesterName}) from ${prevStatus} to ${item.status}.${
+      emailNotification ? ` ${emailNotification.notificationLog}` : ''
+    }`,
   });
-  saveDb(db);
+  await saveDbAsync(db);
 
-  res.json({ item });
+  res.json({ item, emailNotification });
 });
 
 app.post('/api/admin/meetings/:id/retry-notification', requireAuth, requirePermission('meetings:manage'), async (req: AuthRequest, res) => {
@@ -1783,7 +1808,7 @@ app.post('/api/admin/meetings/:id/retry-notification', requireAuth, requirePermi
   res.json({ item });
 });
 
-app.patch('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:manage'), (req: AuthRequest, res) => {
+app.patch('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:manage'), async (req: AuthRequest, res) => {
   const db = getDb();
   const item = db.enquiries.find((e) => e.id === req.params.id);
   if (!item) {
@@ -1807,7 +1832,7 @@ app.patch('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:m
     targetId: item.referenceCode,
     summary: `Updated enquiry ${item.referenceCode} status to ${item.status}.`,
   });
-  saveDb(db);
+  await saveDbAsync(db);
 
   res.json({ item });
 });
@@ -1832,7 +1857,7 @@ app.delete('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:m
     targetId: removed.referenceCode,
     summary: `Removed meeting request ${removed.referenceCode} (${removed.requesterName}).`,
   });
-  saveDb(db);
+  await saveDbAsync(db);
   res.json({ ok: true, deletedId: removed.id });
 });
 
@@ -1856,7 +1881,7 @@ app.delete('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:
     targetId: removed.referenceCode,
     summary: `Removed enquiry ${removed.referenceCode} (${removed.name}).`,
   });
-  saveDb(db);
+  await saveDbAsync(db);
   res.json({ ok: true, deletedId: removed.id });
 });
 

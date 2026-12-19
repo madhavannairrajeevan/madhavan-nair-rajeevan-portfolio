@@ -276,6 +276,109 @@ export async function dispatchMeetingNotification(
   };
 }
 
+export async function sendMeetingStatusUpdateEmail(
+  request: Pick<
+    MeetingRequestRecord,
+    'referenceCode' | 'requesterName' | 'requesterEmail' | 'purpose' | 'meetingMode' | 'preferredSlots'
+  >,
+  routing: RoutingSettings,
+  newStatus: MeetingRequestRecord['status'],
+  customNote?: string
+): Promise<NotificationResult> {
+  const summary = getEmailProviderSummary();
+  if (!summary.configured) {
+    return {
+      routedRecipient: request.requesterEmail,
+      notificationStatus: 'logged_pending_smtp',
+      notificationLog: `Status updated to ${newStatus}. Configure RESEND_API_KEY + EMAIL_FROM to send status update emails.`,
+    };
+  }
+
+  const officeReplyTo = resolveRoutingRecipient(routing) || undefined;
+  const cleanNote = customNote ? customNote.trim().slice(0, 2000) : '';
+  const slotsText = request.preferredSlots
+    .map((s) => `${s.date} (${s.startTime}–${s.endTime} ${s.timezone})`)
+    .join('; ');
+
+  let subject = `Meeting Request Update (${request.referenceCode}) — ${newStatus}`;
+  let lead = `Your meeting request (${request.referenceCode}) regarding "${request.purpose}" has been updated to: ${newStatus}.`;
+  if (newStatus === 'Confirmed') {
+    subject = `Meeting Confirmed (${request.referenceCode}) — Office of Dr. M. N. Rajeevan`;
+    lead = `We are pleased to confirm your meeting request (${request.referenceCode}) regarding "${request.purpose}".`;
+  } else if (newStatus === 'Declined') {
+    subject = `Update on Meeting Request (${request.referenceCode}) — Office of Dr. M. N. Rajeevan`;
+    lead = `Thank you for reaching out regarding "${request.purpose}". Unfortunately, we are unable to accommodate this meeting request (${request.referenceCode}) at this time.`;
+  } else if (newStatus === 'Proposed') {
+    subject = `Alternative Time Proposed (${request.referenceCode}) — Office of Dr. M. N. Rajeevan`;
+    lead = `Regarding your meeting request (${request.referenceCode}) for "${request.purpose}", the office would like to propose an alternative time slot.`;
+  } else if (newStatus === 'More Information Required') {
+    subject = `More Information Requested (${request.referenceCode}) — Office of Dr. M. N. Rajeevan`;
+    lead = `Before finalizing your meeting request (${request.referenceCode}) regarding "${request.purpose}", the office would appreciate a few additional details.`;
+  }
+
+  const textLines = [
+    `Dear ${request.requesterName},`,
+    ``,
+    lead,
+    ...(cleanNote ? [``, `Message from the Office:`, cleanNote] : []),
+    ...(slotsText ? [``, `Recorded Time Slot(s): ${slotsText}`] : []),
+    ``,
+    `With regards,`,
+    `Office of Dr. Madhavan Nair Rajeevan`,
+  ];
+
+  const html = `
+    <div style="font-family: Georgia, serif; color: #14212B; max-width: 600px;">
+      <p style="font-size: 12px; color: #0F5C5E; letter-spacing: 0.04em;">OFFICE OF DR. MADHAVAN NAIR RAJEEVAN</p>
+      <h2 style="margin: 8px 0 16px;">${escapeHtml(newStatus)} — ${escapeHtml(request.referenceCode)}</h2>
+      <p style="font-family: sans-serif; font-size: 14px; line-height: 1.6;">
+        Dear ${escapeHtml(request.requesterName)},<br/><br/>
+        ${escapeHtml(lead)}
+      </p>
+      ${
+        cleanNote
+          ? `<div style="font-family: sans-serif; font-size: 14px; line-height: 1.6; background: #FBF9F4; border: 1px solid #E5E0D5; padding: 12px; margin: 16px 0;">
+               <strong>Message from the Office:</strong><br/>
+               ${escapeHtml(cleanNote).replace(/\n/g, '<br/>')}
+             </div>`
+          : ''
+      }
+      ${
+        slotsText
+          ? `<p style="font-family: sans-serif; font-size: 13px; color: #4A5B68;">
+               <strong>Recorded Time Slot(s):</strong> ${escapeHtml(slotsText)}
+             </p>`
+          : ''
+      }
+      <p style="font-family: sans-serif; font-size: 13px; color: #4A5B68; margin-top: 20px;">
+        With regards,<br/>Office of Dr. Madhavan Nair Rajeevan
+      </p>
+    </div>
+  `;
+
+  const delivery = await deliverEmail({
+    to: request.requesterEmail,
+    replyTo: officeReplyTo,
+    subject,
+    text: textLines.join('\n'),
+    html,
+  });
+
+  if (!delivery.delivered) {
+    return {
+      routedRecipient: request.requesterEmail,
+      notificationStatus: 'failed',
+      notificationLog: `Status update email (${newStatus}) to ${request.requesterEmail} failed: ${delivery.error ?? 'Unknown error'}.`,
+    };
+  }
+
+  return {
+    routedRecipient: request.requesterEmail,
+    notificationStatus: 'sent',
+    notificationLog: `Status update email (${newStatus}) sent to ${request.requesterEmail} via ${delivery.provider}.`,
+  };
+}
+
 export async function sendTestRoutingEmail(
   routing: RoutingSettings,
   initiatedBy: string

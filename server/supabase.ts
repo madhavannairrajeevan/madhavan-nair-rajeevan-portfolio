@@ -477,8 +477,8 @@ export async function loadPortfolioStateFromSupabase(): Promise<PortfolioDatabas
       auditLogs,
       analytics: analyticsSetting?.value as AnalyticsSummary | undefined,
       counters: (countersSetting?.value as { meetingSeq: number; enquirySeq: number }) ?? {
-        meetingSeq: 102 + meetingRequests.length,
-        enquirySeq: 101 + enquiries.length,
+        meetingSeq: meetingRequests.length,
+        enquirySeq: enquiries.length,
       },
     };
   } catch (err) {
