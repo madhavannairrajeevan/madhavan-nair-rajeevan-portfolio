@@ -353,7 +353,7 @@ export function MediaListPage({
                   <article key={item.id} className="group flex flex-col">
                     <Link to="/media/$slug" params={{ slug: item.slug }} className="relative block">
                       <EditorialImage
-                        src={item.media?.thumbnailUrl || '/api/assets/ast-university-lecture'}
+                        src={item.media?.thumbnailUrl || null}
                         alt={item.title}
                         aspectClass="aspect-[16/10]"
                       />
@@ -793,7 +793,7 @@ export function MediaDetailPage({ item }: { item: ContentItem | null }) {
           ) : (
             <div className="border border-[#E5E0D5] bg-white">
               <EditorialImage
-                src={media.thumbnailUrl || '/api/assets/ast-university-lecture'}
+                src={media.thumbnailUrl || null}
                 alt={item.title}
                 aspectClass="aspect-[16/9]"
               />

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, Download } from 'lucide-react';
-import { EditorialImage } from '../components/EditorialImage';
 import type { ContentItem } from '../shared/types';
 
 export function TalksEventsPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
@@ -9,24 +8,15 @@ export function TalksEventsPage({ initialItems = [] }: { initialItems?: ContentI
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
-      <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
-        <div className="lg:col-span-7">
-          <p className="text-xs font-medium text-[#0F5C5E]">Speaking &amp; Institutional Engagements</p>
-          <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
-            Talks &amp; Events
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-[#4A5B68]">
-            Selected keynotes, academic symposia, policy dialogues, and university lectures across
-            climate science and higher education leadership.
-          </p>
-        </div>
-        <div className="lg:col-span-5">
-          <EditorialImage
-            src="/api/assets/ast-university-lecture"
-            alt="Sunlit university auditorium and research hall"
-            aspectClass="aspect-[16/9]"
-          />
-        </div>
+      <div className="max-w-3xl">
+        <p className="text-xs font-medium text-[#0F5C5E]">Speaking &amp; Institutional Engagements</p>
+        <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
+          Talks &amp; Events
+        </h1>
+        <p className="mt-4 text-base leading-relaxed text-[#4A5B68]">
+          Selected keynotes, academic symposia, policy dialogues, and university lectures across
+          climate science and higher education leadership.
+        </p>
       </div>
 
       <div className="mt-12 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
