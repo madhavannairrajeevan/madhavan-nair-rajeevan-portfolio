@@ -445,10 +445,12 @@ export function AdminPortalPage({
     }
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAssetCreated = (asset: AssetRecord) => {
+    setAssets((prev) => [asset, ...prev.filter((a) => a.id !== asset.id)]);
+  };
+
+  const handleFileUpload = async (file: File) => {
     if (!token || !user) return;
-    const file = e.target.files?.[0];
-    if (!file) return;
     setUploadProgress(5);
     setUploadStatusMsg(`Preparing "${file.name}"...`);
     const reader = new FileReader();
@@ -484,7 +486,6 @@ export function AdminPortalPage({
         setUploadProgress(null);
         showNotice('error', err instanceof ApiError ? err.message : 'File upload rejected.');
       }
-      e.target.value = '';
     };
     reader.readAsDataURL(file);
   };
@@ -896,6 +897,7 @@ export function AdminPortalPage({
               newContentType={newContentType}
               setNewContentType={setNewContentType}
               onQuickStatus={handleQuickStatus}
+              onAssetCreated={handleAssetCreated}
               onSaved={async (saved) => {
                 setEditingItem(undefined);
                 showNotice('success', `Saved "${saved.title}" (${saved.status}).`);
@@ -906,9 +908,11 @@ export function AdminPortalPage({
 
           {tab === 'profile' && (
             <AdminProfileTab
+              token={token}
               profile={settings?.profile ?? null}
               assets={assets}
               saving={savingProfile}
+              onAssetCreated={handleAssetCreated}
               onSaveProfile={handleSaveProfile}
             />
           )}
@@ -947,7 +951,7 @@ export function AdminPortalPage({
               setUploadCategory={setUploadCategory}
               uploadStatusMsg={uploadStatusMsg}
               uploadProgress={uploadProgress}
-              onFileUpload={handleFileUpload}
+              onFileDrop={handleFileUpload}
               onReplaceAsset={handleReplaceAsset}
               onAssignPortraitOrCv={handleAssignPortraitOrCv}
             />

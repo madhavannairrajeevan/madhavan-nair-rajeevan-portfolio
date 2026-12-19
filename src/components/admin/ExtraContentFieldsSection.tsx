@@ -1,3 +1,4 @@
+import { AssetDropzone } from './AssetDropzone';
 import type { AssetRecord, ContentType } from '../../shared/types';
 import type { validateAndParseMediaUrl } from '../../shared/validation';
 
@@ -28,6 +29,8 @@ export type GalleryCategoryOption =
 export type ProjectStatusOption = 'Active' | 'Completed' | 'Institutional Program';
 
 interface ExtraContentFieldsSectionProps {
+  token: string;
+  onAssetCreated?: (asset: AssetRecord) => void;
   contentType: ContentType;
   researchArea: string;
   setResearchArea: (v: string) => void;
@@ -37,6 +40,8 @@ interface ExtraContentFieldsSectionProps {
   setPressOutlet: (v: string) => void;
   projectStatus: ProjectStatusOption;
   setProjectStatus: (v: ProjectStatusOption) => void;
+  researchImageUrl: string;
+  setResearchImageUrl: (v: string) => void;
   collaboratorsText: string;
   setCollaboratorsText: (v: string) => void;
   startDate: string;
@@ -51,6 +56,8 @@ interface ExtraContentFieldsSectionProps {
   setDuration: (v: string) => void;
   mediaUrl: string;
   setMediaUrl: (v: string) => void;
+  mediaThumbnailUrl: string;
+  setMediaThumbnailUrl: (v: string) => void;
   parsedMedia: ReturnType<typeof validateAndParseMediaUrl> | null;
   eventName: string;
   setEventName: (v: string) => void;
@@ -202,6 +209,40 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
             />
           </div>
         </div>
+        <div className="sm:col-span-2 space-y-2">
+          <label htmlFor="res-e-img" className="block text-xs font-medium text-[#14212B]">
+            Cover Image (Drag &amp; drop, browse, or paste URL)
+          </label>
+          <AssetDropzone
+            compact
+            token={props.token}
+            category="image"
+            accept=".jpg,.jpeg,.png,.webp"
+            label="Drag & drop a cover image here, or click to upload"
+            hint="JPG, PNG, or WebP (max 5 MB)"
+            onUploaded={(asset) => {
+              props.onAssetCreated?.(asset);
+              props.setResearchImageUrl(`/api/assets/${encodeURIComponent(asset.id)}`);
+            }}
+          />
+          <div className="flex items-center gap-3">
+            {props.researchImageUrl && (
+              <img
+                src={props.researchImageUrl}
+                alt="Research cover preview"
+                className="h-12 w-16 shrink-0 border border-[#E5E0D5] bg-[#FBF9F4] object-cover"
+              />
+            )}
+            <input
+              id="res-e-img"
+              type="text"
+              value={props.researchImageUrl}
+              onChange={(e) => props.setResearchImageUrl(e.target.value)}
+              placeholder="https://... or /api/assets/..."
+              className="w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
       </div>
     );
   }
@@ -294,6 +335,40 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
                 : props.parsedMedia.error}
             </p>
           )}
+        </div>
+        <div className="space-y-2">
+          <label htmlFor="med-e-thumb" className="block text-xs font-medium text-[#14212B]">
+            Thumbnail Image (Optional — drag &amp; drop or paste URL)
+          </label>
+          <AssetDropzone
+            compact
+            token={props.token}
+            category="image"
+            accept=".jpg,.jpeg,.png,.webp"
+            label="Drag & drop a thumbnail image here, or click to upload"
+            hint="JPG, PNG, or WebP (max 5 MB)"
+            onUploaded={(asset) => {
+              props.onAssetCreated?.(asset);
+              props.setMediaThumbnailUrl(`/api/assets/${encodeURIComponent(asset.id)}`);
+            }}
+          />
+          <div className="flex items-center gap-3">
+            {props.mediaThumbnailUrl && (
+              <img
+                src={props.mediaThumbnailUrl}
+                alt="Media thumbnail preview"
+                className="h-12 w-16 shrink-0 border border-[#E5E0D5] bg-[#FBF9F4] object-cover"
+              />
+            )}
+            <input
+              id="med-e-thumb"
+              type="text"
+              value={props.mediaThumbnailUrl}
+              onChange={(e) => props.setMediaThumbnailUrl(e.target.value)}
+              placeholder="https://... or /api/assets/..."
+              className="w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            />
+          </div>
         </div>
       </div>
     );
@@ -443,7 +518,7 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
         </div>
         <div>
           <label htmlFor="rsc-e-asset" className="block text-xs font-medium text-[#14212B]">
-            Downloadable PDF (Media Library)
+            Downloadable File (PDF / PPT / PPTX)
           </label>
           <select
             id="rsc-e-asset"
@@ -458,6 +533,20 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
               </option>
             ))}
           </select>
+          <div className="mt-2">
+            <AssetDropzone
+              compact
+              token={props.token}
+              category="document"
+              accept=".pdf,.ppt,.pptx"
+              label="Drag & drop PDF / PPT / PPTX here, or click to upload"
+              hint="Max 5 MB — uploads straight to Supabase Storage & selects automatically"
+              onUploaded={(asset) => {
+                props.onAssetCreated?.(asset);
+                props.setResourceAssetId(asset.id);
+              }}
+            />
+          </div>
           <label className="mt-2 flex items-center gap-2 text-xs text-[#4A5B68]">
             <input
               type="checkbox"
@@ -512,6 +601,38 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
             </select>
           </div>
         </div>
+
+        <AssetDropzone
+          token={props.token}
+          category="image"
+          accept=".jpg,.jpeg,.png,.webp"
+          label="Drag & drop a photograph here, or click to browse"
+          hint="JPG, PNG, or WebP (max 5 MB) — uploads straight to Supabase Storage & selects it"
+          onUploaded={(asset) => {
+            props.onAssetCreated?.(asset);
+            props.setGalleryAssetId(asset.id);
+            props.setGalleryImageUrl(`/api/assets/${encodeURIComponent(asset.id)}`);
+          }}
+        />
+
+        {(props.galleryAssetId || props.galleryImageUrl) && (
+          <div className="flex items-center gap-3 border border-[#E5E0D5] bg-[#FBF9F4] p-2.5 text-xs text-[#4A5B68]">
+            <img
+              src={
+                props.galleryAssetId
+                  ? `/api/assets/${encodeURIComponent(props.galleryAssetId)}?variant=thumb`
+                  : props.galleryImageUrl
+              }
+              alt={props.galleryAltText || 'Selected photo preview'}
+              className="h-14 w-20 shrink-0 border border-[#E5E0D5] bg-white object-cover"
+            />
+            <span className="truncate">
+              {props.galleryAssetId
+                ? `Selected asset: ${props.imageAssets.find((a) => a.id === props.galleryAssetId)?.originalName || props.galleryAssetId}`
+                : props.galleryImageUrl}
+            </span>
+          </div>
+        )}
 
         {!props.galleryAssetId && (
           <div>

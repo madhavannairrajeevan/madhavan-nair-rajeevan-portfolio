@@ -24,6 +24,7 @@ export function AdminContentTab({
   setNewContentType,
   onQuickStatus,
   onSaved,
+  onAssetCreated,
 }: {
   token: string;
   userRole: UserRole;
@@ -39,6 +40,7 @@ export function AdminContentTab({
   setNewContentType: (type: ContentType) => void;
   onQuickStatus: (item: ContentItem, nextStatus: ContentStatus) => void;
   onSaved: (saved: ContentItem) => Promise<void>;
+  onAssetCreated?: (asset: AssetRecord) => void;
 }) {
   const filteredContent = contentItems.filter((item) => {
     if (contentTypeFilter && item.contentType !== contentTypeFilter) return false;
@@ -57,6 +59,7 @@ export function AdminContentTab({
           defaultType={newContentType}
           onCancel={() => setEditingItem(undefined)}
           onSaved={onSaved}
+          onAssetCreated={onAssetCreated}
         />
       ) : (
         <>

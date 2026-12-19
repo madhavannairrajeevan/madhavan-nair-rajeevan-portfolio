@@ -1,6 +1,6 @@
-import React from 'react';
-import { Upload } from 'lucide-react';
+import { useState } from 'react';
 import { canPerformRoleAction } from '../../shared/validation';
+import { AssetDropzone } from './AssetDropzone';
 import type { AssetRecord, UserRole } from '../../shared/types';
 
 export function AdminMediaLibraryTab({
@@ -10,7 +10,7 @@ export function AdminMediaLibraryTab({
   setUploadCategory,
   uploadStatusMsg,
   uploadProgress,
-  onFileUpload,
+  onFileDrop,
   onReplaceAsset,
   onAssignPortraitOrCv,
 }: {
@@ -20,10 +20,13 @@ export function AdminMediaLibraryTab({
   setUploadCategory: (value: AssetRecord['category']) => void;
   uploadStatusMsg: string | null;
   uploadProgress: number | null;
-  onFileUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onFileDrop: (file: File) => void | Promise<void>;
   onReplaceAsset: (asset: AssetRecord, file: File) => void;
   onAssignPortraitOrCv: (asset: AssetRecord, slot: 'portrait' | 'cv') => void;
 }) {
+  const [dragReplaceId, setDragReplaceId] = useState<string | null>(null);
+  const canUpload = canPerformRoleAction(userRole, 'media:upload');
+
   return (
     <div className="space-y-6">
       <div>
@@ -35,65 +38,63 @@ export function AdminMediaLibraryTab({
         </p>
       </div>
 
-      {canPerformRoleAction(userRole, 'media:upload') && (
-        <div className="border border-[#E5E0D5] bg-white p-6">
-          <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
-            <div>
-              <label htmlFor="asset-cat" className="block text-xs font-medium text-[#14212B]">
-                Asset Category
-              </label>
-              <select
-                id="asset-cat"
-                value={uploadCategory}
-                onChange={(e) => setUploadCategory(e.target.value as AssetRecord['category'])}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              >
-                <option value="document">Resource Document (PDF / PPT / PPTX)</option>
-                <option value="portrait">Official Portrait (Image)</option>
-                <option value="cv">Curriculum Vitae (PDF)</option>
-                <option value="image">Editorial Image</option>
-              </select>
-            </div>
-            <div>
-              <label className="inline-flex w-full cursor-pointer items-center justify-center gap-2 bg-[#0F5C5E] px-4 py-2.5 text-xs font-medium text-white hover:bg-[#0B4648]">
-                <Upload className="h-4 w-4" aria-hidden="true" />
-                <span>Choose File to Upload</span>
-                <input
-                  type="file"
-                  accept=".pdf,.ppt,.pptx,.jpg,.jpeg,.png,.webp"
-                  onChange={onFileUpload}
-                  className="sr-only"
-                />
-              </label>
-            </div>
+      {canUpload && (
+        <div className="space-y-4 border border-[#E5E0D5] bg-white p-6">
+          <div className="max-w-sm">
+            <label htmlFor="asset-cat" className="block text-xs font-medium text-[#14212B]">
+              Asset Category
+            </label>
+            <select
+              id="asset-cat"
+              value={uploadCategory}
+              onChange={(e) => setUploadCategory(e.target.value as AssetRecord['category'])}
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            >
+              <option value="document">Resource Document (PDF / PPT / PPTX)</option>
+              <option value="portrait">Official Portrait (Image)</option>
+              <option value="cv">Curriculum Vitae (PDF)</option>
+              <option value="image">Editorial Image</option>
+            </select>
           </div>
-          {uploadStatusMsg && (
-            <div className="mt-3 space-y-1.5">
-              <p className="text-xs text-[#0F5C5E]">{uploadStatusMsg}</p>
-              {uploadProgress !== null && (
-                <div className="h-1.5 w-full overflow-hidden bg-[#E5E0D5]">
-                  <div
-                    className="h-full bg-[#0F5C5E] transition-all duration-150"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
-                </div>
-              )}
-            </div>
-          )}
+          <AssetDropzone
+            label="Drag & drop a file here, or click to browse"
+            hint="Supports PDF, PPT, PPTX, JPG, PNG, and WebP (max 5 MB)"
+            accept=".pdf,.ppt,.pptx,.jpg,.jpeg,.png,.webp"
+            externalProgress={uploadProgress}
+            externalStatus={uploadStatusMsg}
+            onFileSelected={onFileDrop}
+          />
         </div>
       )}
 
       <div className="border border-[#E5E0D5] bg-white">
         {assets.length === 0 ? (
           <p className="p-8 text-center text-sm text-[#4A5B68]">
-            No files uploaded yet. Upload an approved PDF, CV, or official portrait above.
+            No files uploaded yet. Drag &amp; drop an approved PDF, CV, presentation, or photo
+            above.
           </p>
         ) : (
           <div className="divide-y divide-[#E5E0D5]">
             {assets.map((asset) => (
               <div
                 key={asset.id}
-                className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs"
+                onDragOver={(e) => {
+                  if (!canUpload) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'copy';
+                  setDragReplaceId(asset.id);
+                }}
+                onDragLeave={() => setDragReplaceId((cur) => (cur === asset.id ? null : cur))}
+                onDrop={(e) => {
+                  if (!canUpload) return;
+                  e.preventDefault();
+                  setDragReplaceId(null);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) void onReplaceAsset(asset, f);
+                }}
+                className={`flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs transition-colors ${
+                  dragReplaceId === asset.id ? 'bg-[#0F5C5E]/5 ring-1 ring-inset ring-[#0F5C5E]' : ''
+                }`}
               >
                 <div className="flex items-center gap-3.5">
                   {asset.mimeType.startsWith('image/') ? (

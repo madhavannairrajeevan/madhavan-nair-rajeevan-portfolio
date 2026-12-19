@@ -27,6 +27,7 @@ interface AdminContentEditorProps {
   defaultType?: ContentType;
   onSaved: (item: ContentItem) => void;
   onCancel: () => void;
+  onAssetCreated?: (asset: AssetRecord) => void;
 }
 
 export function AdminContentEditor({
@@ -37,6 +38,7 @@ export function AdminContentEditor({
   defaultType = 'publication',
   onSaved,
   onCancel,
+  onAssetCreated,
 }: AdminContentEditorProps) {
   const isEditing = Boolean(initialItem);
   const [contentType, setContentType] = useState<ContentType>(
@@ -99,6 +101,9 @@ export function AdminContentEditor({
   const [projectStatus, setProjectStatus] = useState<
     'Active' | 'Completed' | 'Institutional Program'
   >(initialItem?.research?.projectStatus || 'Active');
+  const [researchImageUrl, setResearchImageUrl] = useState(
+    initialItem?.research?.imageUrl || ''
+  );
 
   // Media fields
   const [mediaType, setMediaType] = useState<
@@ -106,6 +111,9 @@ export function AdminContentEditor({
   >(initialItem?.media?.mediaType || 'YouTube Video');
   const [pressOutlet, setPressOutlet] = useState(initialItem?.pressOutlet || '');
   const [mediaUrl, setMediaUrl] = useState(initialItem?.media?.externalUrl || '');
+  const [mediaThumbnailUrl, setMediaThumbnailUrl] = useState(
+    initialItem?.media?.thumbnailUrl || ''
+  );
   const [duration, setDuration] = useState(initialItem?.media?.duration || '');
   const [recordedDate, setRecordedDate] = useState(
     initialItem?.media?.recordedDate || new Date().toISOString().slice(0, 10)
@@ -244,7 +252,7 @@ export function AdminContentEditor({
         startDate,
         endDate,
         projectStatus,
-        imageUrl: initialItem?.research?.imageUrl || undefined,
+        imageUrl: researchImageUrl.trim() || undefined,
       };
     } else if (contentType === 'media') {
       base.media = {
@@ -254,7 +262,7 @@ export function AdminContentEditor({
         embedUrl: parsedMedia?.embedUrl || null,
         duration: duration.trim() || undefined,
         recordedDate: recordedDate || undefined,
-        thumbnailUrl: initialItem?.media?.thumbnailUrl || undefined,
+        thumbnailUrl: mediaThumbnailUrl.trim() || undefined,
       };
     } else if (contentType === 'talk_event') {
       base.talkEvent = {
@@ -475,6 +483,8 @@ export function AdminContentEditor({
 
         {contentType === 'publication' ? (
           <PublicationFieldsSection
+            token={token}
+            onAssetCreated={onAssetCreated}
             pubType={pubType}
             setPubType={setPubType}
             writingType={writingType}
@@ -508,6 +518,8 @@ export function AdminContentEditor({
           />
         ) : (
           <ExtraContentFieldsSection
+            token={token}
+            onAssetCreated={onAssetCreated}
             contentType={contentType}
             researchArea={researchArea}
             setResearchArea={setResearchArea}
@@ -517,6 +529,8 @@ export function AdminContentEditor({
             setPressOutlet={setPressOutlet}
             projectStatus={projectStatus}
             setProjectStatus={setProjectStatus}
+            researchImageUrl={researchImageUrl}
+            setResearchImageUrl={setResearchImageUrl}
             collaboratorsText={collaboratorsText}
             setCollaboratorsText={setCollaboratorsText}
             startDate={startDate}
@@ -531,6 +545,8 @@ export function AdminContentEditor({
             setDuration={setDuration}
             mediaUrl={mediaUrl}
             setMediaUrl={setMediaUrl}
+            mediaThumbnailUrl={mediaThumbnailUrl}
+            setMediaThumbnailUrl={setMediaThumbnailUrl}
             parsedMedia={parsedMedia}
             eventName={eventName}
             setEventName={setEventName}

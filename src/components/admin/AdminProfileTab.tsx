@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { AssetDropzone } from './AssetDropzone';
 import type {
   AssetRecord,
   CareerMilestone,
@@ -12,14 +13,18 @@ import type {
 } from '../../shared/types';
 
 export function AdminProfileTab({
+  token,
   profile,
   assets,
   saving,
+  onAssetCreated,
   onSaveProfile,
 }: {
+  token: string;
   profile: ProfileSettings | null;
   assets: AssetRecord[];
   saving: boolean;
+  onAssetCreated?: (asset: AssetRecord) => void;
   onSaveProfile: (patch: Partial<ProfileSettings>) => Promise<void>;
 }) {
   const [fullName, setFullName] = useState('');
@@ -262,13 +267,27 @@ export function AdminProfileTab({
               onChange={(e) => setPortraitAssetId(e.target.value)}
               className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
             >
-              <option value="">Default bundled portrait</option>
+              <option value="">No portrait selected</option>
               {imageAssets.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.originalName}
                 </option>
               ))}
             </select>
+            <div className="mt-2">
+              <AssetDropzone
+                compact
+                token={token}
+                category="portrait"
+                accept=".jpg,.jpeg,.png,.webp"
+                label="Drag & drop portrait image here, or click to upload"
+                hint="JPG, PNG, or WebP (max 5 MB)"
+                onUploaded={(asset) => {
+                  onAssetCreated?.(asset);
+                  setPortraitAssetId(asset.id);
+                }}
+              />
+            </div>
           </div>
           <div>
             <label htmlFor="prof-cv" className="block text-xs font-medium text-[#14212B]">
@@ -287,6 +306,20 @@ export function AdminProfileTab({
                 </option>
               ))}
             </select>
+            <div className="mt-2">
+              <AssetDropzone
+                compact
+                token={token}
+                category="cv"
+                accept=".pdf"
+                label="Drag & drop CV PDF here, or click to upload"
+                hint="PDF only (max 5 MB)"
+                onUploaded={(asset) => {
+                  onAssetCreated?.(asset);
+                  setCvAssetId(asset.id);
+                }}
+              />
+            </div>
             <label className="mt-2 flex items-center gap-2 text-xs text-[#14212B]">
               <input
                 type="checkbox"
@@ -501,24 +534,41 @@ export function AdminProfileTab({
                   }
                   className="border border-[#E5E0D5] bg-white px-3 py-2 text-xs"
                 />
-                <select
-                  value={q.imageAssetId || ''}
-                  onChange={(e) =>
-                    setQuotes((prev) =>
-                      prev.map((item, i) =>
-                        i === idx ? { ...item, imageAssetId: e.target.value || null } : item
+                <div className="space-y-2">
+                  <select
+                    value={q.imageAssetId || ''}
+                    onChange={(e) =>
+                      setQuotes((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, imageAssetId: e.target.value || null } : item
+                        )
                       )
-                    )
-                  }
-                  className="border border-[#E5E0D5] bg-white px-3 py-2 text-xs"
-                >
-                  <option value="">No attached image</option>
-                  {imageAssets.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.originalName}
-                    </option>
-                  ))}
-                </select>
+                    }
+                    className="w-full border border-[#E5E0D5] bg-white px-3 py-2 text-xs"
+                  >
+                    <option value="">No attached image</option>
+                    {imageAssets.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.originalName}
+                      </option>
+                    ))}
+                  </select>
+                  <AssetDropzone
+                    compact
+                    token={token}
+                    category="image"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    label="Drop quote image"
+                    onUploaded={(asset) => {
+                      onAssetCreated?.(asset);
+                      setQuotes((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, imageAssetId: asset.id } : item
+                        )
+                      );
+                    }}
+                  />
+                </div>
                 <select
                   value={q.verificationStatus}
                   onChange={(e) =>

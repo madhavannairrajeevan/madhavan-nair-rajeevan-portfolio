@@ -1,6 +1,9 @@
+import { AssetDropzone } from './AssetDropzone';
 import type { AssetRecord, PublicationType } from '../../shared/types';
 
 interface PublicationFieldsSectionProps {
+  token: string;
+  onAssetCreated?: (asset: AssetRecord) => void;
   pubType: PublicationType;
   setPubType: (value: PublicationType) => void;
   writingType: 'Paper' | 'Book' | 'Article & Essay';
@@ -34,6 +37,8 @@ interface PublicationFieldsSectionProps {
 }
 
 export function PublicationFieldsSection({
+  token,
+  onAssetCreated,
   pubType,
   setPubType,
   writingType,
@@ -242,7 +247,7 @@ export function PublicationFieldsSection({
         </div>
         <div>
           <label htmlFor="pub-e-pdf" className="block text-xs font-medium text-[#14212B]">
-            Attached PDF (Media Library)
+            Attached PDF / Document (Media Library)
           </label>
           <select
             id="pub-e-pdf"
@@ -257,6 +262,20 @@ export function PublicationFieldsSection({
               </option>
             ))}
           </select>
+          <div className="mt-2">
+            <AssetDropzone
+              compact
+              token={token}
+              category="document"
+              accept=".pdf,.ppt,.pptx"
+              label="Drag & drop PDF / PPT here, or click to upload"
+              hint="Max 5 MB — uploads straight to Supabase Storage & attaches automatically"
+              onUploaded={(asset) => {
+                onAssetCreated?.(asset);
+                setPdfAssetId(asset.id);
+              }}
+            />
+          </div>
           <label className="mt-2 flex items-center gap-2 text-xs text-[#4A5B68]">
             <input
               type="checkbox"
