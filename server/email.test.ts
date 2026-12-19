@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -5,6 +6,7 @@ import {
   getEmailProviderSummary,
   resolveRoutingRecipient,
   stripCrlf,
+  verifyResendWebhookSignature,
 } from './email.ts';
 import type { RoutingSettings } from '../src/shared/types.ts';
 
@@ -72,5 +74,47 @@ describe('Transactional email sanitization and routing', () => {
         else process.env[k] = v;
       }
     }
+  });
+
+  it('verifies Resend/Svix webhook signatures and rejects tampered or stale requests', () => {
+    const rawKey = crypto.randomBytes(32);
+    const secret = `whsec_${rawKey.toString('base64')}`;
+    const body = JSON.stringify({ type: 'email.received', data: { email_id: 'em_123' } });
+    const id = 'msg_test_001';
+    const ts = 1797677000;
+    const sig = crypto
+      .createHmac('sha256', rawKey)
+      .update(`${id}.${ts}.${body}`)
+      .digest('base64');
+
+    assert.equal(
+      verifyResendWebhookSignature(
+        body,
+        { id, timestamp: String(ts), signature: `v1,${sig}` },
+        secret,
+        ts + 10
+      ),
+      true
+    );
+    // Tampered body
+    assert.equal(
+      verifyResendWebhookSignature(
+        body.replace('em_123', 'em_999'),
+        { id, timestamp: String(ts), signature: `v1,${sig}` },
+        secret,
+        ts + 10
+      ),
+      false
+    );
+    // Stale timestamp (> 5 minutes)
+    assert.equal(
+      verifyResendWebhookSignature(
+        body,
+        { id, timestamp: String(ts), signature: `v1,${sig}` },
+        secret,
+        ts + 301
+      ),
+      false
+    );
   });
 });

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 import type { MeetingRequestRecord, NotificationStatus, RoutingSettings } from '../src/shared/types.ts';
 
@@ -323,4 +324,167 @@ export async function sendTestRoutingEmail(
     notificationStatus: 'sent',
     notificationLog: `Live test email successfully delivered to ${recipient} via ${delivery.provider}.`,
   };
+}
+
+function extractBareEmail(address: string): string {
+  const match = address.match(/<([^>]+)>/);
+  return (match ? match[1] : address).trim().toLowerCase();
+}
+
+export function verifyResendWebhookSignature(
+  rawBody: Buffer | string,
+  headers: {
+    id?: string | string[];
+    timestamp?: string | string[];
+    signature?: string | string[];
+  },
+  webhookSecret: string,
+  nowEpochSec = Math.floor(Date.now() / 1000)
+): boolean {
+  const svixId = Array.isArray(headers.id) ? headers.id[0] : headers.id;
+  const svixTimestamp = Array.isArray(headers.timestamp) ? headers.timestamp[0] : headers.timestamp;
+  const svixSignature = Array.isArray(headers.signature) ? headers.signature[0] : headers.signature;
+
+  if (!svixId || !svixTimestamp || !svixSignature || !webhookSecret) return false;
+
+  const tsNum = Number(svixTimestamp);
+  if (!Number.isFinite(tsNum) || Math.abs(nowEpochSec - tsNum) > 300) {
+    return false;
+  }
+
+  const secretKey = webhookSecret.trim().replace(/^whsec_/, '');
+  const keyBytes = Buffer.from(secretKey, 'base64');
+  if (keyBytes.length === 0) return false;
+
+  const bodyStr = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : rawBody;
+  const signedContent = `${svixId}.${svixTimestamp}.${bodyStr}`;
+  const expectedSig = crypto
+    .createHmac('sha256', keyBytes)
+    .update(signedContent)
+    .digest('base64');
+  const expectedBuf = Buffer.from(expectedSig, 'utf8');
+
+  for (const part of svixSignature.split(' ')) {
+    const [version, sig] = part.split(',');
+    if (version !== 'v1' || !sig) continue;
+    const sigBuf = Buffer.from(sig, 'utf8');
+    if (sigBuf.length === expectedBuf.length && crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export async function forwardResendInboundEmail(
+  emailId: string,
+  forwardTo: string
+): Promise<{ ok: boolean; skipped?: boolean; emailId?: string; error?: string }> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const fromAddress = process.env.EMAIL_FROM?.trim();
+  if (!apiKey || !fromAddress) {
+    return { ok: false, error: 'RESEND_API_KEY or EMAIL_FROM is missing.' };
+  }
+
+  const cleanTarget = stripCrlf(forwardTo);
+  if (!cleanTarget || !cleanTarget.includes('@')) {
+    return { ok: false, error: 'Forward destination email address is not configured.' };
+  }
+
+  const receivedRes = await fetch(
+    `https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`,
+    {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    }
+  );
+  if (!receivedRes.ok) {
+    const detail = await receivedRes.text().catch(() => receivedRes.statusText);
+    return { ok: false, error: `Failed to fetch received email (${receivedRes.status}): ${detail.slice(0, 200)}` };
+  }
+
+  const received = (await receivedRes.json()) as {
+    from?: string;
+    to?: string[];
+    subject?: string;
+    html?: string | null;
+    text?: string | null;
+    reply_to?: string[] | null;
+  };
+
+  const originalFrom = received.from || 'unknown';
+  const ourBare = extractBareEmail(fromAddress);
+  if (extractBareEmail(originalFrom) === ourBare) {
+    return { ok: true, skipped: true };
+  }
+
+  const originalTo = Array.isArray(received.to) ? received.to.join(', ') : '';
+  const subject = stripCrlf(received.subject || '(no subject)');
+  const replyToCandidate =
+    Array.isArray(received.reply_to) && received.reply_to[0]
+      ? stripCrlf(received.reply_to[0])
+      : stripCrlf(originalFrom);
+
+  // Fetch attachment metadata if available
+  const attachments: Array<{ filename: string; path: string }> = [];
+  const attRes = await fetch(
+    `https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}/attachments`,
+    {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    }
+  ).catch(() => null);
+  if (attRes && attRes.ok) {
+    const attJson = (await attRes.json()) as {
+      data?: Array<{ filename?: string; download_url?: string }>;
+    };
+    for (const att of attJson.data ?? []) {
+      if (att.filename && att.download_url) {
+        attachments.push({ filename: att.filename, path: att.download_url });
+      }
+    }
+  }
+
+  const headerText = [
+    `---------- Forwarded message ----------`,
+    `From: ${originalFrom}`,
+    `To: ${originalTo}`,
+    `Subject: ${subject}`,
+    ``,
+  ].join('\n');
+
+  const headerHtml = `
+    <div style="font-family: sans-serif; font-size: 12px; color: #4A5B68; border-bottom: 1px solid #E5E0D5; padding-bottom: 10px; margin-bottom: 14px;">
+      <strong>Forwarded message</strong><br/>
+      <strong>From:</strong> ${escapeHtml(originalFrom)}<br/>
+      <strong>To:</strong> ${escapeHtml(originalTo)}<br/>
+      <strong>Subject:</strong> ${escapeHtml(subject)}
+    </div>
+  `;
+
+  const forwardRes = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: fromAddress,
+      to: [cleanTarget],
+      reply_to: replyToCandidate,
+      subject: `[Fwd] ${subject}`,
+      text: `${headerText}${received.text || ''}`,
+      html: received.html
+        ? `${headerHtml}${received.html}`
+        : `${headerHtml}<pre style="font-family: sans-serif; white-space: pre-wrap;">${escapeHtml(
+            received.text || '(No text body)'
+          )}</pre>`,
+      ...(attachments.length > 0 ? { attachments } : {}),
+    }),
+  });
+
+  if (!forwardRes.ok) {
+    const detail = await forwardRes.text().catch(() => forwardRes.statusText);
+    return { ok: false, error: `Forward send failed (${forwardRes.status}): ${detail.slice(0, 200)}` };
+  }
+
+  const sent = (await forwardRes.json()) as { id?: string };
+  return { ok: true, emailId: sent.id };
 }

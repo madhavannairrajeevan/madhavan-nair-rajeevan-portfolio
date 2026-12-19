@@ -43,8 +43,10 @@ import {
 } from './server/auth.ts';
 import {
   dispatchMeetingNotification,
+  forwardResendInboundEmail,
   getEmailProviderSummary,
   sendTestRoutingEmail,
+  verifyResendWebhookSignature,
 } from './server/email.ts';
 import {
   getDb,
@@ -85,6 +87,71 @@ export const app = express();
 
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+
+// Resend inbound email webhook (must run BEFORE express.json to verify raw body signature)
+app.post(
+  '/api/webhooks/resend-inbound',
+  express.raw({ type: 'application/json', limit: '2mb' }),
+  async (req, res) => {
+    const webhookSecret = process.env.RESEND_WEBHOOK_SECRET?.trim() || '';
+    if (!webhookSecret) {
+      res.status(503).json({ error: 'RESEND_WEBHOOK_SECRET is not configured.' });
+      return;
+    }
+
+    const rawBody = Buffer.isBuffer(req.body)
+      ? req.body
+      : Buffer.from(typeof req.body === 'string' ? req.body : '');
+
+    const valid = verifyResendWebhookSignature(
+      rawBody,
+      {
+        id: req.headers['svix-id'],
+        timestamp: req.headers['svix-timestamp'],
+        signature: req.headers['svix-signature'],
+      },
+      webhookSecret
+    );
+    if (!valid) {
+      res.status(401).json({ error: 'Invalid webhook signature.' });
+      return;
+    }
+
+    let event: { type?: string; data?: { email_id?: string } };
+    try {
+      event = JSON.parse(rawBody.toString('utf8'));
+    } catch {
+      res.status(400).json({ error: 'Malformed webhook payload.' });
+      return;
+    }
+
+    if (event.type !== 'email.received' || !event.data?.email_id) {
+      res.json({ ok: true, ignored: true });
+      return;
+    }
+
+    let forwardTo = process.env.RESEND_FORWARD_TO?.trim() || '';
+    if (!forwardTo) {
+      try {
+        await hydrateStoreFromSupabase();
+      } catch {
+        // Use cached settings if Supabase hydration fails transiently
+      }
+      const routing = getDb().siteSettings.routing;
+      forwardTo = (routing.vcEmail || routing.paEmail || '').trim();
+    }
+
+    const result = await forwardResendInboundEmail(event.data.email_id, forwardTo);
+    if (!result.ok) {
+      console.error('[resend-inbound] Forward failed:', result.error);
+      res.status(502).json({ error: result.error });
+      return;
+    }
+
+    res.json({ ok: true, skipped: Boolean(result.skipped), emailId: result.emailId });
+  }
+);
+
 app.use(express.json({ limit: '8mb' }));
 
 // Defense-in-depth HTTP security headers for both local SSR/API and Vercel
