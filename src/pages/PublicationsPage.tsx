@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Download, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Download, Search, X } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
+import { EditorialImage } from '../components/EditorialImage';
 import { api } from '../lib/api';
 import type { ContentItem } from '../shared/types';
 
 export type WritingTab = 'all' | 'papers' | 'books';
+export type ResearchSection = 'programs' | 'publications';
 
 export interface PublicationsSearchParams {
+  section?: ResearchSection;
   tab?: WritingTab;
   q?: string;
   year?: string;
@@ -18,6 +21,7 @@ export interface PublicationsSearchParams {
 export interface ResearchPublicationsData {
   items: ContentItem[];
   total: number;
+  researchItems: ContentItem[];
   researchAreas: Array<{
     area: string;
     summary: string;
@@ -56,6 +60,7 @@ export function PublicationsListPage({
 }) {
   const [query, setQuery] = useState(search.q || '');
   const [authorInput, setAuthorInput] = useState(search.author || '');
+  const [selectedProgramArea, setSelectedProgramArea] = useState('');
 
   useEffect(() => {
     setQuery(search.q || '');
@@ -76,11 +81,34 @@ export function PublicationsListPage({
   const year = search.year || '';
   const activeTab: WritingTab = search.tab || 'all';
   const topic = search.topic || '';
-  const { items, total, researchAreas, tabCounts, years } = initialData;
+  const { items, total, researchItems, researchAreas, tabCounts, years } = initialData;
+
+  const hasPublicationQuery = Boolean(
+    search.q || search.year || search.topic || search.author || search.page || (search.tab && search.tab !== 'all')
+  );
+  const activeSection: ResearchSection =
+    search.section === 'programs' || search.section === 'publications'
+      ? search.section
+      : hasPublicationQuery
+        ? 'publications'
+        : 'programs';
+
+  const programAreas = Array.from(
+    new Set(
+      researchItems
+        .map((item) => item.research?.researchArea?.trim())
+        .filter((a): a is string => Boolean(a))
+    )
+  ).sort((a, b) => a.localeCompare(b));
+
+  const filteredPrograms = selectedProgramArea
+    ? researchItems.filter((item) => item.research?.researchArea === selectedProgramArea)
+    : researchItems;
 
   const updateSearch = (patch: Partial<PublicationsSearchParams>, resetPage = true) => {
     if (!onSearchChange) return;
     const merged: PublicationsSearchParams = {
+      section: search.section,
       tab: search.tab,
       q: search.q,
       year: search.year,
@@ -90,6 +118,7 @@ export function PublicationsListPage({
       ...patch,
     };
     const cleaned: PublicationsSearchParams = {};
+    if (merged.section) cleaned.section = merged.section;
     if (merged.tab && merged.tab !== 'all') cleaned.tab = merged.tab;
     if (merged.q?.trim()) cleaned.q = merged.q.trim();
     if (merged.year) cleaned.year = merged.year;
@@ -99,11 +128,20 @@ export function PublicationsListPage({
     onSearchChange(cleaned);
   };
 
-  const setTab = (next: WritingTab) => updateSearch({ tab: next === 'all' ? undefined : next });
-  const setYear = (next: string) => updateSearch({ year: next || undefined });
-  const setTopic = (next: string) => updateSearch({ topic: next === topic ? undefined : next || undefined });
+  const setSection = (next: ResearchSection) => {
+    if (next === 'programs') {
+      onSearchChange?.({ section: 'programs' });
+    } else {
+      updateSearch({ section: 'publications' }, false);
+    }
+  };
+  const setTab = (next: WritingTab) =>
+    updateSearch({ section: 'publications', tab: next === 'all' ? undefined : next });
+  const setYear = (next: string) => updateSearch({ section: 'publications', year: next || undefined });
+  const setTopic = (next: string) =>
+    updateSearch({ section: 'publications', topic: next === topic ? undefined : next || undefined });
   const setPage = (nextPage: number) =>
-    updateSearch({ page: nextPage > 1 ? nextPage : undefined }, false);
+    updateSearch({ section: 'publications', page: nextPage > 1 ? nextPage : undefined }, false);
 
   const hasFilters = Boolean(
     query || year || topic || authorInput || (search.tab && search.tab !== 'all')
@@ -113,7 +151,7 @@ export function PublicationsListPage({
   const clearFilters = () => {
     setQuery('');
     setAuthorInput('');
-    onSearchChange?.({});
+    onSearchChange?.({ section: 'publications' });
   };
 
   const visibleTabs: Array<{ id: WritingTab; label: string; count: number }> = (
@@ -137,7 +175,164 @@ export function PublicationsListPage({
         </p>
       </div>
 
-      {/* Research Areas Pill Tags + Single-Row Filter Controls */}
+      {/* Option 1 Primary Section Tabs (URL-persisted across refreshes) */}
+      <div
+        role="tablist"
+        aria-label="Research and Publications sections"
+        className="mt-7 flex flex-wrap items-center gap-2 border-b border-[#E5E0D5]"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSection === 'programs'}
+          onClick={() => setSection('programs')}
+          className={`relative -mb-px px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+            activeSection === 'programs'
+              ? 'border-[#0F5C5E] text-[#0F5C5E]'
+              : 'border-transparent text-[#4A5B68] hover:text-[#14212B]'
+          }`}
+        >
+          Research Programs{' '}
+          <span className="ml-1 font-mono text-xs tabular-nums text-[#4A5B68]">
+            ({researchItems.length})
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSection === 'publications'}
+          onClick={() => setSection('publications')}
+          className={`relative -mb-px px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+            activeSection === 'publications'
+              ? 'border-[#0F5C5E] text-[#0F5C5E]'
+              : 'border-transparent text-[#4A5B68] hover:text-[#14212B]'
+          }`}
+        >
+          Publications{' '}
+          <span className="ml-1 font-mono text-xs tabular-nums text-[#4A5B68]">
+            ({tabCounts.all})
+          </span>
+        </button>
+      </div>
+
+      {activeSection === 'programs' ? (
+        <section aria-label="Research Programs" className="mt-6">
+          {programAreas.length > 0 && (
+            <div className="mb-8 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedProgramArea('')}
+                className={`px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
+                  selectedProgramArea === ''
+                    ? 'bg-[#0F5C5E] text-white'
+                    : 'border border-[#E5E0D5] bg-white text-[#4A5B68] hover:text-[#14212B]'
+                }`}
+              >
+                All Themes
+              </button>
+              {programAreas.map((area) => (
+                <button
+                  key={area}
+                  type="button"
+                  onClick={() => setSelectedProgramArea(area)}
+                  className={`px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
+                    selectedProgramArea === area
+                      ? 'bg-[#0F5C5E] text-white'
+                      : 'border border-[#E5E0D5] bg-white text-[#4A5B68] hover:text-[#14212B]'
+                  }`}
+                >
+                  {area}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {filteredPrograms.length === 0 ? (
+            <div className="border border-[#E5E0D5] bg-white p-10 text-center">
+              <p className="font-serif text-xl text-[#14212B]">
+                No research entries match this theme.
+              </p>
+              {selectedProgramArea && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedProgramArea('')}
+                  className="mt-4 text-sm font-medium text-[#0F5C5E] hover:underline"
+                >
+                  Reset filter
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-12">
+              {filteredPrograms.map((item) => (
+                <article
+                  key={item.id}
+                  className="grid gap-8 border-b border-[#E5E0D5] pb-12 lg:grid-cols-12 lg:items-start"
+                >
+                  <div className="lg:col-span-5">
+                    <Link to="/research/$slug" params={{ slug: item.slug }} className="block">
+                      <EditorialImage
+                        src={item.research?.imageUrl}
+                        alt={item.title}
+                        aspectClass="aspect-[4/3]"
+                      />
+                    </Link>
+                  </div>
+                  <div className="lg:col-span-7">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4A5B68]">
+                      <span className="font-medium text-[#0F5C5E]">
+                        {item.research?.researchArea}
+                      </span>
+                      {item.research?.projectStatus && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{item.research.projectStatus}</span>
+                        </>
+                      )}
+                      {item.research?.startDate && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums">
+                            {item.research.startDate} – {item.research.endDate || 'Present'}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <h2 className="mt-2 font-serif text-2xl font-medium leading-snug text-[#14212B] sm:text-3xl">
+                      <Link
+                        to="/research/$slug"
+                        params={{ slug: item.slug }}
+                        className="hover:text-[#0F5C5E]"
+                      >
+                        {item.title}
+                      </Link>
+                    </h2>
+                    <p className="mt-3 text-base leading-relaxed text-[#4A5B68]">{item.summary}</p>
+                    {item.research?.collaborators && item.research.collaborators.length > 0 && (
+                      <p className="mt-4 text-xs text-[#4A5B68]">
+                        <span className="font-medium text-[#14212B]">Key Collaborators: </span>
+                        {item.research.collaborators.join(' · ')}
+                      </p>
+                    )}
+                    <div className="mt-5">
+                      <Link
+                        to="/research/$slug"
+                        params={{ slug: item.slug }}
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648]"
+                      >
+                        <span>Read program overview</span>
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : (
+        <>
+          {/* Research Areas Pill Tags + Single-Row Filter Controls */}
       <section aria-label="Filter publications" className="mt-6 space-y-3">
         {researchAreas.length > 0 && (
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Research areas">
@@ -423,6 +618,8 @@ export function PublicationsListPage({
           </nav>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

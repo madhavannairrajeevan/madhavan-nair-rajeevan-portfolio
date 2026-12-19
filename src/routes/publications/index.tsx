@@ -8,6 +8,7 @@ import {
   resolveItemResearchArea,
   type PublicationsSearchParams,
   type ResearchPublicationsData,
+  type ResearchSection,
   type WritingTab,
 } from '../../pages/PublicationsPage';
 import type { ContentItem } from '../../shared/types';
@@ -38,6 +39,13 @@ function asWritingTab(value: unknown): WritingTab | undefined {
   return undefined;
 }
 
+function asResearchSection(value: unknown): ResearchSection | undefined {
+  if (value === 'programs' || value === 'publications') {
+    return value;
+  }
+  return undefined;
+}
+
 function getItemYear(item: ContentItem): number {
   return (
     item.publication?.publicationYear ||
@@ -48,6 +56,7 @@ function getItemYear(item: ContentItem): number {
 
 export const Route = createFileRoute('/publications/')({
   validateSearch: (search: Record<string, unknown>): PublicationsSearchParams => ({
+    section: asResearchSection(search.section),
     tab: asWritingTab(search.tab),
     q: asOptionalString(search.q),
     year: asOptionalString(search.year),
@@ -161,6 +170,7 @@ export const Route = createFileRoute('/publications/')({
     return {
       items: tabFiltered.slice(start, start + PAGE_SIZE),
       total,
+      researchItems: visibleResearch,
       researchAreas,
       tabCounts,
       years,
