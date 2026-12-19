@@ -1348,3 +1348,85 @@ export async function deleteMeetingOrEnquiryRecordsFromSupabase(
     // Non-fatal
   }
 }
+
+export async function upsertSingleMeetingInSupabase(m: MeetingRequestRecord): Promise<void> {
+  const client = getSupabaseAdminClient();
+  if (!client) return;
+  const { error } = await client.from('meeting_requests').upsert(
+    {
+      id: m.id,
+      reference_code: m.referenceCode,
+      requester_name: m.requesterName,
+      requester_email: m.requesterEmail,
+      phone: m.phone ?? null,
+      organization: m.organization ?? null,
+      designation: m.designation ?? null,
+      purpose: m.purpose,
+      message: m.message,
+      preferred_slots: m.preferredSlots,
+      alternative_availability: m.alternativeAvailability ?? null,
+      meeting_mode: m.meetingMode,
+      timezone: m.timezone,
+      consent_accepted: m.consentAccepted,
+      routing_mode: m.routingMode,
+      routed_recipient: m.routedRecipient,
+      notification_status: m.notificationStatus,
+      notification_log: m.notificationLog,
+      retry_count: m.retryCount ?? 0,
+      last_notification_attempt_at: m.lastNotificationAttemptAt ?? null,
+      anonymized_at: m.anonymizedAt ?? null,
+      status: m.status,
+      assigned_to: m.assignedTo ?? null,
+      internal_notes: m.internalNotes,
+      created_at: m.createdAt,
+      updated_at: m.updatedAt,
+    },
+    { onConflict: 'id' }
+  );
+  if (error) {
+    console.error('[supabase] meeting upsert failed:', error.message);
+  }
+}
+
+export async function upsertSingleEnquiryInSupabase(e: EnquiryRecord): Promise<void> {
+  const client = getSupabaseAdminClient();
+  if (!client) return;
+  const { error } = await client.from('enquiries').upsert(
+    {
+      id: e.id,
+      reference_code: e.referenceCode,
+      name: e.name,
+      email: e.email,
+      organization: e.organization ?? null,
+      subject: e.subject,
+      message: e.message,
+      consent_accepted: e.consentAccepted,
+      status: e.status,
+      internal_notes: e.internalNotes,
+      anonymized_at: e.anonymizedAt ?? null,
+      created_at: e.createdAt,
+      updated_at: e.updatedAt,
+    },
+    { onConflict: 'id' }
+  );
+  if (error) {
+    console.error('[supabase] enquiry upsert failed:', error.message);
+  }
+}
+
+export async function updateCountersInSupabase(counters: {
+  meetingSeq: number;
+  enquirySeq: number;
+}): Promise<void> {
+  const client = getSupabaseAdminClient();
+  if (!client) return;
+  const { error } = await client
+    .from('site_settings')
+    .upsert(
+      { key: 'counters', value: counters, updated_by: 'system', updated_at: new Date().toISOString() },
+      { onConflict: 'key' }
+    );
+  if (error) {
+    console.error('[supabase] counters update failed:', error.message);
+  }
+}

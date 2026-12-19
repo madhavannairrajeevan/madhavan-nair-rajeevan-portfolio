@@ -45,6 +45,7 @@ import {
   dispatchMeetingNotification,
   forwardResendInboundEmail,
   getEmailProviderSummary,
+  sendEnquiryResponseEmail,
   sendMeetingStatusUpdateEmail,
   sendTestRoutingEmail,
   verifyResendWebhookSignature,
@@ -69,6 +70,7 @@ import {
   isSupabaseConfigured,
   listAuditLogsFromSupabase,
   listSupabaseMfaFactors,
+  logAuditToSupabase,
   moveAssetBetweenSupabaseBuckets,
   provisionSupabaseAuthUser,
   queryPublishedContentFromSupabase,
@@ -77,9 +79,12 @@ import {
   SUPABASE_PRIVATE_BUCKET,
   SUPABASE_PUBLIC_BUCKET,
   unenrollSupabaseTotpFactor,
+  updateCountersInSupabase,
   updateSupabaseAdminUser,
   updateSupabasePasswordWithToken,
   uploadBufferToSupabaseStorage,
+  upsertSingleEnquiryInSupabase,
+  upsertSingleMeetingInSupabase,
   verifySupabaseMfaChallenge,
   verifySupabaseTotpEnrollment,
 } from './server/supabase.ts';
@@ -645,7 +650,14 @@ app.post('/api/connect/meeting-request', async (req, res) => {
   }
   db.analytics.meetingCompletions += 1;
   db.analytics.updatedAt = now;
-  saveDb(db);
+  if (isSupabaseConfigured()) {
+    await Promise.all([
+      upsertSingleMeetingInSupabase(record),
+      updateCountersInSupabase(db.counters),
+    ]);
+  } else {
+    saveDb(db);
+  }
 
   res.status(201).json({
     referenceCode: record.referenceCode,
@@ -704,7 +716,14 @@ app.post('/api/connect/enquiry', async (req, res) => {
   }
   db.analytics.enquiryCompletions += 1;
   db.analytics.updatedAt = now;
-  saveDb(db);
+  if (isSupabaseConfigured()) {
+    await Promise.all([
+      upsertSingleEnquiryInSupabase(record),
+      updateCountersInSupabase(db.counters),
+    ]);
+  } else {
+    saveDb(db);
+  }
 
   res.status(201).json({
     referenceCode: record.referenceCode,
@@ -1729,17 +1748,16 @@ app.patch('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:ma
   }
   item.updatedAt = new Date().toISOString();
 
-  const notifyRequester = Boolean(req.body?.notifyRequester);
-  const requesterMessage =
-    typeof req.body?.requesterMessage === 'string' ? req.body.requesterMessage.slice(0, 2000) : '';
+  // Always notify the requester by email on status change or response update
+  const shouldNotify = req.body?.notifyRequester !== false;
   let emailNotification: { notificationStatus: string; notificationLog: string } | undefined;
 
-  if (notifyRequester) {
+  if (shouldNotify) {
     const emailRes = await sendMeetingStatusUpdateEmail(
       item,
       db.siteSettings.routing,
       item.status,
-      requesterMessage
+      item.internalNotes
     );
     item.notificationStatus = emailRes.notificationStatus;
     item.notificationLog = emailRes.notificationLog;
@@ -1750,7 +1768,7 @@ app.patch('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:ma
     };
   }
 
-  recordAuditLog(db, {
+  const auditEntry = recordAuditLog(db, {
     actorId: req.authUser!.id,
     actorName: req.authUser!.displayName,
     actorRole: req.authUser!.role,
@@ -1761,7 +1779,12 @@ app.patch('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:ma
       emailNotification ? ` ${emailNotification.notificationLog}` : ''
     }`,
   });
-  await saveDbAsync(db);
+
+  if (isSupabaseConfigured()) {
+    await Promise.all([upsertSingleMeetingInSupabase(item), logAuditToSupabase(auditEntry)]);
+  } else {
+    await saveDbAsync(db);
+  }
 
   res.json({ item, emailNotification });
 });
@@ -1815,6 +1838,7 @@ app.patch('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:m
     res.status(404).json({ error: 'Enquiry not found.' });
     return;
   }
+  const prevStatus = item.status;
   if (['New', 'In Review', 'Responded', 'Closed'].includes(req.body?.status)) {
     item.status = req.body.status;
   }
@@ -1823,18 +1847,41 @@ app.patch('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:m
   }
   item.updatedAt = new Date().toISOString();
 
-  recordAuditLog(db, {
+  // Always notify the sender by email on status change or response update
+  const shouldNotify = req.body?.notifyRequester !== false;
+  let emailNotification: { notificationStatus: string; notificationLog: string } | undefined;
+  if (shouldNotify) {
+    const emailRes = await sendEnquiryResponseEmail(
+      item,
+      db.siteSettings.routing,
+      item.status,
+      item.internalNotes
+    );
+    emailNotification = {
+      notificationStatus: emailRes.notificationStatus,
+      notificationLog: emailRes.notificationLog,
+    };
+  }
+
+  const auditEntry = recordAuditLog(db, {
     actorId: req.authUser!.id,
     actorName: req.authUser!.displayName,
     actorRole: req.authUser!.role,
     action: 'ENQUIRY_UPDATED',
     targetType: 'enquiry',
     targetId: item.referenceCode,
-    summary: `Updated enquiry ${item.referenceCode} status to ${item.status}.`,
+    summary: `Updated enquiry ${item.referenceCode} from ${prevStatus} to ${item.status}.${
+      emailNotification ? ` ${emailNotification.notificationLog}` : ''
+    }`,
   });
-  await saveDbAsync(db);
 
-  res.json({ item });
+  if (isSupabaseConfigured()) {
+    await Promise.all([upsertSingleEnquiryInSupabase(item), logAuditToSupabase(auditEntry)]);
+  } else {
+    await saveDbAsync(db);
+  }
+
+  res.json({ item, emailNotification });
 });
 
 app.delete('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:manage'), async (req: AuthRequest, res) => {
@@ -1845,10 +1892,7 @@ app.delete('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:m
     return;
   }
   const [removed] = db.meetingRequests.splice(idx, 1);
-  if (isSupabaseConfigured()) {
-    await deleteMeetingOrEnquiryRecordsFromSupabase('meeting_requests', [removed.id]);
-  }
-  recordAuditLog(db, {
+  const auditEntry = recordAuditLog(db, {
     actorId: req.authUser!.id,
     actorName: req.authUser!.displayName,
     actorRole: req.authUser!.role,
@@ -1857,7 +1901,14 @@ app.delete('/api/admin/meetings/:id', requireAuth, requirePermission('meetings:m
     targetId: removed.referenceCode,
     summary: `Removed meeting request ${removed.referenceCode} (${removed.requesterName}).`,
   });
-  await saveDbAsync(db);
+  if (isSupabaseConfigured()) {
+    await Promise.all([
+      deleteMeetingOrEnquiryRecordsFromSupabase('meeting_requests', [removed.id]),
+      logAuditToSupabase(auditEntry),
+    ]);
+  } else {
+    await saveDbAsync(db);
+  }
   res.json({ ok: true, deletedId: removed.id });
 });
 
@@ -1869,10 +1920,7 @@ app.delete('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:
     return;
   }
   const [removed] = db.enquiries.splice(idx, 1);
-  if (isSupabaseConfigured()) {
-    await deleteMeetingOrEnquiryRecordsFromSupabase('enquiries', [removed.id]);
-  }
-  recordAuditLog(db, {
+  const auditEntry = recordAuditLog(db, {
     actorId: req.authUser!.id,
     actorName: req.authUser!.displayName,
     actorRole: req.authUser!.role,
@@ -1881,7 +1929,14 @@ app.delete('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:
     targetId: removed.referenceCode,
     summary: `Removed enquiry ${removed.referenceCode} (${removed.name}).`,
   });
-  await saveDbAsync(db);
+  if (isSupabaseConfigured()) {
+    await Promise.all([
+      deleteMeetingOrEnquiryRecordsFromSupabase('enquiries', [removed.id]),
+      logAuditToSupabase(auditEntry),
+    ]);
+  } else {
+    await saveDbAsync(db);
+  }
   res.json({ ok: true, deletedId: removed.id });
 });
 

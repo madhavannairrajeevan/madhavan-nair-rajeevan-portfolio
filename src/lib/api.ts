@@ -356,7 +356,10 @@ export const api = {
     id: string,
     payload: { status?: EnquiryRecord['status']; internalNotes?: string }
   ) =>
-    requestJson<{ item: EnquiryRecord }>(
+    requestJson<{
+      item: EnquiryRecord;
+      emailNotification?: { notificationStatus: NotificationStatus; notificationLog: string };
+    }>(
       `/api/admin/enquiries/${encodeURIComponent(id)}`,
       { method: 'PATCH', body: JSON.stringify(payload) },
       token

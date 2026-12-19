@@ -115,7 +115,7 @@ export function createEmptyDatabase(): PortfolioDatabase {
 let cachedDb: PortfolioDatabase | null = null;
 let supabaseInitialized = false;
 let lastHydratedAt = 0;
-const SUPABASE_REFRESH_TTL_MS = 2000;
+const SUPABASE_REFRESH_TTL_MS = 30000;
 
 function ensureDirectories() {
   try {

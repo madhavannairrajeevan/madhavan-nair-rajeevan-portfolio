@@ -1,6 +1,11 @@
 import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
-import type { MeetingRequestRecord, NotificationStatus, RoutingSettings } from '../src/shared/types.ts';
+import type {
+  EnquiryRecord,
+  MeetingRequestRecord,
+  NotificationStatus,
+  RoutingSettings,
+} from '../src/shared/types.ts';
 
 export interface NotificationResult {
   routedRecipient: string;
@@ -376,6 +381,81 @@ export async function sendMeetingStatusUpdateEmail(
     routedRecipient: request.requesterEmail,
     notificationStatus: 'sent',
     notificationLog: `Status update email (${newStatus}) sent to ${request.requesterEmail} via ${delivery.provider}.`,
+  };
+}
+
+export async function sendEnquiryResponseEmail(
+  enquiry: Pick<EnquiryRecord, 'referenceCode' | 'name' | 'email' | 'subject'>,
+  routing: RoutingSettings,
+  newStatus: EnquiryRecord['status'],
+  officeMessage?: string
+): Promise<NotificationResult> {
+  const summary = getEmailProviderSummary();
+  if (!summary.configured) {
+    return {
+      routedRecipient: enquiry.email,
+      notificationStatus: 'logged_pending_smtp',
+      notificationLog: `Enquiry updated to ${newStatus}. Configure RESEND_API_KEY + EMAIL_FROM to send response emails.`,
+    };
+  }
+
+  const officeReplyTo = resolveRoutingRecipient(routing) || undefined;
+  const cleanNote = officeMessage ? officeMessage.trim().slice(0, 3000) : '';
+  const subject = `Re: ${enquiry.subject} (${enquiry.referenceCode}) — Office of Dr. M. N. Rajeevan`;
+  const lead = `Your enquiry (${enquiry.referenceCode}) regarding "${enquiry.subject}" has been updated to: ${newStatus}.`;
+
+  const textLines = [
+    `Dear ${enquiry.name},`,
+    ``,
+    lead,
+    ...(cleanNote ? [``, `Response from the Office:`, cleanNote] : []),
+    ``,
+    `With regards,`,
+    `Office of Dr. Madhavan Nair Rajeevan`,
+  ];
+
+  const html = `
+    <div style="font-family: Georgia, serif; color: #14212B; max-width: 600px;">
+      <p style="font-size: 12px; color: #0F5C5E; letter-spacing: 0.04em;">OFFICE OF DR. MADHAVAN NAIR RAJEEVAN</p>
+      <h2 style="margin: 8px 0 16px;">${escapeHtml(newStatus)} — ${escapeHtml(enquiry.referenceCode)}</h2>
+      <p style="font-family: sans-serif; font-size: 14px; line-height: 1.6;">
+        Dear ${escapeHtml(enquiry.name)},<br/><br/>
+        ${escapeHtml(lead)}
+      </p>
+      ${
+        cleanNote
+          ? `<div style="font-family: sans-serif; font-size: 14px; line-height: 1.6; background: #FBF9F4; border: 1px solid #E5E0D5; padding: 12px; margin: 16px 0;">
+               <strong>Response from the Office:</strong><br/>
+               ${escapeHtml(cleanNote).replace(/\n/g, '<br/>')}
+             </div>`
+          : ''
+      }
+      <p style="font-family: sans-serif; font-size: 13px; color: #4A5B68; margin-top: 20px;">
+        With regards,<br/>Office of Dr. Madhavan Nair Rajeevan
+      </p>
+    </div>
+  `;
+
+  const delivery = await deliverEmail({
+    to: enquiry.email,
+    replyTo: officeReplyTo,
+    subject,
+    text: textLines.join('\n'),
+    html,
+  });
+
+  if (!delivery.delivered) {
+    return {
+      routedRecipient: enquiry.email,
+      notificationStatus: 'failed',
+      notificationLog: `Enquiry response email (${newStatus}) to ${enquiry.email} failed: ${delivery.error ?? 'Unknown error'}.`,
+    };
+  }
+
+  return {
+    routedRecipient: enquiry.email,
+    notificationStatus: 'sent',
+    notificationLog: `Enquiry response email (${newStatus}) sent to ${enquiry.email} via ${delivery.provider}.`,
   };
 }
 

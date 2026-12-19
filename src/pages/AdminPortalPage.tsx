@@ -258,17 +258,13 @@ export function AdminPortalPage({
     }
   };
 
-  const handleSaveMeetingUpdate = async (options?: {
-    notifyRequester: boolean;
-    requesterMessage: string;
-  }) => {
+  const handleSaveMeetingUpdate = async () => {
     if (!token || !user || !selectedMeeting) return;
     try {
       const res = await api.updateMeeting(token, selectedMeeting.id, {
         status: meetingStatusDraft,
         internalNotes: meetingNoteDraft,
-        notifyRequester: Boolean(options?.notifyRequester),
-        requesterMessage: options?.requesterMessage || undefined,
+        notifyRequester: true,
       });
       setSelectedMeeting(res.item);
       setMeetings((prev) => prev.map((m) => (m.id === res.item.id ? res.item : m)));
@@ -279,7 +275,6 @@ export function AdminPortalPage({
         res.emailNotification?.notificationStatus === 'failed' ? 'error' : 'success',
         `Meeting ${res.item.referenceCode} updated to ${res.item.status}.${note}`
       );
-      await loadDashboardData(token, user);
     } catch (err) {
       showNotice('error', err instanceof ApiError ? err.message : 'Could not update meeting.');
     }
@@ -291,11 +286,11 @@ export function AdminPortalPage({
     try {
       const res = await api.retryMeetingNotification(token, selectedMeeting.id);
       setSelectedMeeting(res.item);
+      setMeetings((prev) => prev.map((m) => (m.id === res.item.id ? res.item : m)));
       showNotice(
         res.item.notificationStatus === 'sent' ? 'success' : 'error',
         res.item.notificationLog
       );
-      await loadDashboardData(token, user);
     } catch (err) {
       showNotice('error', err instanceof ApiError ? err.message : 'Retry failed.');
     } finally {
@@ -310,8 +305,8 @@ export function AdminPortalPage({
       if (selectedMeeting?.id === mtg.id) {
         setSelectedMeeting(null);
       }
+      setMeetings((prev) => prev.filter((m) => m.id !== mtg.id));
       showNotice('success', `Removed meeting request ${mtg.referenceCode}.`);
-      await loadDashboardData(token, user);
     } catch (err) {
       showNotice('error', err instanceof ApiError ? err.message : 'Could not delete meeting.');
     }
@@ -325,8 +320,13 @@ export function AdminPortalPage({
     try {
       const res = await api.updateEnquiry(token, enq.id, payload);
       setEnquiries((prev) => prev.map((e) => (e.id === res.item.id ? res.item : e)));
-      showNotice('success', `Enquiry ${res.item.referenceCode} updated to ${res.item.status}.`);
-      await loadDashboardData(token, user);
+      const note = res.emailNotification
+        ? ` (${res.emailNotification.notificationLog})`
+        : '';
+      showNotice(
+        res.emailNotification?.notificationStatus === 'failed' ? 'error' : 'success',
+        `Enquiry ${res.item.referenceCode} updated to ${res.item.status}.${note}`
+      );
       return res.item;
     } catch (err) {
       showNotice('error', err instanceof ApiError ? err.message : 'Could not update enquiry.');
@@ -338,8 +338,8 @@ export function AdminPortalPage({
     if (!token || !user) return;
     try {
       await api.deleteEnquiry(token, enq.id);
+      setEnquiries((prev) => prev.filter((e) => e.id !== enq.id));
       showNotice('success', `Removed enquiry ${enq.referenceCode}.`);
-      await loadDashboardData(token, user);
     } catch (err) {
       showNotice('error', err instanceof ApiError ? err.message : 'Could not delete enquiry.');
     }
