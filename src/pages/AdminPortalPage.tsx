@@ -85,7 +85,6 @@ export function AdminPortalPage({
   const [retryingEmail, setRetryingEmail] = useState(false);
 
   const [assets, setAssets] = useState<AssetRecord[]>([]);
-  const [uploadAccess, setUploadAccess] = useState<'public' | 'private'>('private');
   const [uploadCategory, setUploadCategory] = useState<AssetRecord['category']>('document');
   const [uploadStatusMsg, setUploadStatusMsg] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
@@ -367,7 +366,6 @@ export function AdminPortalPage({
             originalName: file.name,
             mimeType: file.type || 'application/octet-stream',
             base64Data,
-            accessLevel: uploadAccess,
             category: uploadCategory,
           },
           (pct) => {
@@ -378,7 +376,7 @@ export function AdminPortalPage({
         );
         setUploadStatusMsg(null);
         setUploadProgress(null);
-        showNotice('success', `Uploaded "${file.name}" (${uploadAccess}).`);
+        showNotice('success', `Uploaded "${file.name}".`);
         await loadDashboardData(token, user);
       } catch (err) {
         setUploadStatusMsg(null);
@@ -424,24 +422,9 @@ export function AdminPortalPage({
     reader.readAsDataURL(file);
   };
 
-  const handleToggleAssetAccess = async (asset: AssetRecord) => {
-    if (!token || !user) return;
-    const next = asset.accessLevel === 'public' ? 'private' : 'public';
-    try {
-      await api.updateAssetAccess(token, asset.id, next);
-      showNotice('success', `"${asset.originalName}" is now ${next}.`);
-      await loadDashboardData(token, user);
-    } catch (err) {
-      showNotice('error', err instanceof ApiError ? err.message : 'Unable to update access.');
-    }
-  };
-
   const handleAssignPortraitOrCv = async (asset: AssetRecord, slot: 'portrait' | 'cv') => {
     if (!token || !user) return;
     try {
-      if (asset.accessLevel !== 'public') {
-        await api.updateAssetAccess(token, asset.id, 'public');
-      }
       if (slot === 'portrait') {
         await api.updateProfileSettings(token, { portraitAssetId: asset.id });
         showNotice('success', 'Official portrait updated across the public portfolio.');
@@ -861,13 +844,10 @@ export function AdminPortalPage({
               assets={assets}
               uploadCategory={uploadCategory}
               setUploadCategory={setUploadCategory}
-              uploadAccess={uploadAccess}
-              setUploadAccess={setUploadAccess}
               uploadStatusMsg={uploadStatusMsg}
               uploadProgress={uploadProgress}
               onFileUpload={handleFileUpload}
               onReplaceAsset={handleReplaceAsset}
-              onToggleAssetAccess={handleToggleAssetAccess}
               onAssignPortraitOrCv={handleAssignPortraitOrCv}
             />
           )}

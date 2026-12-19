@@ -16,8 +16,6 @@ import { normalizeUserRole } from '../src/shared/validation.ts';
 
 export const SUPABASE_PUBLIC_BUCKET =
   process.env.SUPABASE_STORAGE_PUBLIC_BUCKET?.trim() || 'portfolio-public';
-export const SUPABASE_PRIVATE_BUCKET =
-  process.env.SUPABASE_STORAGE_PRIVATE_BUCKET?.trim() || 'portfolio-private';
 
 let cachedAdminClient: SupabaseClient | null = null;
 let cachedPublicClient: SupabaseClient | null = null;
@@ -383,7 +381,6 @@ export async function loadPortfolioStateFromSupabase(): Promise<PortfolioDatabas
       mimeType: a.mime_type,
       sizeBytes: Number(a.size_bytes),
       checksum: a.checksum,
-      accessLevel: a.access_level,
       category: a.category,
       uploadedBy: a.uploaded_by,
       createdAt: a.created_at,
@@ -747,13 +744,13 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
     if (db.assets.length > 0) {
       const assetRows = db.assets.map((a) => ({
         id: a.id,
-        bucket_name: a.accessLevel === 'public' ? SUPABASE_PUBLIC_BUCKET : SUPABASE_PRIVATE_BUCKET,
+        bucket_name: SUPABASE_PUBLIC_BUCKET,
         storage_path: a.storagePath,
         original_name: a.originalName,
         mime_type: a.mimeType,
         size_bytes: a.sizeBytes,
         checksum: a.checksum,
-        access_level: a.accessLevel,
+        access_level: 'public',
         category: a.category,
         uploaded_by: a.uploadedBy,
         version: a.version ?? 1,
@@ -848,13 +845,13 @@ export async function uploadBufferToSupabaseStorage(
   buffer: Buffer
 ): Promise<{ ok: boolean; bucket: string; error?: string }> {
   const client = getSupabaseAdminClient();
-  const bucket = asset.accessLevel === 'public' ? SUPABASE_PUBLIC_BUCKET : SUPABASE_PRIVATE_BUCKET;
+  const bucket = SUPABASE_PUBLIC_BUCKET;
   if (!client) return { ok: false, bucket, error: 'Supabase not configured' };
 
   const { error } = await client.storage.from(bucket).upload(asset.storagePath, buffer, {
     contentType: asset.mimeType,
     upsert: true,
-    cacheControl: asset.accessLevel === 'public' ? '3600' : '60',
+    cacheControl: '3600',
   });
 
   if (error) {
@@ -870,7 +867,7 @@ export async function downloadAssetFromSupabaseStorage(
   const client = getSupabaseAdminClient();
   if (!client) return { ok: false, error: 'Supabase not configured' };
 
-  const bucket = asset.accessLevel === 'public' ? SUPABASE_PUBLIC_BUCKET : SUPABASE_PRIVATE_BUCKET;
+  const bucket = SUPABASE_PUBLIC_BUCKET;
 
   const useTransform =
     variant === 'thumb' &&
@@ -894,31 +891,6 @@ export async function downloadAssetFromSupabaseStorage(
 
   const arrayBuffer = await data.arrayBuffer();
   return { ok: true, buffer: Buffer.from(arrayBuffer) };
-}
-
-export async function moveAssetBetweenSupabaseBuckets(
-  asset: AssetRecord,
-  previousAccess: 'public' | 'private',
-  nextAccess: 'public' | 'private'
-): Promise<void> {
-  if (previousAccess === nextAccess) return;
-  const client = getSupabaseAdminClient();
-  if (!client) return;
-
-  const fromBucket = previousAccess === 'public' ? SUPABASE_PUBLIC_BUCKET : SUPABASE_PRIVATE_BUCKET;
-  const toBucket = nextAccess === 'public' ? SUPABASE_PUBLIC_BUCKET : SUPABASE_PRIVATE_BUCKET;
-
-  const { data, error } = await client.storage.from(fromBucket).download(asset.storagePath);
-  if (error || !data) return;
-
-  const buf = Buffer.from(await data.arrayBuffer());
-  const uploadRes = await client.storage.from(toBucket).upload(asset.storagePath, buf, {
-    contentType: asset.mimeType,
-    upsert: true,
-  });
-  if (!uploadRes.error) {
-    await client.storage.from(fromBucket).remove([asset.storagePath]);
-  }
 }
 
 // ============================================================================

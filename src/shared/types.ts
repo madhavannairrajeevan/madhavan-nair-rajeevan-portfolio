@@ -182,7 +182,6 @@ export interface AssetRecord {
   mimeType: string;
   sizeBytes: number;
   checksum: string;
-  accessLevel: 'public' | 'private';
   category: 'portrait' | 'document' | 'image' | 'cv';
   uploadedBy: string;
   createdAt: string;

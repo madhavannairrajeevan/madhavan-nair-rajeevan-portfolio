@@ -397,7 +397,7 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
             <option value="">External link only</option>
             {props.pdfAssets.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.originalName} ({a.accessLevel})
+                {a.originalName}
               </option>
             ))}
           </select>
@@ -449,7 +449,7 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
               <option value="">Use image URL / path below</option>
               {props.imageAssets.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.originalName} ({a.accessLevel})
+                  {a.originalName}
                 </option>
               ))}
             </select>

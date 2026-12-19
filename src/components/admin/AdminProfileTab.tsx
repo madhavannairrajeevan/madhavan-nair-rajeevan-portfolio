@@ -252,7 +252,7 @@ export function AdminProfileTab({
               <option value="">Default bundled portrait</option>
               {imageAssets.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.originalName} ({a.accessLevel})
+                  {a.originalName}
                 </option>
               ))}
             </select>
@@ -270,7 +270,7 @@ export function AdminProfileTab({
               <option value="">None selected</option>
               {documentAssets.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.originalName} ({a.accessLevel})
+                  {a.originalName}
                 </option>
               ))}
             </select>

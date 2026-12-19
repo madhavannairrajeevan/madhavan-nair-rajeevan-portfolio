@@ -71,12 +71,10 @@ import {
   listAuditLogsFromSupabase,
   listSupabaseMfaFactors,
   logAuditToSupabase,
-  moveAssetBetweenSupabaseBuckets,
   provisionSupabaseAuthUser,
   queryPublishedContentFromSupabase,
   sendSupabasePasswordRecovery,
   signInViaSupabaseAuth,
-  SUPABASE_PRIVATE_BUCKET,
   SUPABASE_PUBLIC_BUCKET,
   unenrollSupabaseTotpFactor,
   updateCountersInSupabase,
@@ -219,7 +217,6 @@ function buildInfrastructureStatus() {
       configured: supabaseConfigured,
       supabaseUrlHost,
       publicBucket: SUPABASE_PUBLIC_BUCKET,
-      privateBucket: SUPABASE_PRIVATE_BUCKET,
       rlsMigrationReady: true,
       automatedBackupsNote: supabaseConfigured
         ? 'Supabase PostgreSQL connected. Daily automated DB backups are included on Supabase Pro; on Supabase Free tier, schedule `npm run backup:supabase` to export tables and Storage objects.'
@@ -1346,7 +1343,7 @@ app.post('/api/auth/logout', requireAuth, async (req: AuthRequest, res) => {
 });
 
 // ============================================================================
-// PROTECTED ASSET DOWNLOAD / DELIVERY (Public vs. Private confinement)
+// PUBLIC ASSET DOWNLOAD / DELIVERY (Supabase Storage CDN)
 // ============================================================================
 app.get('/api/assets/:id', async (req, res) => {
   const db = getDb();
@@ -1356,25 +1353,14 @@ app.get('/api/assets/:id', async (req, res) => {
     return;
   }
 
-  if (asset.accessLevel === 'private') {
-    const { token } = extractSessionToken(req);
-    const user = token ? await resolveSessionUser(token) : null;
-    if (!user) {
-      res.status(403).json({ error: 'This document is restricted to authorized office personnel.' });
-      return;
-    }
-    res.setHeader('Cache-Control', 'no-store, max-age=0');
-  } else {
-    res.setHeader(
-      'Cache-Control',
-      'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800'
-    );
-  }
+  res.setHeader(
+    'Cache-Control',
+    'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800'
+  );
 
   // Serve public assets directly from Supabase Storage's CDN (avoids double-hopping through Vercel memory)
   const variant = req.query.variant === 'thumb' ? 'thumb' : 'original';
   if (
-    asset.accessLevel === 'public' &&
     variant === 'original' &&
     isSupabaseConfigured() &&
     process.env.SUPABASE_URL
@@ -1983,7 +1969,6 @@ app.post('/api/admin/assets', requireAuth, requirePermission('media:upload'), as
   const originalName = typeof req.body?.originalName === 'string' ? req.body.originalName.trim() : '';
   const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : '';
   const base64Data = typeof req.body?.base64Data === 'string' ? req.body.base64Data : '';
-  const accessLevel = req.body?.accessLevel === 'public' ? 'public' : 'private';
   const category = ['portrait', 'document', 'image', 'cv'].includes(req.body?.category)
     ? req.body.category
     : 'document';
@@ -2019,7 +2004,6 @@ app.post('/api/admin/assets', requireAuth, requirePermission('media:upload'), as
     mimeType,
     sizeBytes: buffer.byteLength,
     checksum,
-    accessLevel,
     category,
     uploadedBy: req.authUser!.displayName,
     createdAt: new Date().toISOString(),
@@ -2052,38 +2036,11 @@ app.post('/api/admin/assets', requireAuth, requirePermission('media:upload'), as
     action: 'ASSET_UPLOADED',
     targetType: 'asset',
     targetId: asset.id,
-    summary: `Uploaded "${asset.originalName}" to ${storageTarget} (${asset.accessLevel}, ${Math.round(asset.sizeBytes / 1024)} KB).`,
+    summary: `Uploaded "${asset.originalName}" to ${storageTarget} (${Math.round(asset.sizeBytes / 1024)} KB).`,
   });
   saveDb(db);
 
   res.status(201).json({ item: asset });
-});
-
-app.patch('/api/admin/assets/:id', requireAuth, requirePermission('media:upload'), async (req: AuthRequest, res) => {
-  const db = getDb();
-  const asset = db.assets.find((a) => a.id === req.params.id);
-  if (!asset) {
-    res.status(404).json({ error: 'Asset not found.' });
-    return;
-  }
-  const previousAccess = asset.accessLevel;
-  if (req.body?.accessLevel === 'public' || req.body?.accessLevel === 'private') {
-    asset.accessLevel = req.body.accessLevel;
-  }
-  if (isSupabaseConfigured() && previousAccess !== asset.accessLevel) {
-    await moveAssetBetweenSupabaseBuckets(asset, previousAccess, asset.accessLevel);
-  }
-  recordAuditLog(db, {
-    actorId: req.authUser!.id,
-    actorName: req.authUser!.displayName,
-    actorRole: req.authUser!.role,
-    action: 'ASSET_ACCESS_UPDATED',
-    targetType: 'asset',
-    targetId: asset.id,
-    summary: `Changed "${asset.originalName}" access level to ${asset.accessLevel}.`,
-  });
-  saveDb(db);
-  res.json({ item: asset });
 });
 
 app.post('/api/admin/assets/:id/replace', requireAuth, requirePermission('media:upload'), async (req: AuthRequest, res) => {

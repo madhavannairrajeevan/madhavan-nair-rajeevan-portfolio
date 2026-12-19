@@ -100,7 +100,6 @@ async function runRestoreDrill(targetDir: string): Promise<void> {
   // Restore Storage objects
   const buckets = [
     process.env.SUPABASE_STORAGE_PUBLIC_BUCKET?.trim() || 'portfolio-public',
-    process.env.SUPABASE_STORAGE_PRIVATE_BUCKET?.trim() || 'portfolio-private',
   ];
   for (const bucket of buckets) {
     const bucketDir = path.join(targetDir, 'storage', bucket);
@@ -153,7 +152,6 @@ async function runBackup(outDirArg?: string): Promise<void> {
 
   const buckets = [
     process.env.SUPABASE_STORAGE_PUBLIC_BUCKET?.trim() || 'portfolio-public',
-    process.env.SUPABASE_STORAGE_PRIVATE_BUCKET?.trim() || 'portfolio-private',
   ];
 
   for (const bucket of buckets) {

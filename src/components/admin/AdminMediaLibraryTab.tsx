@@ -8,26 +8,20 @@ export function AdminMediaLibraryTab({
   assets,
   uploadCategory,
   setUploadCategory,
-  uploadAccess,
-  setUploadAccess,
   uploadStatusMsg,
   uploadProgress,
   onFileUpload,
   onReplaceAsset,
-  onToggleAssetAccess,
   onAssignPortraitOrCv,
 }: {
   userRole: UserRole;
   assets: AssetRecord[];
   uploadCategory: AssetRecord['category'];
   setUploadCategory: (value: AssetRecord['category']) => void;
-  uploadAccess: 'public' | 'private';
-  setUploadAccess: (value: 'public' | 'private') => void;
   uploadStatusMsg: string | null;
   uploadProgress: number | null;
   onFileUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onReplaceAsset: (asset: AssetRecord, file: File) => void;
-  onToggleAssetAccess: (asset: AssetRecord) => void;
   onAssignPortraitOrCv: (asset: AssetRecord, slot: 'portrait' | 'cv') => void;
 }) {
   return (
@@ -35,14 +29,14 @@ export function AdminMediaLibraryTab({
       <div>
         <h1 className="font-serif text-3xl font-medium text-[#14212B]">Media Library</h1>
         <p className="mt-1 text-sm text-[#4A5B68]">
-          Upload approved PDFs, official portrait photography, and CV documents (max 5 MB; validated
-          by MIME and file signature; private by default).
+          Upload PDFs, official portrait photography, and CV documents (max 5 MB; validated by MIME
+          and file signature; stored in public Supabase Storage).
         </p>
       </div>
 
       {canPerformRoleAction(userRole, 'media:upload') && (
         <div className="border border-[#E5E0D5] bg-white p-6">
-          <div className="grid gap-4 sm:grid-cols-3 sm:items-end">
+          <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
             <div>
               <label htmlFor="asset-cat" className="block text-xs font-medium text-[#14212B]">
                 Asset Category
@@ -57,20 +51,6 @@ export function AdminMediaLibraryTab({
                 <option value="portrait">Official Portrait (Image)</option>
                 <option value="cv">Curriculum Vitae (PDF)</option>
                 <option value="image">Editorial Image</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="asset-acc" className="block text-xs font-medium text-[#14212B]">
-                Initial Access Classification
-              </label>
-              <select
-                id="asset-acc"
-                value={uploadAccess}
-                onChange={(e) => setUploadAccess(e.target.value as 'public' | 'private')}
-                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-              >
-                <option value="private">Private (Office Staff Only)</option>
-                <option value="public">Public (Approved for Distribution)</option>
               </select>
             </div>
             <div>
@@ -134,8 +114,8 @@ export function AdminMediaLibraryTab({
                       </span>
                     </p>
                     <p className="mt-0.5 font-mono text-[#4A5B68]">
-                      {asset.mimeType} · {Math.max(1, Math.round(asset.sizeBytes / 1024))} KB ·{' '}
-                      {asset.accessLevel} · SHA256:{asset.checksum}
+                      {asset.mimeType} · {Math.max(1, Math.round(asset.sizeBytes / 1024))} KB ·
+                      SHA256:{asset.checksum}
                     </p>
                     {asset.previousVersions && asset.previousVersions.length > 0 && (
                       <p className="mt-1 text-[11px] text-[#4A5B68]">
@@ -149,13 +129,6 @@ export function AdminMediaLibraryTab({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => onToggleAssetAccess(asset)}
-                    className="font-medium text-[#0F5C5E] hover:underline"
-                  >
-                    Make {asset.accessLevel === 'public' ? 'Private' : 'Public'}
-                  </button>
                   {canPerformRoleAction(userRole, 'media:upload') && (
                     <label className="cursor-pointer font-medium text-[#4A5B68] hover:text-[#0F5C5E] hover:underline">
                       Replace File

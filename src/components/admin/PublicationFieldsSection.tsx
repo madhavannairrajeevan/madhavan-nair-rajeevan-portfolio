@@ -229,7 +229,7 @@ export function PublicationFieldsSection({
             <option value="">No PDF attached</option>
             {pdfAssets.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.originalName} ({a.accessLevel})
+                {a.originalName}
               </option>
             ))}
           </select>

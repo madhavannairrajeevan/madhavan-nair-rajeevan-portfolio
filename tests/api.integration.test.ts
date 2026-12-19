@@ -277,35 +277,29 @@ test('Auth lifecycle, HttpOnly cookie, CSRF check, RBAC, content workflow, asset
   const paBlockedSettings = await jsonReq('/api/admin/settings', { token: paToken });
   assert.equal(paBlockedSettings.res.status, 403);
 
-  // 6. AC-07 & Section 7.3: Private PDF upload, access confinement, and versioned replacement
+  // 6. AC-07 & Section 7.3: Public PDF upload, delivery, and versioned replacement
   const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n', 'utf-8');
   const uploadRes = await jsonReq('/api/admin/assets', {
     method: 'POST',
     token: editorToken,
     body: JSON.stringify({
-      originalName: 'internal-brief.pdf',
+      originalName: 'academic-brief.pdf',
       mimeType: 'application/pdf',
       base64Data: pdfBytes.toString('base64'),
-      accessLevel: 'private',
       category: 'document',
     }),
   });
   assert.equal(uploadRes.res.status, 201);
   const assetId = uploadRes.json.item.id as string;
 
-  const publicAssetBlocked = await fetch(`${baseUrl}/api/assets/${assetId}`);
-  assert.equal(publicAssetBlocked.status, 403);
-
-  const staffAssetAllowed = await fetch(`${baseUrl}/api/assets/${assetId}`, {
-    headers: { Authorization: `Bearer ${editorToken}` },
-  });
-  assert.equal(staffAssetAllowed.status, 200);
+  const publicAssetAllowed = await fetch(`${baseUrl}/api/assets/${assetId}`);
+  assert.equal(publicAssetAllowed.status, 200);
 
   const replaceRes = await jsonReq(`/api/admin/assets/${assetId}/replace`, {
     method: 'POST',
     token: editorToken,
     body: JSON.stringify({
-      originalName: 'internal-brief-v2.pdf',
+      originalName: 'academic-brief-v2.pdf',
       mimeType: 'application/pdf',
       base64Data: pdfBytes.toString('base64'),
     }),

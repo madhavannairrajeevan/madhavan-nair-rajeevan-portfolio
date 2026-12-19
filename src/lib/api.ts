@@ -384,7 +384,6 @@ export const api = {
       originalName: string;
       mimeType: string;
       base64Data: string;
-      accessLevel: 'public' | 'private';
       category: AssetRecord['category'];
     },
     onProgress: (percent: number) => void
@@ -425,12 +424,6 @@ export const api = {
     requestJson<{ item: AssetRecord }>(
       `/api/admin/assets/${encodeURIComponent(id)}/replace`,
       { method: 'POST', body: JSON.stringify(payload) },
-      token
-    ),
-  updateAssetAccess: (token: string, id: string, accessLevel: 'public' | 'private') =>
-    requestJson<{ item: AssetRecord }>(
-      `/api/admin/assets/${encodeURIComponent(id)}`,
-      { method: 'PATCH', body: JSON.stringify({ accessLevel }) },
       token
     ),
   retryMeetingNotification: (token: string, id: string) =>
