@@ -1,7 +1,12 @@
 import type { ProfileSettings } from '../../shared/types';
 
 export function ConnectSidebar({ profile }: { profile?: ProfileSettings }) {
-  const officeLine = [profile?.institution, profile?.location].filter(Boolean).join(', ');
+  const inst = profile?.institution?.trim() || '';
+  const loc = profile?.location?.trim() || '';
+  const officeLine =
+    inst && loc && !inst.toLowerCase().includes(loc.split(',')[0].trim().toLowerCase())
+      ? `${inst}, ${loc}`
+      : inst || loc;
 
   return (
     <aside className="space-y-6 lg:col-span-4">

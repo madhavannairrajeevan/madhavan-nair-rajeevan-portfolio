@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { ConnectSidebar } from '../components/connect/ConnectSidebar';
 import { GeneralEnquiryForm } from '../components/connect/GeneralEnquiryForm';
@@ -10,15 +10,87 @@ import type { ProfileSettings } from '../shared/types';
 
 type ConnectTab = 'meeting' | 'enquiry';
 
+const RECEIPT_STORAGE_KEY = 'mnr_connect_receipt_state';
+
+interface StoredReceiptState {
+  activeTab: ConnectTab;
+  meeting: ConnectReceipt | null;
+  enquiry: ConnectReceipt | null;
+}
+
+function readStoredReceipts(): StoredReceiptState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(RECEIPT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredReceiptState>;
+    return {
+      activeTab: parsed.activeTab === 'enquiry' ? 'enquiry' : 'meeting',
+      meeting: parsed.meeting?.referenceCode ? parsed.meeting : null,
+      enquiry: parsed.enquiry?.referenceCode ? parsed.enquiry : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredReceipts(state: StoredReceiptState) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!state.meeting && !state.enquiry) {
+      window.localStorage.removeItem(RECEIPT_STORAGE_KEY);
+      return;
+    }
+    window.localStorage.setItem(RECEIPT_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota/privacy mode errors
+  }
+}
+
 export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
   const [activeTab, setActiveTab] = useState<ConnectTab>('meeting');
-  const [receipt, setReceipt] = useState<ConnectReceipt | null>(null);
+  const [receipts, setReceipts] = useState<{
+    meeting: ConnectReceipt | null;
+    enquiry: ConnectReceipt | null;
+  }>({ meeting: null, enquiry: null });
   const [formKey, setFormKey] = useState(0);
 
-  const resetForms = () => {
-    setReceipt(null);
+  useEffect(() => {
+    const stored = readStoredReceipts();
+    if (stored) {
+      setActiveTab(stored.activeTab);
+      setReceipts({ meeting: stored.meeting, enquiry: stored.enquiry });
+    }
+  }, []);
+
+  const persistState = (
+    nextTab: ConnectTab,
+    nextReceipts: { meeting: ConnectReceipt | null; enquiry: ConnectReceipt | null }
+  ) => {
+    setActiveTab(nextTab);
+    setReceipts(nextReceipts);
+    writeStoredReceipts({ activeTab: nextTab, ...nextReceipts });
+  };
+
+  const handleSuccess = (nextReceipt: ConnectReceipt) => {
+    const tabKey: ConnectTab = nextReceipt.type === 'enquiry' ? 'enquiry' : 'meeting';
+    const nextReceipts = {
+      ...receipts,
+      [tabKey]: nextReceipt,
+    };
+    persistState(tabKey, nextReceipts);
+  };
+
+  const resetCurrentTab = () => {
+    const nextReceipts = {
+      ...receipts,
+      [activeTab]: null,
+    };
+    persistState(activeTab, nextReceipts);
     setFormKey((prev) => prev + 1);
   };
+
+  const activeReceipt = receipts[activeTab];
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
@@ -47,10 +119,7 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
               type="button"
               role="tab"
               aria-selected={activeTab === 'meeting'}
-              onClick={() => {
-                setActiveTab('meeting');
-                setReceipt(null);
-              }}
+              onClick={() => persistState('meeting', receipts)}
               className={`px-4 py-2.5 text-center text-sm font-medium transition-colors sm:py-2 sm:whitespace-nowrap ${
                 activeTab === 'meeting'
                   ? 'bg-white text-[#14212B] shadow-xs'
@@ -63,10 +132,7 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
               type="button"
               role="tab"
               aria-selected={activeTab === 'enquiry'}
-              onClick={() => {
-                setActiveTab('enquiry');
-                setReceipt(null);
-              }}
+              onClick={() => persistState('enquiry', receipts)}
               className={`px-4 py-2.5 text-center text-sm font-medium transition-colors sm:py-2 sm:whitespace-nowrap ${
                 activeTab === 'enquiry'
                   ? 'bg-white text-[#14212B] shadow-xs'
@@ -77,7 +143,7 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
             </button>
           </div>
 
-          {receipt ? (
+          {activeReceipt ? (
             <div role="status" className="mt-6 border border-[#0F5C5E]/35 bg-white p-8">
               <div className="flex items-start gap-3">
                 <CheckCircle2
@@ -86,22 +152,24 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
                 />
                 <div>
                   <p className="text-xs font-medium text-[#0F5C5E]">
-                    {receipt.type === 'meeting' ? 'Meeting Request Logged' : 'Enquiry Received'}
+                    {activeReceipt.type === 'meeting'
+                      ? 'Meeting Request Logged'
+                      : 'Enquiry Received'}
                   </p>
                   <h2 className="mt-1 font-serif text-2xl font-medium text-[#14212B]">
                     Reference:{' '}
-                    <span className="font-mono tabular-nums">{receipt.referenceCode}</span>
+                    <span className="font-mono tabular-nums">{activeReceipt.referenceCode}</span>
                   </h2>
                   <p className="mt-3 text-sm leading-relaxed text-[#4A5B68]">
-                    {receipt.acknowledgement}
+                    {activeReceipt.acknowledgement}
                   </p>
                   <p className="mt-3 text-xs text-[#4A5B68]">
                     Current Status:{' '}
-                    <span className="font-medium text-[#14212B]">{receipt.status}</span>
+                    <span className="font-medium text-[#14212B]">{activeReceipt.status}</span>
                   </p>
                   <button
                     type="button"
-                    onClick={resetForms}
+                    onClick={resetCurrentTab}
                     className="mt-6 border border-[#E5E0D5] bg-[#FBF9F4] px-4 py-2 text-sm font-medium text-[#14212B] hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
                   >
                     Submit another request
@@ -110,9 +178,9 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
               </div>
             </div>
           ) : activeTab === 'meeting' ? (
-            <MeetingRequestForm key={`mtg-${formKey}`} onSuccess={setReceipt} />
+            <MeetingRequestForm key={`mtg-${formKey}`} onSuccess={handleSuccess} />
           ) : (
-            <GeneralEnquiryForm key={`enq-${formKey}`} onSuccess={setReceipt} />
+            <GeneralEnquiryForm key={`enq-${formKey}`} onSuccess={handleSuccess} />
           )}
         </div>
 
