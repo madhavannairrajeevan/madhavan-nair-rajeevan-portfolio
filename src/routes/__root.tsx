@@ -1,10 +1,11 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   HeadContent,
   Link,
   Outlet,
   Scripts,
   createRootRoute,
+  useRouter,
   useRouterState,
 } from '@tanstack/react-router';
 import { PublicLayout } from '../components/PublicLayout';
@@ -98,9 +99,53 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 function RootComponent() {
+  const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const loaderData = Route.useLoaderData();
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+  const liveVersionRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (isAdmin || typeof window === 'undefined') return;
+    let cancelled = false;
+
+    const checkVersion = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const res = await fetch('/api/public/version', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as { version?: string };
+        if (cancelled || !data.version) return;
+        if (liveVersionRef.current === null) {
+          liveVersionRef.current = data.version;
+          return;
+        }
+        if (liveVersionRef.current !== data.version) {
+          liveVersionRef.current = data.version;
+          await router.invalidate();
+        }
+      } catch {
+        // Ignore transient network errors during background sync
+      }
+    };
+
+    void checkVersion();
+    const interval = window.setInterval(() => void checkVersion(), 15000);
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void checkVersion();
+      }
+    };
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+    };
+  }, [isAdmin, router]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && !pathname.startsWith('/admin') && window.location.hash) {

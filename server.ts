@@ -408,8 +408,26 @@ app.get('/sitemap.xml', (req, res) => {
 // PUBLIC PORTFOLIO APIs (Read-only, strictly published items only)
 // ============================================================================
 app.use('/api/public', (_req, res, next) => {
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10, stale-while-revalidate=30');
   next();
+});
+
+app.get('/api/public/version', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=5, must-revalidate');
+  const db = getDb();
+  let latestContent = '';
+  let publishedCount = 0;
+  for (const item of db.contentItems) {
+    if (item.status === 'published') {
+      publishedCount += 1;
+      if (item.updatedAt > latestContent) {
+        latestContent = item.updatedAt;
+      }
+    }
+  }
+  res.json({
+    version: `${db.siteSettings.updatedAt}|${publishedCount}|${latestContent}`,
+  });
 });
 
 app.get('/api/public/overview', (_req, res) => {

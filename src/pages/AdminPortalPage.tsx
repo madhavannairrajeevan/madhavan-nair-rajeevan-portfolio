@@ -269,6 +269,66 @@ export function AdminPortalPage({
     }
   }, [token, user]);
 
+  // Silent background auto-sync so new meetings, enquiries, and content edits appear without refreshing
+  useEffect(() => {
+    if (!token || !user || typeof window === 'undefined') return;
+    let cancelled = false;
+    let running = false;
+
+    const silentSync = async () => {
+      if (running || document.visibilityState !== 'visible') return;
+      running = true;
+      try {
+        const tasks: Array<Promise<unknown>> = [
+          api.getAdminOverview(token).then((ov) => {
+            if (!cancelled) setOverview(ov);
+          }),
+          api.getAdminContent(token).then((res) => {
+            if (!cancelled) setContentItems(res.items);
+          }),
+          api.getAssets(token).then((res) => {
+            if (!cancelled) setAssets(res.items);
+          }),
+        ];
+        if (canPerformRoleAction(user.role, 'meetings:view')) {
+          tasks.push(
+            api.getAdminMeetings(token).then((res) => {
+              if (!cancelled) {
+                setMeetings(res.items);
+                setEnquiries(res.enquiries);
+              }
+            })
+          );
+        }
+        const results = await Promise.allSettled(tasks);
+        const hasUnauthorized = results.some(
+          (r) => r.status === 'rejected' && r.reason instanceof ApiError && r.reason.status === 401
+        );
+        if (hasUnauthorized && !cancelled) {
+          onLogout();
+        }
+      } finally {
+        running = false;
+      }
+    };
+
+    const interval = window.setInterval(() => void silentSync(), 15000);
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void silentSync();
+      }
+    };
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+    };
+  }, [token, user]);
+
   useEffect(() => {
     if (tab === 'audit' && token && user && canPerformRoleAction(user.role, 'audit:view')) {
       refreshAuditLogs(token, user);
@@ -313,7 +373,7 @@ export function AdminPortalPage({
         : '';
       showNotice(
         res.emailNotification?.notificationStatus === 'failed' ? 'error' : 'success',
-        `Meeting ${res.item.referenceCode} updated to ${res.item.status}.${note}`
+        `Meeting ${res.item.referenceCode} saved & updated to ${res.item.status} live.${note}`
       );
     } catch (err) {
       showNotice('error', err instanceof ApiError ? err.message : 'Could not update meeting.');
@@ -365,7 +425,7 @@ export function AdminPortalPage({
         : '';
       showNotice(
         res.emailNotification?.notificationStatus === 'failed' ? 'error' : 'success',
-        `Enquiry ${res.item.referenceCode} updated to ${res.item.status}.${note}`
+        `Enquiry ${res.item.referenceCode} saved & updated to ${res.item.status} live.${note}`
       );
       return res.item;
     } catch (err) {
@@ -485,7 +545,7 @@ export function AdminPortalPage({
     try {
       const res = await api.updateProfileSettings(token, patch);
       setSettings(res.settings);
-      showNotice('success', 'Official profile, biography, and quotes updated.');
+      showNotice('success', 'Official profile saved & live across the website.');
       await loadDashboardData(token, user);
     } catch (err) {
       showNotice('error', err instanceof ApiError ? err.message : 'Unable to save profile.');
