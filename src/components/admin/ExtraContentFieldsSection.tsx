@@ -466,7 +466,7 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
               type="text"
               value={props.galleryImageUrl}
               onChange={(e) => props.setGalleryImageUrl(e.target.value)}
-              placeholder="/src/assets/images/... or https://..."
+              placeholder="https://..."
               className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
             />
           </div>
