@@ -21,7 +21,7 @@ export function TalksEventsPage({ initialItems = [] }: { initialItems?: ContentI
         </div>
         <div className="lg:col-span-5">
           <EditorialImage
-            src="/src/assets/images/media_university_lecture_1796714513852.webp"
+            src="/api/assets/ast-university-lecture"
             alt="Sunlit university auditorium and research hall"
             aspectClass="aspect-[16/9]"
           />

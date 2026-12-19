@@ -7,16 +7,8 @@ function inferDimensions(aspectClass: string): { width: number; height: number }
   return { width: 1600, height: 1000 };
 }
 
-const BUNDLED_IMAGES = import.meta.glob('/src/assets/images/*', {
-  eager: true,
-  import: 'default',
-}) as Record<string, string>;
-
 export function resolveEditorialImageUrl(src?: string | null): string | null {
-  if (!src || src.startsWith('/assets/aistudio/')) return null;
-  if (BUNDLED_IMAGES[src]) {
-    return BUNDLED_IMAGES[src];
-  }
+  if (!src || src.startsWith('/assets/aistudio/') || src.startsWith('/src/assets/')) return null;
   return src;
 }
 

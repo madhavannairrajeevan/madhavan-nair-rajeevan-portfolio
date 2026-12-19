@@ -183,7 +183,11 @@ app.use((req, res, next) => {
 });
 
 // Hydrate from Supabase PostgreSQL once on cold start when credentials are configured
-app.use(async (_req, _res, next) => {
+app.use(async (req, _res, next) => {
+  if (req.path === '/api/health' || req.path.startsWith('/api/webhooks/')) {
+    next();
+    return;
+  }
   try {
     await hydrateStoreFromSupabase();
   } catch (err) {
@@ -1359,6 +1363,28 @@ app.get('/api/assets/:id', async (req, res) => {
       res.status(403).json({ error: 'This document is restricted to authorized office personnel.' });
       return;
     }
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+  } else {
+    res.setHeader(
+      'Cache-Control',
+      'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800'
+    );
+  }
+
+  // Serve public assets directly from Supabase Storage's CDN (avoids double-hopping through Vercel memory)
+  const variant = req.query.variant === 'thumb' ? 'thumb' : 'original';
+  if (
+    asset.accessLevel === 'public' &&
+    variant === 'original' &&
+    isSupabaseConfigured() &&
+    process.env.SUPABASE_URL
+  ) {
+    const base = process.env.SUPABASE_URL.trim().replace(/\/+$/, '');
+    const publicUrl = `${base}/storage/v1/object/public/${encodeURIComponent(
+      SUPABASE_PUBLIC_BUCKET
+    )}/${encodeURIComponent(asset.storagePath)}`;
+    res.redirect(302, publicUrl);
+    return;
   }
 
   res.setHeader('Content-Type', asset.mimeType);
@@ -1369,7 +1395,6 @@ app.get('/api/assets/:id', async (req, res) => {
   );
 
   // Prefer Supabase Storage when configured (supports image thumbnail transforms)
-  const variant = req.query.variant === 'thumb' ? 'thumb' : 'original';
   if (isSupabaseConfigured()) {
     const remote = await downloadAssetFromSupabaseStorage(asset, variant);
     if (remote.ok && remote.buffer) {
