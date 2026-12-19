@@ -14,6 +14,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AwardsRouteImport } from './routes/awards'
 import { Route as ConnectRouteImport } from './routes/connect'
+import { Route as ContactRouteImport } from './routes/contact'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResourcesRouteImport } from './routes/resources'
@@ -53,6 +54,11 @@ const AwardsRoute = AwardsRouteImport.update({
 const ConnectRoute = ConnectRouteImport.update({
   id: '/connect',
   path: '/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GalleryRoute = GalleryRouteImport.update({
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/awards': typeof AwardsRoute
   '/connect': typeof ConnectRoute
+  '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/privacy': typeof PrivacyRoute
   '/resources': typeof ResourcesRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/awards': typeof AwardsRoute
   '/connect': typeof ConnectRoute
+  '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/privacy': typeof PrivacyRoute
   '/resources': typeof ResourcesRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/awards': typeof AwardsRoute
   '/connect': typeof ConnectRoute
+  '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/privacy': typeof PrivacyRoute
   '/resources': typeof ResourcesRoute
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/awards'
     | '/connect'
+    | '/contact'
     | '/gallery'
     | '/privacy'
     | '/resources'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/awards'
     | '/connect'
+    | '/contact'
     | '/gallery'
     | '/privacy'
     | '/resources'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/awards'
     | '/connect'
+    | '/contact'
     | '/gallery'
     | '/privacy'
     | '/resources'
@@ -273,6 +285,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AwardsRoute: typeof AwardsRoute
   ConnectRoute: typeof ConnectRoute
+  ContactRoute: typeof ContactRoute
   GalleryRoute: typeof GalleryRoute
   PrivacyRoute: typeof PrivacyRoute
   ResourcesRoute: typeof ResourcesRoute
@@ -325,6 +338,13 @@ declare module '@tanstack/react-router' {
       path: '/connect'
       fullPath: '/connect'
       preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gallery': {
@@ -441,6 +461,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AwardsRoute: AwardsRoute,
   ConnectRoute: ConnectRoute,
+  ContactRoute: ContactRoute,
   GalleryRoute: GalleryRoute,
   PrivacyRoute: PrivacyRoute,
   ResourcesRoute: ResourcesRoute,

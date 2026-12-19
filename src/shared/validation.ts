@@ -10,6 +10,8 @@ export const ALLOWED_MEETING_MODES: readonly MeetingMode[] = ['online', 'in_pers
 
 export const ALLOWED_UPLOAD_MIME_TYPES: Readonly<Record<string, readonly string[]>> = {
   'application/pdf': ['.pdf'],
+  'application/vnd.ms-powerpoint': ['.ppt'],
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx'],
   'image/jpeg': ['.jpg', '.jpeg'],
   'image/png': ['.png'],
   'image/webp': ['.webp'],
@@ -403,7 +405,7 @@ export function validateUploadedFile(
 ): FileValidationResult {
   const allowedExts = ALLOWED_UPLOAD_MIME_TYPES[mimeType];
   if (!allowedExts) {
-    return { valid: false, error: 'Unsupported file type. Permitted formats: PDF, JPEG, PNG, WebP.' };
+    return { valid: false, error: 'Unsupported file type. Permitted formats: PDF, PPT, PPTX, JPEG, PNG, WebP.' };
   }
 
   const lowerName = originalName.toLowerCase();
@@ -423,6 +425,12 @@ export function validateUploadedFile(
   if (mimeType === 'application/pdf') {
     const isPdf = buffer.byteLength >= 4 && buffer[0] === 0x25 && buffer[1] === 0x50 && buffer[2] === 0x44 && buffer[3] === 0x46;
     if (!isPdf) return { valid: false, error: 'Invalid PDF signature.' };
+  } else if (mimeType === 'application/vnd.ms-powerpoint') {
+    const isOle2 = buffer.byteLength >= 4 && buffer[0] === 0xd0 && buffer[1] === 0xcf && buffer[2] === 0x11 && buffer[3] === 0xe0;
+    if (!isOle2) return { valid: false, error: 'Invalid PPT signature.' };
+  } else if (mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation') {
+    const isZip = buffer.byteLength >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
+    if (!isZip) return { valid: false, error: 'Invalid PPTX signature.' };
   } else if (mimeType === 'image/png') {
     const isPng = buffer.byteLength >= 4 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
     if (!isPng) return { valid: false, error: 'Invalid PNG image signature.' };

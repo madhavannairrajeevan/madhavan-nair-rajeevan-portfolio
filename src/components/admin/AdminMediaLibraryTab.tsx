@@ -29,8 +29,9 @@ export function AdminMediaLibraryTab({
       <div>
         <h1 className="font-serif text-3xl font-medium text-[#14212B]">Media Library</h1>
         <p className="mt-1 text-sm text-[#4A5B68]">
-          Upload PDFs, official portrait photography, and CV documents (max 5 MB; validated by MIME
-          and file signature; stored in public Supabase Storage).
+          Upload PDFs, PowerPoint presentations (PPT/PPTX), official portrait photography, and CV
+          documents (max 5 MB; stored in public Supabase Storage). Uploaded documents appear
+          automatically on the public Resources page.
         </p>
       </div>
 
@@ -47,7 +48,7 @@ export function AdminMediaLibraryTab({
                 onChange={(e) => setUploadCategory(e.target.value as AssetRecord['category'])}
                 className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
               >
-                <option value="document">Academic Document (PDF)</option>
+                <option value="document">Resource Document (PDF / PPT / PPTX)</option>
                 <option value="portrait">Official Portrait (Image)</option>
                 <option value="cv">Curriculum Vitae (PDF)</option>
                 <option value="image">Editorial Image</option>
@@ -59,7 +60,7 @@ export function AdminMediaLibraryTab({
                 <span>Choose File to Upload</span>
                 <input
                   type="file"
-                  accept=".pdf,.jpg,.jpeg,.png,.webp"
+                  accept=".pdf,.ppt,.pptx,.jpg,.jpeg,.png,.webp"
                   onChange={onFileUpload}
                   className="sr-only"
                 />
@@ -103,7 +104,10 @@ export function AdminMediaLibraryTab({
                     />
                   ) : (
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#E5E0D5] bg-[#FBF9F4] font-mono text-[10px] font-medium text-[#0F5C5E]">
-                      PDF
+                      {asset.originalName.toLowerCase().endsWith('.ppt') ||
+                      asset.originalName.toLowerCase().endsWith('.pptx')
+                        ? 'PPT'
+                        : 'PDF'}
                     </div>
                   )}
                   <div>
@@ -134,7 +138,7 @@ export function AdminMediaLibraryTab({
                       Replace File
                       <input
                         type="file"
-                        accept=".pdf,.jpg,.jpeg,.png,.webp"
+                        accept=".pdf,.ppt,.pptx,.jpg,.jpeg,.png,.webp"
                         onChange={(ev) => {
                           const f = ev.target.files?.[0];
                           if (f) void onReplaceAsset(asset, f);

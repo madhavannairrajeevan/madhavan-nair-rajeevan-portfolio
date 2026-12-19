@@ -1,7 +1,7 @@
 import type { AssetRecord, ContentType } from '../../shared/types';
 import type { validateAndParseMediaUrl } from '../../shared/validation';
 
-export type MediaFormat = 'YouTube Video' | 'Podcast' | 'Interview' | 'Lecture' | 'Webinar';
+export type MediaFormat = 'YouTube Video' | 'Podcast' | 'Interview' | 'Lecture' | 'Webinar' | 'Press';
 export type EventTypeOption =
   | 'Keynote'
   | 'Conference'
@@ -31,6 +31,10 @@ interface ExtraContentFieldsSectionProps {
   contentType: ContentType;
   researchArea: string;
   setResearchArea: (v: string) => void;
+  writingType: 'Paper' | 'Book' | 'Article & Essay';
+  setWritingType: (v: 'Paper' | 'Book' | 'Article & Essay') => void;
+  pressOutlet: string;
+  setPressOutlet: (v: string) => void;
   projectStatus: ProjectStatusOption;
   setProjectStatus: (v: ProjectStatusOption) => void;
   collaboratorsText: string;
@@ -92,6 +96,43 @@ interface ExtraContentFieldsSectionProps {
 
 export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps) {
   const { contentType } = props;
+
+  if (contentType === 'article' || contentType === 'blog') {
+    return (
+      <div className="grid gap-4 border-t border-[#E5E0D5] pt-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="art-e-area" className="block text-xs font-medium text-[#14212B]">
+            Research Area (for Research &amp; Publications Filter)
+          </label>
+          <input
+            id="art-e-area"
+            type="text"
+            value={props.researchArea}
+            onChange={(e) => props.setResearchArea(e.target.value)}
+            placeholder="e.g. Monsoon Dynamics & Prediction"
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label htmlFor="art-e-tabtype" className="block text-xs font-medium text-[#14212B]">
+            Public Tab Category
+          </label>
+          <select
+            id="art-e-tabtype"
+            value={props.writingType}
+            onChange={(e) =>
+              props.setWritingType(e.target.value as 'Paper' | 'Book' | 'Article & Essay')
+            }
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          >
+            <option value="Article & Essay">Article &amp; Essay</option>
+            <option value="Paper">Paper</option>
+            <option value="Book">Book</option>
+          </select>
+        </div>
+      </div>
+    );
+  }
 
   if (contentType === 'research') {
     return (
@@ -184,6 +225,7 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
               <option value="Interview">Interview</option>
               <option value="Podcast">Podcast</option>
               <option value="Webinar">Webinar</option>
+              <option value="Press">Press (Newspaper / Magazine Coverage)</option>
             </select>
           </div>
           <div>
@@ -212,6 +254,21 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
             />
           </div>
         </div>
+        {props.mediaType === 'Press' && (
+          <div>
+            <label htmlFor="med-e-outlet" className="block text-xs font-medium text-[#14212B]">
+              Press Publication / Outlet (e.g. Hindustan Times, The Hindu)
+            </label>
+            <input
+              id="med-e-outlet"
+              type="text"
+              value={props.pressOutlet}
+              onChange={(e) => props.setPressOutlet(e.target.value)}
+              placeholder="e.g. Hindustan Times"
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            />
+          </div>
+        )}
         <div>
           <label htmlFor="med-e-url" className="block text-xs font-medium text-[#14212B]">
             External YouTube / Podcast URL *

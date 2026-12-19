@@ -326,16 +326,13 @@ app.get('/sitemap.xml', (req, res) => {
   const staticRoutes = [
     '/',
     '/about',
-    '/research',
     '/publications',
-    '/articles',
-    '/blog',
     '/media',
-    '/talks',
+    '/blog',
+    '/articles',
     '/awards',
     '/resources',
-    '/gallery',
-    '/connect',
+    '/contact',
     '/privacy',
     '/sitemap',
   ];
@@ -343,20 +340,20 @@ app.get('/sitemap.xml', (req, res) => {
   const publishedItems = db.contentItems.filter((item) => item.status === 'published');
   const routePrefix: Record<ContentType, string> = {
     publication: '/publications',
-    research: '/research',
+    research: '/publications',
     article: '/articles',
     blog: '/blog',
     media: '/media',
-    talk_event: '/talks',
+    talk_event: '/media',
     award: '/awards',
     resource: '/resources',
-    gallery: '/gallery',
+    gallery: '/media',
   };
 
   const urls = [
     ...staticRoutes.map((route) => ({ loc: `${baseUrl}${route}`, lastmod: db.siteSettings.updatedAt })),
     ...publishedItems
-      .filter((i) => ['publication', 'research', 'article', 'blog', 'media'].includes(i.contentType))
+      .filter((i) => ['publication', 'article', 'blog', 'media', 'talk_event'].includes(i.contentType))
       .map((item) => ({
         loc: `${baseUrl}${routePrefix[item.contentType]}/${item.slug}`,
         lastmod: item.updatedAt,
@@ -376,22 +373,108 @@ app.get('/sitemap.xml', (req, res) => {
 // ============================================================================
 // PUBLIC PORTFOLIO APIs (Read-only, strictly published items only)
 // ============================================================================
+function inferUploadedResourceType(asset: AssetRecord): NonNullable<ContentItem['resource']>['resourceType'] {
+  const name = asset.originalName.toLowerCase();
+  if (
+    asset.mimeType.includes('powerpoint') ||
+    asset.mimeType.includes('presentation') ||
+    name.endsWith('.ppt') ||
+    name.endsWith('.pptx') ||
+    /presentation|slides|deck|keynote/.test(name)
+  ) {
+    return 'Presentation';
+  }
+  if (/report|brief|assessment|whitepaper/.test(name)) {
+    return 'Report';
+  }
+  return 'Dataset Guide';
+}
+
+function buildSynthesizedAssetResources(db: ReturnType<typeof getDb>): ContentItem[] {
+  const linkedAssetIds = new Set<string>();
+  for (const item of db.contentItems) {
+    if (item.resource?.assetId) linkedAssetIds.add(item.resource.assetId);
+    if (item.publication?.pdfAssetId) linkedAssetIds.add(item.publication.pdfAssetId);
+  }
+  if (db.siteSettings.profile.cvAssetId) {
+    linkedAssetIds.add(db.siteSettings.profile.cvAssetId);
+  }
+
+  return db.assets
+    .filter((asset) => asset.category === 'document' && !linkedAssetIds.has(asset.id))
+    .map((asset) => {
+      const cleanTitle = asset.originalName.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      const year = new Date(asset.createdAt).getUTCFullYear() || new Date().getUTCFullYear();
+      const sizeKb = Math.max(1, Math.round(asset.sizeBytes / 1024));
+      const sizeLabel = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
+      return {
+        id: `rsc-asset-${asset.id}`,
+        contentType: 'resource' as const,
+        title: cleanTitle || asset.originalName,
+        slug: `resource-${asset.id}`,
+        summary: `Downloadable ${inferUploadedResourceType(asset).toLowerCase()} uploaded via Office Media Library (${asset.originalName}).`,
+        body: '',
+        status: 'published' as const,
+        featured: false,
+        verificationStatus: 'verified' as const,
+        tags: ['Downloadable Document'],
+        resource: {
+          resourceType: inferUploadedResourceType(asset),
+          fileSizeLabel: sizeLabel,
+          publishedYear: year,
+          assetId: asset.id,
+          distributionAuthorized: true,
+        },
+        createdBy: asset.uploadedBy,
+        updatedBy: asset.uploadedBy,
+        publishedAt: asset.createdAt,
+        createdAt: asset.createdAt,
+        updatedAt: asset.createdAt,
+      };
+    });
+}
+
 app.get('/api/public/overview', (_req, res) => {
   const db = getDb();
   const published = db.contentItems
     .filter((i) => i.status === 'published')
     .map(sanitizePublicContent);
 
+  const sortedAwards = published
+    .filter((i) => i.contentType === 'award')
+    .sort((a, b) => (b.award?.year ?? 0) - (a.award?.year ?? 0));
+
+  const sortedMedia = published
+    .filter((i) => i.contentType === 'media')
+    .sort((a, b) =>
+      (b.media?.recordedDate || b.publishedAt || b.createdAt).localeCompare(
+        a.media?.recordedDate || a.publishedAt || a.createdAt
+      )
+    );
+
+  const featuredPublications = published
+    .filter((i) => i.contentType === 'publication' && i.featured)
+    .sort((a, b) => (b.publication?.publicationYear ?? 0) - (a.publication?.publicationYear ?? 0))
+    .slice(0, 3);
+
+  const featuredArticles = published
+    .filter((i) => i.contentType === 'article' || i.contentType === 'blog')
+    .sort((a, b) => (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt))
+    .slice(0, 3);
+
   res.json({
     profile: sanitizePublicProfile(db.siteSettings.profile),
     officeTimezone: db.siteSettings.routing.officeTimezone || 'Asia/Kolkata',
-    featuredResearch: published.filter((i) => i.contentType === 'research' && i.featured).slice(0, 3),
-    featuredPublications: published.filter((i) => i.contentType === 'publication' && i.featured).slice(0, 3),
-    featuredArticles: published.filter((i) => i.contentType === 'article' && i.featured).slice(0, 2),
+    featuredResearch: published.filter((i) => i.contentType === 'research').slice(0, 4),
+    featuredPublications,
+    featuredArticles,
     featuredBlogPosts: published.filter((i) => i.contentType === 'blog' && i.featured).slice(0, 3),
-    featuredMedia: published.filter((i) => i.contentType === 'media' && i.featured).slice(0, 2),
+    featuredMedia: (sortedMedia.filter((m) => m.featured).length > 0
+      ? sortedMedia.filter((m) => m.featured)
+      : sortedMedia
+    ).slice(0, 3),
     featuredTalks: published.filter((i) => i.contentType === 'talk_event').slice(0, 3),
-    featuredAwards: published.filter((i) => i.contentType === 'award').slice(0, 4),
+    featuredAwards: sortedAwards.slice(0, 4),
   });
 });
 
@@ -414,7 +497,11 @@ app.get('/api/public/content', async (req, res) => {
   const limit = req.query.limit ? Math.min(Math.max(Number(req.query.limit) || 100, 1), 200) : 100;
   const offset = req.query.offset ? Math.max(Number(req.query.offset) || 0, 0) : 0;
 
-  let items = db.contentItems.filter((item) => item.status === 'published');
+  const synthesizedResources = type === 'resource' ? buildSynthesizedAssetResources(db) : [];
+  let items = [
+    ...db.contentItems.filter((item) => item.status === 'published'),
+    ...synthesizedResources,
+  ];
 
   if (type) {
     items = items.filter((item) => item.contentType === type);
@@ -459,9 +546,11 @@ app.get('/api/public/content', async (req, res) => {
       offset,
     });
     if (remoteResult) {
+      const mergedItems =
+        type === 'resource' ? [...remoteResult.items, ...synthesizedResources] : remoteResult.items;
       res.json({
-        items: remoteResult.items.map(sanitizePublicContent),
-        total: remoteResult.total,
+        items: mergedItems.map(sanitizePublicContent),
+        total: (remoteResult.total ?? mergedItems.length) + synthesizedResources.length,
         facets: { years, publicationTypes, researchAreas },
       });
       return;
@@ -1568,6 +1657,12 @@ app.post('/api/admin/content', requireAuth, requirePermission('content:create_ed
     featured: Boolean(body.featured),
     verificationStatus: body.verificationStatus === 'verified' ? 'verified' : 'pending_office_review',
     tags: Array.isArray(body.tags) ? body.tags.map((t: unknown) => String(t).trim()).filter(Boolean) : [],
+    researchArea: typeof body.researchArea === 'string' ? body.researchArea.trim() || undefined : undefined,
+    writingType:
+      body.writingType === 'Paper' || body.writingType === 'Book' || body.writingType === 'Article & Essay'
+        ? body.writingType
+        : undefined,
+    pressOutlet: typeof body.pressOutlet === 'string' ? body.pressOutlet.trim() || undefined : undefined,
     externalSourceUrl: body.externalSourceUrl ? String(body.externalSourceUrl).trim() : undefined,
     publication: contentType === 'publication' ? body.publication : undefined,
     research: contentType === 'research' ? body.research : undefined,
@@ -1653,6 +1748,14 @@ app.patch('/api/admin/content/:id', requireAuth, requirePermission('content:crea
     tags: Array.isArray(body.tags)
       ? body.tags.map((t: unknown) => String(t).trim()).filter(Boolean)
       : existing.tags,
+    researchArea:
+      typeof body.researchArea === 'string' ? body.researchArea.trim() || undefined : existing.researchArea,
+    writingType:
+      body.writingType === 'Paper' || body.writingType === 'Book' || body.writingType === 'Article & Essay'
+        ? body.writingType
+        : existing.writingType,
+    pressOutlet:
+      typeof body.pressOutlet === 'string' ? body.pressOutlet.trim() || undefined : existing.pressOutlet,
     externalSourceUrl:
       typeof body.externalSourceUrl === 'string' ? body.externalSourceUrl.trim() || undefined : existing.externalSourceUrl,
     publication: existing.contentType === 'publication' ? { ...existing.publication, ...body.publication } : undefined,

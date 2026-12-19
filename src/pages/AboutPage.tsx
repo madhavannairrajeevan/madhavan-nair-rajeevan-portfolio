@@ -12,13 +12,16 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
     );
   }
   const profile = initialProfile;
+  const vcMilestone = profile.careerMilestones.find((m) =>
+    /vice chancellor|atria/i.test(`${m.role} ${m.institution}`)
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
       <div className="max-w-3xl">
         <p className="text-xs font-medium text-[#0F5C5E]">Biography &amp; Institutional Profile</p>
         <h1 className="mt-3 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
-          {profile.fullName}
+          Dr. Madhavan Nair Rajeevan
         </h1>
         <p className="mt-4 text-base text-[#4A5B68]">{profile.designation}</p>
       </div>
@@ -169,13 +172,51 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
           <div className="border border-[#E5E0D5] bg-[#F2EFE8]/60 p-6">
             <h2 className="font-serif text-lg font-medium text-[#14212B]">Related Sections</h2>
             <ul className="mt-3 space-y-2 text-sm text-[#0F5C5E]">
-              <li><Link to="/awards" className="hover:underline">Academy Fellowships &amp; Awards →</Link></li>
-              <li><Link to="/publications" className="hover:underline">Peer-Reviewed Publications →</Link></li>
-              <li><Link to="/connect" className="hover:underline">Request an Appointment →</Link></li>
+              <li><Link to="/awards" className="hover:underline">Awards &amp; Recognition →</Link></li>
+              <li><Link to="/publications" className="hover:underline">Research &amp; Publications →</Link></li>
+              <li><Link to="/contact" className="hover:underline">Contact &amp; Office Enquiries →</Link></li>
             </ul>
           </div>
         </aside>
       </div>
+
+      {/* Vice-Chancellor Role at Atria University */}
+      <section className="mt-16 border-t border-[#E5E0D5] pt-14">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium text-[#0F5C5E]">Current Appointment</p>
+            <h2 className="mt-1 font-serif text-3xl font-medium text-[#14212B]">
+              Vice-Chancellor, Atria University
+            </h2>
+          </div>
+          <Link
+            to="/awards"
+            className="text-sm font-medium text-[#0F5C5E] hover:underline whitespace-nowrap"
+          >
+            View Awards &amp; Recognition →
+          </Link>
+        </div>
+
+        <div className="mt-6 border border-[#E5E0D5] bg-white p-7 sm:p-8">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4A5B68]">
+            <span className="font-mono font-medium tabular-nums text-[#0F5C5E]">
+              {vcMilestone?.period || 'December 2023 – Present'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{vcMilestone?.institution || profile.institution || 'Atria University'}</span>
+            {(vcMilestone?.location || profile.location) && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{vcMilestone?.location || profile.location}</span>
+              </>
+            )}
+          </div>
+          <p className="mt-4 max-w-3xl text-base leading-[1.8] text-[#4A5B68]">
+            {vcMilestone?.summary ||
+              'Serving as Vice-Chancellor of Atria University, Bengaluru, providing academic and strategic leadership across interdisciplinary science, engineering, sustainable energy, and liberal studies.'}
+          </p>
+        </div>
+      </section>
 
       {/* Career Chronology */}
       <section className="mt-16 border-t border-[#E5E0D5] pt-14">

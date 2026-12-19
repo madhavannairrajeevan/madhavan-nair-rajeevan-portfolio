@@ -230,6 +230,19 @@ export function AdminProfileTab({
               className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
             />
           </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="prof-office-email" className="block text-xs font-medium text-[#14212B]">
+              Public Office Email (Displayed on Contact Page)
+            </label>
+            <input
+              id="prof-office-email"
+              type="text"
+              value={officeEmailDisplay}
+              onChange={(e) => setOfficeEmailDisplay(e.target.value)}
+              placeholder="e.g. vc.office@atriauniversity.edu.in"
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            />
+          </div>
         </div>
       </section>
 

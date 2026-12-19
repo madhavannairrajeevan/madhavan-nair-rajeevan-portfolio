@@ -1,16 +1,48 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Download, Search, X } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
-import { api, type PublicContentListResponse } from '../lib/api';
+import { api } from '../lib/api';
 import type { ContentItem } from '../shared/types';
 
+export type WritingTab = 'all' | 'papers' | 'books';
+
 export interface PublicationsSearchParams {
+  tab?: WritingTab;
   q?: string;
   year?: string;
-  type?: string;
   topic?: string;
   author?: string;
   page?: number;
+}
+
+export interface ResearchPublicationsData {
+  items: ContentItem[];
+  total: number;
+  researchAreas: Array<{
+    area: string;
+    summary: string;
+    count: number;
+  }>;
+  tabCounts: {
+    all: number;
+    papers: number;
+    books: number;
+  };
+  years: number[];
+}
+
+export function classifyWritingTab(item: ContentItem): Exclude<WritingTab, 'all'> {
+  if (item.writingType === 'Book' || item.publication?.publicationType === 'Book') return 'books';
+  return 'papers';
+}
+
+export function resolveItemResearchArea(item: ContentItem): string {
+  return (
+    item.researchArea ||
+    item.publication?.researchArea ||
+    item.research?.researchArea ||
+    ''
+  ).trim();
 }
 
 export function PublicationsListPage({
@@ -18,7 +50,7 @@ export function PublicationsListPage({
   search = {},
   onSearchChange,
 }: {
-  initialData: PublicContentListResponse;
+  initialData: ResearchPublicationsData;
   search?: PublicationsSearchParams;
   onSearchChange?: (next: PublicationsSearchParams) => void;
 }) {
@@ -42,41 +74,40 @@ export function PublicationsListPage({
   const pageSize = 10;
   const page = search.page ?? 1;
   const year = search.year || '';
-  const pubType = search.type || '';
+  const activeTab: WritingTab = search.tab || 'all';
   const topic = search.topic || '';
-  const items = initialData.items;
-  const total = initialData.total;
-  const facets = initialData.facets;
-  const loading = false;
-  const error: string | null = null;
+  const { items, total, researchAreas, tabCounts, years } = initialData;
 
   const updateSearch = (patch: Partial<PublicationsSearchParams>, resetPage = true) => {
     if (!onSearchChange) return;
     const merged: PublicationsSearchParams = {
+      tab: search.tab,
       q: search.q,
       year: search.year,
-      type: search.type,
       topic: search.topic,
       author: search.author,
       page: resetPage ? undefined : search.page,
       ...patch,
     };
     const cleaned: PublicationsSearchParams = {};
+    if (merged.tab && merged.tab !== 'all') cleaned.tab = merged.tab;
     if (merged.q?.trim()) cleaned.q = merged.q.trim();
     if (merged.year) cleaned.year = merged.year;
-    if (merged.type) cleaned.type = merged.type;
     if (merged.topic) cleaned.topic = merged.topic;
     if (merged.author?.trim()) cleaned.author = merged.author.trim();
     if (merged.page && merged.page > 1) cleaned.page = merged.page;
     onSearchChange(cleaned);
   };
 
+  const setTab = (next: WritingTab) => updateSearch({ tab: next === 'all' ? undefined : next });
   const setYear = (next: string) => updateSearch({ year: next || undefined });
-  const setPubType = (next: string) => updateSearch({ type: next || undefined });
-  const setTopic = (next: string) => updateSearch({ topic: next || undefined });
-  const setPage = (nextPage: number) => updateSearch({ page: nextPage > 1 ? nextPage : undefined }, false);
+  const setTopic = (next: string) => updateSearch({ topic: next === topic ? undefined : next || undefined });
+  const setPage = (nextPage: number) =>
+    updateSearch({ page: nextPage > 1 ? nextPage : undefined }, false);
 
-  const hasFilters = Boolean(query || year || pubType || topic || authorInput);
+  const hasFilters = Boolean(
+    query || year || topic || authorInput || (search.tab && search.tab !== 'all')
+  );
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const clearFilters = () => {
@@ -85,141 +116,153 @@ export function PublicationsListPage({
     onSearchChange?.({});
   };
 
+  const visibleTabs: Array<{ id: WritingTab; label: string; count: number }> = (
+    [
+      { id: 'all' as const, label: 'All Works', count: tabCounts.all },
+      { id: 'papers' as const, label: 'Papers', count: tabCounts.papers },
+      { id: 'books' as const, label: 'Books', count: tabCounts.books },
+    ] as const
+  ).filter((t) => t.id === 'all' || t.count > 0);
+
   return (
-    <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
+    <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8 lg:py-12">
       <div className="max-w-3xl">
-        <p className="text-xs font-medium text-[#0F5C5E]">Scholarly Archive</p>
-        <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
-          Publications
+        <p className="text-xs font-medium text-[#0F5C5E]">Scholarly Archive &amp; Monographs</p>
+        <h1 className="mt-1.5 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
+          Research &amp; Publications
         </h1>
-        <p className="mt-4 text-base leading-relaxed text-[#4A5B68]">
-          Peer-reviewed journal articles, edited books, national climate assessments, and technical
-          reports. Filter by keyword, publication year, type, author, or research theme.
+        <p className="mt-3 text-base leading-relaxed text-[#4A5B68]">
+          Core climate research areas alongside peer-reviewed journal papers, edited books, and
+          national climate assessments—sorted newest first.
         </p>
       </div>
 
-      {/* Search & Multi-Facet Filter Bar */}
-      <section
-        aria-label="Search and filter publications"
-        className="mt-10 border border-[#E5E0D5] bg-white p-5 sm:p-6"
-      >
-        <div className="grid gap-4 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <label htmlFor="pub-search" className="block text-xs font-medium text-[#4A5B68]">
-              Keyword, Title, Abstract or DOI
-            </label>
-            <div className="relative mt-1.5">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4A5B68]"
-                aria-hidden="true"
-              />
-              <input
-                id="pub-search"
-                type="search"
-                value={query}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setQuery(next);
-                  updateSearch({ q: next || undefined });
-                }}
-                placeholder="Search monsoon, gridded rainfall, DOI..."
-                className="w-full border border-[#E5E0D5] bg-[#FBF9F4] py-2.5 pl-9 pr-3 text-sm text-[#14212B] placeholder:text-[#4A5B68]/65 focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="md:col-span-2">
-            <label htmlFor="pub-year" className="block text-xs font-medium text-[#4A5B68]">
-              Year
-            </label>
-            <select
-              id="pub-year"
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-              className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B] focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
-            >
-              <option value="">All years</option>
-              {facets.years.map((y) => (
-                <option key={y} value={String(y)}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-3">
-            <label htmlFor="pub-type" className="block text-xs font-medium text-[#4A5B68]">
-              Publication Type
-            </label>
-            <select
-              id="pub-type"
-              value={pubType}
-              onChange={(e) => setPubType(e.target.value)}
-              className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B] focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
-            >
-              <option value="">All types</option>
-              {facets.publicationTypes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-2">
-            <label htmlFor="pub-author" className="block text-xs font-medium text-[#4A5B68]">
-              Author
-            </label>
-            <input
-              id="pub-author"
-              type="text"
-              value={authorInput}
-              onChange={(e) => {
-                const next = e.target.value;
-                setAuthorInput(next);
-                updateSearch({ author: next || undefined });
-              }}
-              placeholder="e.g. Gadgil"
-              className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2.5 text-sm text-[#14212B] placeholder:text-[#4A5B68]/65 focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E0D5] pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[#4A5B68]">Research Area:</span>
+      {/* Research Areas Pill Tags + Single-Row Filter Controls */}
+      <section aria-label="Filter publications" className="mt-6 space-y-3">
+        {researchAreas.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Research areas">
             <button
               type="button"
-              aria-pressed={topic === ''}
-              onClick={() => setTopic('')}
-              className={`px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
-                topic === ''
+              aria-pressed={!topic}
+              onClick={() => updateSearch({ topic: undefined })}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                !topic
                   ? 'bg-[#0F5C5E] text-white'
-                  : 'border border-[#E5E0D5] bg-[#FBF9F4] text-[#4A5B68] hover:text-[#14212B]'
+                  : 'border border-[#E5E0D5] bg-white text-[#4A5B68] hover:border-[#0F5C5E] hover:text-[#14212B]'
               }`}
             >
               All
             </button>
-            {facets.researchAreas.map((area) => (
-              <button
-                key={area}
-                type="button"
-                aria-pressed={topic === area}
-                onClick={() => setTopic(area)}
-                className={`px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
-                  topic === area
-                    ? 'bg-[#0F5C5E] text-white'
-                    : 'border border-[#E5E0D5] bg-[#FBF9F4] text-[#4A5B68] hover:text-[#14212B]'
-                }`}
+            {researchAreas.map((areaItem) => {
+              const selected = topic.toLowerCase() === areaItem.area.toLowerCase();
+              return (
+                <button
+                  key={areaItem.area}
+                  type="button"
+                  title={areaItem.summary}
+                  aria-pressed={selected}
+                  onClick={() => setTopic(areaItem.area)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                    selected
+                      ? 'bg-[#0F5C5E] text-white'
+                      : 'border border-[#E5E0D5] bg-white text-[#4A5B68] hover:border-[#0F5C5E] hover:text-[#14212B]'
+                  }`}
+                >
+                  {areaItem.area}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="border border-[#E5E0D5] bg-white p-4 sm:p-5">
+          <div className="grid gap-3 md:grid-cols-12">
+            <div className="md:col-span-5">
+              <label htmlFor="pub-search" className="block text-xs font-medium text-[#4A5B68]">
+                Search
+              </label>
+              <div className="relative mt-1">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4A5B68]"
+                  aria-hidden="true"
+                />
+                <input
+                  id="pub-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setQuery(next);
+                    updateSearch({ q: next || undefined });
+                  }}
+                  placeholder="Keyword, title, abstract or DOI..."
+                  className="w-full border border-[#E5E0D5] bg-[#FBF9F4] py-2 pl-9 pr-3 text-sm text-[#14212B] placeholder:text-[#4A5B68]/65 focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="md:col-span-3">
+              <label htmlFor="pub-type" className="block text-xs font-medium text-[#4A5B68]">
+                Type
+              </label>
+              <select
+                id="pub-type"
+                value={activeTab}
+                onChange={(e) => setTab(e.target.value as WritingTab)}
+                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm text-[#14212B] focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
               >
-                {area}
-              </button>
-            ))}
+                {visibleTabs.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label} ({t.count})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {years.length > 0 && (
+              <div className="md:col-span-2">
+                <label htmlFor="pub-year" className="block text-xs font-medium text-[#4A5B68]">
+                  Year
+                </label>
+                <select
+                  id="pub-year"
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm text-[#14212B] focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
+                >
+                  <option value="">All years</option>
+                  {years.map((y) => (
+                    <option key={y} value={String(y)}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className={years.length > 0 ? 'md:col-span-2' : 'md:col-span-4'}>
+              <label htmlFor="pub-author" className="block text-xs font-medium text-[#4A5B68]">
+                Author
+              </label>
+              <input
+                id="pub-author"
+                type="text"
+                value={authorInput}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setAuthorInput(next);
+                  updateSearch({ author: next || undefined });
+                }}
+                placeholder="e.g. Rajeevan, Gadgil"
+                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm text-[#14212B] placeholder:text-[#4A5B68]/65 focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
+              />
+            </div>
           </div>
 
-          <div className="flex items-center gap-4 text-xs text-[#4A5B68]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E0D5] pt-3 text-xs text-[#4A5B68]">
             <span aria-live="polite" className="font-mono tabular-nums">
-              {loading ? 'Searching...' : `${total} record${total === 1 ? '' : 's'}`}
+              {total} record{total === 1 ? '' : 's'}
+              {topic ? ` in ${topic}` : ''}
             </span>
             {hasFilters && (
               <button
@@ -235,23 +278,13 @@ export function PublicationsListPage({
         </div>
       </section>
 
-      {/* Results List */}
-      <div className="mt-10">
-        {error ? (
-          <div className="border border-[#B91C1C]/30 bg-white p-6 text-sm text-[#B91C1C]">
-            {error}
-          </div>
-        ) : loading ? (
-          <div className="space-y-4">
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="h-32 animate-pulse border border-[#E5E0D5] bg-white" />
-            ))}
-          </div>
-        ) : items.length === 0 ? (
+      {/* Combined Newest-First List */}
+      <div className="mt-6">
+        {items.length === 0 ? (
           <div className="border border-[#E5E0D5] bg-white p-12 text-center">
-            <p className="font-serif text-xl text-[#14212B]">No matching publications found</p>
+            <p className="font-serif text-xl text-[#14212B]">No matching works found</p>
             <p className="mt-2 text-sm text-[#4A5B68]">
-              Try adjusting your search keywords or clearing active filters.
+              Try adjusting your search keywords, tab, or research area filter.
             </p>
             {hasFilters && (
               <button
@@ -265,86 +298,103 @@ export function PublicationsListPage({
           </div>
         ) : (
           <div className="divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
-            {items.map((pub) => (
-              <article key={pub.id} className="grid gap-4 px-6 py-7 md:grid-cols-12">
-                <div className="font-mono text-sm tabular-nums text-[#4A5B68] md:col-span-2">
-                  <div>{pub.publication?.publicationYear}</div>
-                  <div className="mt-1 font-sans text-xs text-[#0F5C5E]">
-                    {pub.publication?.publicationType}
+            {items.map((item) => {
+              const pub = item.publication;
+              const yearDisplay =
+                pub?.publicationYear ||
+                (item.publishedAt || item.createdAt).slice(0, 4);
+              const tabCategory = classifyWritingTab(item);
+              const categoryLabel =
+                tabCategory === 'books'
+                  ? 'Book'
+                  : pub?.publicationType || 'Paper';
+              const areaLabel = resolveItemResearchArea(item);
+
+              return (
+                <article key={item.id} className="grid gap-4 px-6 py-7 md:grid-cols-12">
+                  <div className="font-mono text-sm tabular-nums text-[#4A5B68] md:col-span-2">
+                    <div>{yearDisplay}</div>
+                    <div className="mt-1 font-sans text-xs text-[#0F5C5E]">{categoryLabel}</div>
                   </div>
-                </div>
-                <div className="md:col-span-10">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4A5B68]">
-                    <span>{pub.publication?.journalOrSource}</span>
-                    {pub.publication?.researchArea && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>{pub.publication.researchArea}</span>
-                      </>
-                    )}
-                    {pub.publication?.doi && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono">DOI: {pub.publication.doi}</span>
-                      </>
-                    )}
-                    {pub.verificationStatus === 'pending_office_review' && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-[#9A6B2F]">Pending office verification</span>
-                      </>
-                    )}
-                  </div>
+                  <div className="md:col-span-10">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4A5B68]">
+                      {pub?.journalOrSource && <span>{pub.journalOrSource}</span>}
+                      {areaLabel && (
+                        <>
+                          {pub?.journalOrSource && <span aria-hidden="true">·</span>}
+                          <span>{areaLabel}</span>
+                        </>
+                      )}
+                      {pub?.doi && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono">DOI: {pub.doi}</span>
+                        </>
+                      )}
+                      {item.verificationStatus === 'pending_office_review' && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-[#9A6B2F]">Pending office verification</span>
+                        </>
+                      )}
+                    </div>
 
-                  <h2 className="mt-2 font-serif text-xl font-medium leading-snug text-[#14212B]">
-                    <Link to="/publications/$slug" params={{ slug: pub.slug }} className="hover:text-[#0F5C5E]">
-                      {pub.title}
-                    </Link>
-                  </h2>
-
-                  <p className="mt-2 text-sm text-[#4A5B68]">
-                    {pub.publication?.authors.map((a) => a.authorName).join(', ')}
-                  </p>
-                  <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#4A5B68]">
-                    {pub.summary}
-                  </p>
-
-                  <div className="mt-4 flex flex-wrap items-center gap-5 text-xs font-medium">
-                    <Link
-                      to="/publications/$slug"
-                      params={{ slug: pub.slug }}
-                      className="text-[#0F5C5E] hover:underline"
-                    >
-                      View full record &amp; abstract →
-                    </Link>
-                    {pub.publication?.sourceUrl && (
-                      <a
-                        href={pub.publication.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#4A5B68] hover:text-[#14212B]"
+                    <h2 className="mt-2 font-serif text-xl font-medium leading-snug text-[#14212B]">
+                      <Link
+                        to="/publications/$slug"
+                        params={{ slug: item.slug }}
+                        className="hover:text-[#0F5C5E]"
                       >
-                        <span>External Source</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
+                        {item.title}
+                      </Link>
+                    </h2>
+
+                    {pub?.authors && pub.authors.length > 0 && (
+                      <p className="mt-2 text-sm text-[#4A5B68]">
+                        {pub.authors.map((a) => a.authorName).join(', ')}
+                      </p>
                     )}
-                    {pub.publication?.pdfAuthorizedForPublic && pub.publication?.pdfAssetId && (
-                      <a
-                        href={`/api/assets/${pub.publication.pdfAssetId}`}
-                        className="inline-flex items-center gap-1 text-[#0F5C5E] hover:underline"
+                    <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#4A5B68]">
+                      {item.summary}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-5 text-xs font-medium">
+                      <Link
+                        to="/publications/$slug"
+                        params={{ slug: item.slug }}
+                        className="text-[#0F5C5E] hover:underline"
                       >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Download Authorized PDF</span>
-                      </a>
-                    )}
+                        {pub ? 'View full record & abstract →' : 'Read full piece →'}
+                      </Link>
+                      {(pub?.sourceUrl || item.externalSourceUrl) && (
+                        <a
+                          href={pub?.sourceUrl || item.externalSourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[#4A5B68] hover:text-[#14212B]"
+                        >
+                          <span>External Source</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+                      {pub?.pdfAuthorizedForPublic && pub?.pdfAssetId && (
+                        <a
+                          href={`/api/assets/${pub.pdfAssetId}`}
+                          className="inline-flex items-center gap-1 text-[#0F5C5E] hover:underline"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Download Authorized PDF</span>
+                        </a>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
 
-        {!loading && totalPages > 1 && (
+        {totalPages > 1 && (
           <nav
             aria-label="Publications pagination"
             className="mt-6 flex items-center justify-between border border-[#E5E0D5] bg-white px-5 py-3 text-xs text-[#4A5B68]"
@@ -390,21 +440,92 @@ export function PublicationDetailPage({
     }
   }, [item?.slug]);
 
-  if (!item || !item.publication) {
+  if (!item) {
     return (
       <div className="mx-auto max-w-3xl px-5 py-20 text-center sm:px-8">
-        <h1 className="font-serif text-3xl text-[#14212B]">Publication record not found</h1>
+        <h1 className="font-serif text-3xl text-[#14212B]">Record not found</h1>
         <Link
           to="/publications"
           className="mt-5 inline-block text-sm font-medium text-[#0F5C5E] hover:underline"
         >
-          ← Back to Publications Archive
+          ← Back to Research &amp; Publications
         </Link>
       </div>
     );
   }
 
   const pub = item.publication;
+
+  // Articles & Essays or Blog detail presentation
+  if (!pub) {
+    const areaLabel = resolveItemResearchArea(item);
+    return (
+      <article className="mx-auto max-w-3xl px-5 py-14 sm:px-8 lg:py-20">
+        <Link
+          to="/publications"
+          className="inline-flex items-center gap-1.5 text-sm text-[#4A5B68] hover:text-[#0F5C5E]"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span>Back to Research &amp; Publications</span>
+        </Link>
+
+        <header className="mt-6 border-b border-[#E5E0D5] pb-8">
+          <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#4A5B68]">
+            <span className="font-medium text-[#0F5C5E]">Article &amp; Essay</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">
+              {(item.publishedAt || item.createdAt).slice(0, 10)}
+            </span>
+            {areaLabel && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{areaLabel}</span>
+              </>
+            )}
+          </div>
+          <h1 className="mt-3 font-serif text-3xl font-medium leading-tight text-[#14212B] sm:text-5xl">
+            {item.title}
+          </h1>
+          <p className="mt-4 text-lg leading-relaxed text-[#4A5B68]">{item.summary}</p>
+          {item.externalSourceUrl && (
+            <a
+              href={item.externalSourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#0F5C5E] hover:underline"
+            >
+              <span>Read at original external publication</span>
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+          )}
+        </header>
+
+        <div className="mt-10 space-y-6 text-base leading-[1.85] text-[#14212B]">
+          {item.body
+            .split('\n\n')
+            .filter(Boolean)
+            .map((para, idx) => (
+              <p key={idx} className={idx === 0 ? 'text-[#14212B]' : 'text-[#4A5B68]'}>
+                {para}
+              </p>
+            ))}
+        </div>
+
+        {related.length > 0 && (
+          <section className="mt-16 border-t border-[#E5E0D5] pt-10">
+            <h2 className="font-serif text-2xl font-medium text-[#14212B]">Related Reading</h2>
+            <div className="mt-5 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
+              {related.map((rel) => (
+                <div key={rel.id} className="px-5 py-4">
+                  <RelatedRecordLink item={rel} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </article>
+    );
+  }
 
   return (
     <article className="mx-auto max-w-5xl px-5 py-14 sm:px-8 lg:py-20">
@@ -413,7 +534,7 @@ export function PublicationDetailPage({
         className="inline-flex items-center gap-1.5 text-sm text-[#4A5B68] hover:text-[#0F5C5E]"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        <span>Back to Publications</span>
+        <span>Back to Research &amp; Publications</span>
       </Link>
 
       <header className="mt-6 border-b border-[#E5E0D5] pb-8">
@@ -503,7 +624,7 @@ export function PublicationDetailPage({
                 </div>
               )}
               <div className="py-3">
-                <dt className="text-xs text-[#4A5B68]">Research Theme</dt>
+                <dt className="text-xs text-[#4A5B68]">Research Area</dt>
                 <dd className="mt-0.5 text-[#14212B]">{pub.researchArea}</dd>
               </div>
               {item.tags.length > 0 && (
@@ -557,52 +678,46 @@ export function PublicationDetailPage({
                   {rel.contentType.replace('_', ' ')}
                   {rel.publication?.publicationYear ? ` · ${rel.publication.publicationYear}` : ''}
                 </p>
-                {rel.contentType === 'publication' ? (
-                  <Link
-                    to="/publications/$slug"
-                    params={{ slug: rel.slug }}
-                    className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
-                  >
-                    {rel.title}
-                  </Link>
-                ) : rel.contentType === 'research' ? (
-                  <Link
-                    to="/research/$slug"
-                    params={{ slug: rel.slug }}
-                    className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
-                  >
-                    {rel.title}
-                  </Link>
-                ) : rel.contentType === 'media' ? (
-                  <Link
-                    to="/media/$slug"
-                    params={{ slug: rel.slug }}
-                    className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
-                  >
-                    {rel.title}
-                  </Link>
-                ) : rel.contentType === 'blog' ? (
-                  <Link
-                    to="/blog/$slug"
-                    params={{ slug: rel.slug }}
-                    className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
-                  >
-                    {rel.title}
-                  </Link>
-                ) : (
-                  <Link
-                    to="/articles/$slug"
-                    params={{ slug: rel.slug }}
-                    className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
-                  >
-                    {rel.title}
-                  </Link>
-                )}
+                <RelatedRecordLink item={rel} />
               </div>
             ))}
           </div>
         </section>
       )}
     </article>
+  );
+}
+
+function RelatedRecordLink({ item }: { item: ContentItem }) {
+  if (item.contentType === 'media' || item.contentType === 'talk_event') {
+    return (
+      <Link
+        to="/media/$slug"
+        params={{ slug: item.slug }}
+        className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+      >
+        {item.title}
+      </Link>
+    );
+  }
+  if (item.contentType === 'research') {
+    return (
+      <Link
+        to="/publications"
+        search={{ topic: item.research?.researchArea || item.researchArea }}
+        className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+      >
+        {item.title}
+      </Link>
+    );
+  }
+  return (
+    <Link
+      to="/publications/$slug"
+      params={{ slug: item.slug }}
+      className="mt-1 block font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+    >
+      {item.title}
+    </Link>
   );
 }

@@ -6,7 +6,7 @@ import { BlogListPage } from '../../pages/BlogPage';
 
 export const Route = createFileRoute('/blog/')({
   loader: async () => {
-    const res = await api.getPublicContent({ type: 'blog' });
+    const res = await api.getPublicContent({ type: 'blog', limit: 100 });
     return filterPublicItems(res.items);
   },
   head: () =>
@@ -16,10 +16,10 @@ export const Route = createFileRoute('/blog/')({
         'Perspectives, dispatches, and reflections on monsoon dynamics, climate science, and higher education by Dr. Madhavan Nair Rajeevan.',
       path: '/blog',
     }),
-  component: BlogListRouteComponent,
+  component: BlogRouteComponent,
 });
 
-function BlogListRouteComponent() {
+function BlogRouteComponent() {
   const items = Route.useLoaderData();
   return <BlogListPage initialItems={items} />;
 }

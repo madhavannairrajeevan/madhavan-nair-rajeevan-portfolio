@@ -33,7 +33,7 @@ export function PrivacyNoticePage() {
           </p>
           <p className="mt-3">
             When you submit a <strong>Meeting Request</strong> or <strong>General Enquiry</strong>{' '}
-            through the Connect page, we collect only the details you voluntarily provide: your
+            through the Contact page, we collect only the details you voluntarily provide: your
             name, email address, optional phone number, institutional affiliation, designation,
             purpose of correspondence, preferred time slots, time zone, and message content.
           </p>
@@ -75,8 +75,8 @@ export function PrivacyNoticePage() {
             Meeting requests and enquiry logs are retained only as long as reasonably required for
             official correspondence and scheduling records. To request correction or deletion of a
             previous submission, please write through the{' '}
-            <Link to="/connect" className="font-medium text-[#0F5C5E] underline underline-offset-4">
-              Connect &amp; Office Enquiries
+            <Link to="/contact" className="font-medium text-[#0F5C5E] underline underline-offset-4">
+              Contact &amp; Office Enquiries
             </Link>{' '}
             page referencing your confirmation code.
           </p>
@@ -88,17 +88,14 @@ export function PrivacyNoticePage() {
 
 const CORE_ROUTES = [
   { to: '/', label: 'Home', desc: 'Portfolio overview, selected scholarship, and latest highlights' },
-  { to: '/about', label: 'About & Biography', desc: 'Academic background, institutional leadership timeline, and education' },
-  { to: '/research', label: 'Research Programs', desc: 'Monsoon dynamics, climate datasets, ocean science, and climate services' },
-  { to: '/publications', label: 'Publications Archive', desc: 'Peer-reviewed journal articles, books, reports, and DOI citations' },
-  { to: '/blog', label: 'Blog', desc: 'Dispatches, reflections, and notes on climate science and higher education' },
-  { to: '/articles', label: 'Articles & Essays', desc: 'Commentary, scientific essays, and policy reflections' },
-  { to: '/media', label: 'Media & Lectures', desc: 'Recorded talks, keynote broadcasts, interviews, and podcasts' },
-  { to: '/talks', label: 'Talks & Events', desc: 'Symposiums, convocation addresses, and institutional panels' },
+  { to: '/about', label: 'About & Biography', desc: 'Academic background, institutional leadership timeline, and CV download' },
+  { to: '/publications', label: 'Research & Publications', desc: 'Research areas, peer-reviewed papers, books, and articles & essays' },
+  { to: '/media', label: 'Media', desc: 'Recorded lectures, talks & events, photo gallery grouped by event, and press coverage' },
+  { to: '/blog', label: 'Blog', desc: 'Perspectives, dispatches, and notes on climate science and higher education' },
+  { to: '/articles', label: 'Articles & Essays', desc: 'Commentary, opinion pieces & technical prose' },
   { to: '/awards', label: 'Awards & Recognition', desc: 'Science academy fellowships, national honors, and medals' },
-  { to: '/resources', label: 'Approved Resources', desc: 'Authorized reports, curriculum vitae, and public guides' },
-  { to: '/gallery', label: 'Photo Gallery', desc: 'Curated institutional portraits, academic forums, and field science imagery' },
-  { to: '/connect', label: 'Connect / Request a Time Slot', desc: 'Meeting requests and general office enquiries' },
+  { to: '/resources', label: 'Resources', desc: 'Downloadable presentations, reports, and approved reference guides' },
+  { to: '/contact', label: 'Contact & Request a Time Slot', desc: 'Meeting requests, general office enquiries, and office contact email' },
   { to: '/privacy', label: 'Privacy Notice', desc: 'Data handling, confidentiality, and governance standards' },
 ] as const;
 
@@ -163,8 +160,8 @@ export function SitemapPage({
             {research.map((item) => (
               <li key={item.id} className="py-3">
                 <Link
-                  to="/research/$slug"
-                  params={{ slug: item.slug }}
+                  to="/publications"
+                  search={{ topic: item.research?.researchArea || item.researchArea }}
                   className="text-sm font-medium text-[#14212B] hover:text-[#0F5C5E]"
                 >
                   {item.title}

@@ -23,15 +23,15 @@ function RelatedContentLink({ item }: { item: ContentItem }) {
   if (item.contentType === 'research') {
     return (
       <Link
-        to="/research/$slug"
-        params={{ slug: item.slug }}
+        to="/publications"
+        search={{ topic: item.research?.researchArea || item.researchArea }}
         className="font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
       >
         {item.title}
       </Link>
     );
   }
-  if (item.contentType === 'media') {
+  if (item.contentType === 'media' || item.contentType === 'talk_event') {
     return (
       <Link
         to="/media/$slug"
@@ -53,9 +53,20 @@ function RelatedContentLink({ item }: { item: ContentItem }) {
       </Link>
     );
   }
+  if (item.contentType === 'article') {
+    return (
+      <Link
+        to="/articles/$slug"
+        params={{ slug: item.slug }}
+        className="font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
+      >
+        {item.title}
+      </Link>
+    );
+  }
   return (
     <Link
-      to="/articles/$slug"
+      to="/publications/$slug"
       params={{ slug: item.slug }}
       className="font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
     >

@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 import { ApiError, api } from '../../lib/api';
 import { buildRouteHead } from '../../lib/seo';
 import { filterPublicItems, isVerificationVisible } from '../../lib/visibility';
@@ -8,11 +8,40 @@ export const Route = createFileRoute('/publications/$slug')({
   loader: async ({ params }) => {
     try {
       const res = await api.getPublicContentDetail(params.slug);
-      if (
-        !res?.item ||
-        !res.item.publication ||
-        !isVerificationVisible(res.item.verificationStatus)
-      ) {
+      if (!res?.item || !isVerificationVisible(res.item.verificationStatus)) {
+        throw notFound();
+      }
+      if (res.item.contentType === 'research') {
+        throw redirect({
+          to: '/publications',
+          search: res.item.research?.researchArea
+            ? { topic: res.item.research.researchArea }
+            : {},
+          statusCode: 301,
+        });
+      }
+      if (res.item.contentType === 'media' || res.item.contentType === 'talk_event') {
+        throw redirect({
+          to: '/media/$slug',
+          params: { slug: res.item.slug },
+          statusCode: 301,
+        });
+      }
+      if (res.item.contentType === 'article') {
+        throw redirect({
+          to: '/articles/$slug',
+          params: { slug: res.item.slug },
+          statusCode: 301,
+        });
+      }
+      if (res.item.contentType === 'blog') {
+        throw redirect({
+          to: '/blog/$slug',
+          params: { slug: res.item.slug },
+          statusCode: 301,
+        });
+      }
+      if (res.item.contentType !== 'publication') {
         throw notFound();
       }
       return {
@@ -41,13 +70,22 @@ export const Route = createFileRoute('/publications/$slug')({
             description: pub.abstract || item.summary,
             ...(pub.doi ? { identifier: pub.doi } : {}),
           }
-        : null;
+        : item
+          ? {
+              '@context': 'https://schema.org',
+              '@type': 'Article',
+              headline: item.title,
+              author: { '@type': 'Person', name: 'Dr. Madhavan Nair Rajeevan' },
+              datePublished: item.publishedAt || item.createdAt,
+              description: item.summary,
+            }
+          : null;
 
     return buildRouteHead({
       title: item
-        ? `${item.title} — Publications`
+        ? `${item.title} — Research & Publications`
         : 'Publication Record — Dr. Madhavan Nair Rajeevan',
-      description: item?.summary || 'Detailed academic publication record.',
+      description: item?.summary || 'Detailed academic publication or essay record.',
       path: `/publications/${params.slug}`,
       ogType: 'article',
       jsonLd,

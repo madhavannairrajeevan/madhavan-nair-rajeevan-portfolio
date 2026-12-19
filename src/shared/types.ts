@@ -94,7 +94,7 @@ export interface ResearchDetails {
 
 export interface MediaDetails {
   provider: MediaProvider;
-  mediaType: 'YouTube Video' | 'Podcast' | 'Interview' | 'Lecture' | 'Webinar';
+  mediaType: 'YouTube Video' | 'Podcast' | 'Interview' | 'Lecture' | 'Webinar' | 'Press';
   externalUrl: string;
   embedUrl?: string | null;
   thumbnailUrl?: string;
@@ -149,6 +149,9 @@ export interface ContentItem {
   featured: boolean;
   verificationStatus: VerificationStatus;
   tags: string[];
+  researchArea?: string;
+  writingType?: 'Paper' | 'Book' | 'Article & Essay';
+  pressOutlet?: string;
   externalSourceUrl?: string;
   publication?: PublicationDetails;
   research?: ResearchDetails;

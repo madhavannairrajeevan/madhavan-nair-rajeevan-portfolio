@@ -1,42 +1,19 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
-import { ApiError, api } from '../../lib/api';
-import { buildRouteHead } from '../../lib/seo';
-import { filterPublicItems, isVerificationVisible } from '../../lib/visibility';
-import { ResearchDetailPage } from '../../pages/ResearchPage';
+import { createFileRoute, redirect } from '@tanstack/react-router';
+import { api } from '../../lib/api';
 
 export const Route = createFileRoute('/research/$slug')({
   loader: async ({ params }) => {
+    let area: string | undefined;
     try {
       const res = await api.getPublicContentDetail(params.slug);
-      if (!res?.item || !isVerificationVisible(res.item.verificationStatus)) {
-        throw notFound();
-      }
-      return {
-        item: res.item,
-        related: filterPublicItems(res.related),
-      };
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 404) {
-        throw notFound();
-      }
-      throw err;
+      area = res?.item?.research?.researchArea || res?.item?.researchArea;
+    } catch {
+      area = undefined;
     }
-  },
-  head: ({ loaderData, params }) => {
-    const item = loaderData?.item;
-    return buildRouteHead({
-      title: item
-        ? `${item.title} — Research`
-        : 'Research Program — Dr. Madhavan Nair Rajeevan',
-      description: item?.summary || 'Research program overview and related publications.',
-      path: `/research/${params.slug}`,
-      ogType: 'article',
+    throw redirect({
+      to: '/publications',
+      search: area ? { topic: area } : {},
+      statusCode: 301,
     });
   },
-  component: ResearchDetailRouteComponent,
 });
-
-function ResearchDetailRouteComponent() {
-  const res = Route.useLoaderData();
-  return <ResearchDetailPage item={res.item} related={res.related} />;
-}

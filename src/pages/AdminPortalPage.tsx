@@ -645,7 +645,7 @@ export function AdminPortalPage({
       <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E5E0D5] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen">
         <div className="shrink-0 border-b border-[#E5E0D5] px-6 py-5">
           <Link to="/" className="font-serif text-lg font-semibold text-[#14212B] hover:text-[#0F5C5E]">
-            Dr. M. N. Rajeevan
+            Dr. Madhavan Nair Rajeevan
           </Link>
           <p className="mt-1 text-xs text-[#4A5B68]">Office CMS Workspace</p>
         </div>

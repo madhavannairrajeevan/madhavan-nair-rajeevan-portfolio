@@ -7,9 +7,12 @@ export function ArticlesListPage({ initialItems = [] }: { initialItems?: Content
   const [query, setQuery] = useState('');
   const loading = false;
   const items = useMemo(() => {
+    const sorted = [...initialItems].sort((a, b) =>
+      (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt)
+    );
     const q = query.trim().toLowerCase();
-    if (!q) return initialItems;
-    return initialItems.filter(
+    if (!q) return sorted;
+    return sorted.filter(
       (item) =>
         item.title.toLowerCase().includes(q) ||
         item.summary.toLowerCase().includes(q) ||
@@ -184,8 +187,8 @@ export function ArticleDetailPage({
                   </Link>
                 ) : rel.contentType === 'research' ? (
                   <Link
-                    to="/research/$slug"
-                    params={{ slug: rel.slug }}
+                    to="/publications"
+                    search={{ topic: rel.research?.researchArea || rel.researchArea }}
                     className="font-serif text-lg text-[#14212B] hover:text-[#0F5C5E]"
                   >
                     {rel.title}
@@ -198,7 +201,7 @@ export function ArticleDetailPage({
                   >
                     {rel.title}
                   </Link>
-                ) : rel.contentType === 'media' ? (
+                ) : rel.contentType === 'media' || rel.contentType === 'talk_event' ? (
                   <Link
                     to="/media/$slug"
                     params={{ slug: rel.slug }}

@@ -4,8 +4,13 @@ import { buildRouteHead } from '../../lib/seo';
 import { filterPublicItems } from '../../lib/visibility';
 import {
   PublicationsListPage,
+  classifyWritingTab,
+  resolveItemResearchArea,
   type PublicationsSearchParams,
+  type ResearchPublicationsData,
+  type WritingTab,
 } from '../../pages/PublicationsPage';
+import type { ContentItem } from '../../shared/types';
 
 const PAGE_SIZE = 10;
 
@@ -26,49 +31,146 @@ function asPositiveInt(value: unknown): number | undefined {
   return undefined;
 }
 
+function asWritingTab(value: unknown): WritingTab | undefined {
+  if (value === 'papers' || value === 'books' || value === 'all') {
+    return value;
+  }
+  return undefined;
+}
+
+function getItemYear(item: ContentItem): number {
+  return (
+    item.publication?.publicationYear ||
+    Number((item.publishedAt || item.createdAt).slice(0, 4)) ||
+    0
+  );
+}
+
 export const Route = createFileRoute('/publications/')({
   validateSearch: (search: Record<string, unknown>): PublicationsSearchParams => ({
+    tab: asWritingTab(search.tab),
     q: asOptionalString(search.q),
     year: asOptionalString(search.year),
-    type: asOptionalString(search.type),
     topic: asOptionalString(search.topic),
     author: asOptionalString(search.author),
     page: asPositiveInt(search.page),
   }),
   loaderDeps: ({ search }) => ({
+    tab: search.tab,
     q: search.q,
     year: search.year,
-    type: search.type,
     topic: search.topic,
     author: search.author,
     page: search.page ?? 1,
   }),
-  loader: async ({ deps }) => {
-    const res = await api.getPublicContent({
-      type: 'publication',
-      q: deps.q,
-      year: deps.year,
-      publicationType: deps.type,
-      topic: deps.topic,
-      author: deps.author,
+  loader: async ({ deps }): Promise<ResearchPublicationsData> => {
+    const [researchRes, pubRes] = await Promise.all([
+      api.getPublicContent({ type: 'research', limit: 50 }),
+      api.getPublicContent({ type: 'publication', limit: 200 }),
+    ]);
+
+    const visibleResearch = filterPublicItems(researchRes.items);
+    const allWritings = filterPublicItems(pubRes.items).sort((a, b) => {
+      const yDiff = getItemYear(b) - getItemYear(a);
+      if (yDiff !== 0) return yDiff;
+      return (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt);
     });
-    const visibleItems = filterPublicItems(res.items);
-    const total = visibleItems.length;
+
+    const applyFacetFilters = (item: ContentItem): boolean => {
+      if (deps.topic) {
+        const area = resolveItemResearchArea(item).toLowerCase();
+        const tLower = deps.topic.toLowerCase();
+        if (area !== tLower && !item.tags.some((t) => t.toLowerCase() === tLower)) {
+          return false;
+        }
+      }
+      if (deps.year) {
+        const yNum = Number(deps.year);
+        if (!Number.isNaN(yNum) && getItemYear(item) !== yNum) {
+          return false;
+        }
+      }
+      if (deps.author) {
+        const aLower = deps.author.toLowerCase();
+        const authors = item.publication?.authors.map((a) => a.authorName.toLowerCase()) ?? [];
+        if (!authors.some((a) => a.includes(aLower))) {
+          return false;
+        }
+      }
+      if (deps.q) {
+        const qLower = deps.q.toLowerCase();
+        const haystack = [
+          item.title,
+          item.summary,
+          item.body,
+          item.tags.join(' '),
+          resolveItemResearchArea(item),
+          item.publication?.journalOrSource,
+          item.publication?.doi,
+          item.publication?.abstract,
+          item.publication?.authors.map((a) => a.authorName).join(' '),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(qLower)) return false;
+      }
+      return true;
+    };
+
+    const facetedItems = allWritings.filter(applyFacetFilters);
+
+    const tabCounts = {
+      all: facetedItems.length,
+      papers: facetedItems.filter((i) => classifyWritingTab(i) === 'papers').length,
+      books: facetedItems.filter((i) => classifyWritingTab(i) === 'books').length,
+    };
+
+    const tabFiltered =
+      deps.tab && deps.tab !== 'all'
+        ? facetedItems.filter((i) => classifyWritingTab(i) === deps.tab)
+        : facetedItems;
+
+    const summaryByArea = new Map<string, string>();
+    for (const r of visibleResearch) {
+      const a = r.research?.researchArea?.trim();
+      if (a) summaryByArea.set(a, r.summary);
+    }
+    const areaCounts = new Map<string, number>();
+    for (const item of allWritings) {
+      const area = resolveItemResearchArea(item);
+      if (area) areaCounts.set(area, (areaCounts.get(area) || 0) + 1);
+    }
+    const researchAreas = Array.from(areaCounts.entries())
+      .filter(([, count]) => count > 0)
+      .map(([area, count]) => ({
+        area,
+        summary: summaryByArea.get(area) || `${count} published works`,
+        count,
+      }));
+
+    const years = Array.from(new Set(allWritings.map(getItemYear).filter((y) => y > 0))).sort(
+      (a, b) => b - a
+    );
+
+    const total = tabFiltered.length;
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const currentPage = Math.min(Math.max(1, deps.page), totalPages);
     const start = (currentPage - 1) * PAGE_SIZE;
 
     return {
-      ...res,
-      items: visibleItems.slice(start, start + PAGE_SIZE),
+      items: tabFiltered.slice(start, start + PAGE_SIZE),
       total,
+      researchAreas,
+      tabCounts,
+      years,
     };
   },
   head: () =>
     buildRouteHead({
-      title: 'Publications Archive — Dr. Madhavan Nair Rajeevan',
+      title: 'Research & Publications — Dr. Madhavan Nair Rajeevan',
       description:
-        'Searchable academic archive of peer-reviewed journal papers, books, reports, and climate monographs by Dr. Madhavan Nair Rajeevan.',
+        'Research areas, peer-reviewed journal papers, and edited books by Dr. Madhavan Nair Rajeevan.',
       path: '/publications',
     }),
   component: PublicationsListRouteComponent,

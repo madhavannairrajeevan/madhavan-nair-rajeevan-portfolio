@@ -11,9 +11,9 @@ export const Route = createFileRoute('/resources')({
   },
   head: () =>
     buildRouteHead({
-      title: 'Approved Resources — Dr. Madhavan Nair Rajeevan',
+      title: 'Resources — Dr. Madhavan Nair Rajeevan',
       description:
-        'Publicly approved climate reports, reading guides, and institutional reference documents from the portfolio of Dr. Madhavan Nair Rajeevan.',
+        'Downloadable presentations, climate reports, briefings, and reference guides from the portfolio of Dr. Madhavan Nair Rajeevan.',
       path: '/resources',
     }),
   component: ResourcesRouteComponent,

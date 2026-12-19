@@ -186,6 +186,9 @@ function mapRelationalRowToContentItem(row: Record<string, any>): ContentItem {
 
   if (meta.award) item.award = meta.award;
   if (meta.resource) item.resource = meta.resource;
+  if (typeof meta.researchArea === 'string' && meta.researchArea) item.researchArea = meta.researchArea;
+  if (meta.writingType) item.writingType = meta.writingType;
+  if (typeof meta.pressOutlet === 'string' && meta.pressOutlet) item.pressOutlet = meta.pressOutlet;
 
   return item;
 }
@@ -561,6 +564,9 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
         metadata: {
           award: item.award ?? null,
           resource: item.resource ?? null,
+          researchArea: item.researchArea ?? null,
+          writingType: item.writingType ?? null,
+          pressOutlet: item.pressOutlet ?? null,
         },
         created_by: item.createdBy,
         updated_by: item.updatedBy,

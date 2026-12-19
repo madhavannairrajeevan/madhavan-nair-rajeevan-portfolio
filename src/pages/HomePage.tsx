@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Award } from 'lucide-react';
 import { type PublicOverviewResponse } from '../lib/api';
 import { Link } from '@tanstack/react-router';
 import { EditorialImage } from '../components/EditorialImage';
@@ -21,17 +21,44 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
 
   const {
     profile,
-    featuredResearch,
-    featuredPublications,
-    featuredArticles,
-    featuredBlogPosts = [],
-    featuredMedia,
-    featuredTalks,
+    featuredResearch = [],
+    featuredPublications = [],
+    featuredArticles = [],
+    featuredMedia = [],
+    featuredAwards = [],
   } = initialData;
   const portraitSrc = profile.portraitAssetId
     ? `/api/assets/${profile.portraitAssetId}`
     : null;
   const highlights = profile.highlights ?? [];
+
+  const topAwards = [...featuredAwards]
+    .sort((a, b) => (b.award?.year ?? 0) - (a.award?.year ?? 0))
+    .slice(0, 4);
+
+  const latestWritings = [
+    ...featuredPublications.map((item) => ({
+      item,
+      label: item.publication?.publicationType || 'Publication',
+      dateLabel: item.publication?.publicationYear ? String(item.publication.publicationYear) : '',
+      sourceLabel: item.publication?.journalOrSource || item.researchArea || '',
+    })),
+    ...featuredArticles.map((item) => ({
+      item,
+      label: 'Article & Essay',
+      dateLabel: (item.publishedAt || item.createdAt).slice(0, 4),
+      sourceLabel: item.researchArea || item.tags[0] || '',
+    })),
+  ]
+    .sort((a, b) => {
+      const yB = b.item.publication?.publicationYear ?? Number((b.item.publishedAt || b.item.createdAt).slice(0, 4));
+      const yA = a.item.publication?.publicationYear ?? Number((a.item.publishedAt || a.item.createdAt).slice(0, 4));
+      if (yB !== yA) return yB - yA;
+      return (b.item.publishedAt || b.item.createdAt).localeCompare(a.item.publishedAt || a.item.createdAt);
+    })
+    .slice(0, 4);
+
+  const latestMedia = featuredMedia.slice(0, 4);
 
   return (
     <div>
@@ -43,27 +70,36 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
               <div>
                 <p className="text-sm font-medium text-[#0F5C5E]">
                   {profile.designation}
+                  {profile.institution && !profile.designation.includes(profile.institution)
+                    ? ` · ${profile.institution}`
+                    : ''}
                 </p>
                 <h1 className="mt-4 font-serif text-4xl font-medium leading-[1.12] tracking-tight text-[#14212B] sm:text-5xl lg:text-[3.35rem]">
-                  {profile.fullName}
+                  Dr. Madhavan Nair Rajeevan
                 </h1>
                 <p className="mt-6 max-w-2xl text-base leading-[1.75] text-[#4A5B68] sm:text-[1.0625rem]">
                   {profile.heroStatement}
                 </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-5">
+                <div className="mt-8 flex flex-wrap items-center gap-4">
                   <Link
                     to="/publications"
                     className="inline-flex items-center gap-2 bg-[#0F5C5E] px-5 py-3 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#0B4648]"
                   >
-                    <span>Explore Publications</span>
+                    <span>Research &amp; Publications</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                   <Link
-                    to="/connect"
+                    to="/about"
                     className="inline-flex items-center gap-1.5 border border-[#14212B]/25 bg-white px-5 py-3 text-sm font-medium text-[#14212B] whitespace-nowrap transition-colors hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
                   >
-                    <span>Request a Time Slot</span>
+                    <span>Biography &amp; CV</span>
+                  </Link>
+                  <Link
+                    to="/contact"
+                    className="inline-flex items-center gap-1.5 border border-[#14212B]/25 bg-white px-5 py-3 text-sm font-medium text-[#14212B] whitespace-nowrap transition-colors hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
+                  >
+                    <span>Contact</span>
                   </Link>
                 </div>
               </div>
@@ -101,7 +137,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
             <div className="mx-auto flex w-full max-w-sm flex-col lg:col-span-5 lg:mx-0 lg:max-w-none">
               <EditorialImage
                 src={portraitSrc}
-                alt={`Portrait of ${profile.fullName}${profile.institution ? `, ${profile.institution}` : ''}`}
+                alt={`Portrait of Dr. Madhavan Nair Rajeevan${profile.institution ? `, ${profile.institution}` : ''}`}
                 aspectClass="aspect-square w-full flex-1"
                 className="flex flex-1 flex-col overflow-hidden border border-[#E5E0D5] bg-white"
                 imgClassName="object-top"
@@ -113,11 +149,12 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
                 caption={
                   <>
                     <p className="font-serif text-base font-medium text-[#14212B]">
-                      {profile.fullName}
+                      Dr. Madhavan Nair Rajeevan
                     </p>
                     {profile.institution && (
                       <p className="mt-0.5 text-xs text-[#4A5B68]">
-                        {profile.institution}{profile.location ? ` · ${profile.location}` : ''}
+                        Vice-Chancellor, {profile.institution}
+                        {profile.location ? ` · ${profile.location}` : ''}
                       </p>
                     )}
                   </>
@@ -142,232 +179,194 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
         </div>
       </section>
 
-      {/* Curated Research Programs */}
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
-        <div className="flex flex-col justify-between gap-4 border-b border-[#E5E0D5] pb-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-medium text-[#0F5C5E]">01. Curated Research</p>
-            <h2 className="mt-1 font-serif text-3xl font-medium text-[#14212B]">
-              Research Themes &amp; National Programs
-            </h2>
-          </div>
-          <Link
-            to="/research"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648] whitespace-nowrap"
-          >
-            <span>All research programs</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
-
-        <div className="mt-10 grid gap-10 md:grid-cols-3">
-          {featuredResearch.map((item) => (
-            <article key={item.id} className="group flex flex-col">
-              <Link to="/research/$slug" params={{ slug: item.slug }} className="block">
-                <EditorialImage
-                  src={item.research?.imageUrl}
-                  alt={item.title}
-                  aspectClass="aspect-[4/3]"
-                />
-              </Link>
-              <div className="mt-4 flex items-center gap-2 text-xs text-[#4A5B68]">
-                <span>{item.research?.researchArea}</span>
-                <span aria-hidden="true">·</span>
-                <span>{item.research?.projectStatus}</span>
-              </div>
-              <h3 className="mt-2 font-serif text-xl font-medium leading-snug text-[#14212B] group-hover:text-[#0F5C5E] transition-colors">
-                <Link to="/research/$slug" params={{ slug: item.slug }}>{item.title}</Link>
-              </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#4A5B68]">{item.summary}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* Selected Publications (Curated by Administrator) */}
-      <section className="border-y border-[#E5E0D5] bg-white">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
+      {/* 01. Awards & Recognition Highlight (clickable to full Awards archive) */}
+      {topAwards.length > 0 && (
+        <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
           <div className="flex flex-col justify-between gap-4 border-b border-[#E5E0D5] pb-5 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-medium text-[#0F5C5E]">02. Selected Scholarship</p>
+              <p className="text-xs font-medium text-[#0F5C5E]">01. Honors &amp; Fellowships</p>
               <h2 className="mt-1 font-serif text-3xl font-medium text-[#14212B]">
-                Featured Publications
+                Awards &amp; Recognition
               </h2>
             </div>
             <Link
-              to="/publications"
+              to="/awards"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648] whitespace-nowrap"
             >
-              <span>Search full archive</span>
+              <span>View all awards &amp; fellowships</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="divide-y divide-[#E5E0D5]">
-            {featuredPublications.map((pub) => (
-              <article
-                key={pub.id}
-                className="grid gap-4 py-7 md:grid-cols-12 md:items-baseline"
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {topAwards.map((item) => (
+              <Link
+                key={item.id}
+                to="/awards"
+                className="group flex flex-col justify-between border border-[#E5E0D5] bg-white p-6 transition-colors hover:border-[#0F5C5E]"
               >
-                <div className="font-mono text-sm tabular-nums text-[#4A5B68] md:col-span-2">
-                  {pub.publication?.publicationYear}
-                </div>
-                <div className="md:col-span-10">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4A5B68]">
-                    <span>{pub.publication?.publicationType}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{pub.publication?.journalOrSource}</span>
-                    {pub.verificationStatus === 'pending_office_review' && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-[#9A6B2F]">Pending office verification</span>
-                      </>
-                    )}
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#4A5B68]">
+                    <span className="font-mono font-medium tabular-nums text-[#0F5C5E]">
+                      {item.award?.year}
+                    </span>
+                    <Award className="h-4 w-4 text-[#9A6B2F]" aria-hidden="true" />
                   </div>
-                  <h3 className="mt-2 font-serif text-xl font-medium leading-snug text-[#14212B]">
-                    <Link
-                      to="/publications/$slug"
-                      params={{ slug: pub.slug }}
-                      className="hover:text-[#0F5C5E] transition-colors"
-                    >
-                      {pub.title}
-                    </Link>
+                  <h3 className="mt-3 font-serif text-lg font-medium leading-snug text-[#14212B] group-hover:text-[#0F5C5E]">
+                    {item.title}
                   </h3>
-                  <p className="mt-2 text-sm text-[#4A5B68]">
-                    {pub.publication?.authors.map((a) => a.authorName).join(', ')}
-                  </p>
-                  <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#4A5B68]">
-                    {pub.summary}
-                  </p>
+                  <p className="mt-2 text-xs text-[#4A5B68]">{item.award?.awardingBody}</p>
                 </div>
-              </article>
+                <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-[#0F5C5E]">
+                  <span>Full awards archive</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </Link>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* Media, Essays & Recent Engagements */}
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
-        <div className="grid gap-14 lg:grid-cols-12">
-          {/* Media Highlights */}
-          <div className="lg:col-span-7">
-            <div className="flex items-end justify-between border-b border-[#E5E0D5] pb-4">
-              <div>
-                <p className="text-xs font-medium text-[#0F5C5E]">03. Lectures &amp; Broadcasts</p>
-                <h2 className="mt-1 font-serif text-2xl font-medium text-[#14212B]">
-                  Media Highlights
-                </h2>
-              </div>
-              <Link
-                to="/media"
-                className="text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648]"
-              >
-                All media
-              </Link>
-            </div>
-
-            <div className="mt-7 grid gap-8 sm:grid-cols-2">
-              {featuredMedia.map((media) => (
-                <article key={media.id} className="group">
-                  <Link to="/media/$slug" params={{ slug: media.slug }} className="block">
-                    <EditorialImage
-                      src={media.media?.thumbnailUrl}
-                      alt={media.title}
-                      aspectClass="aspect-[16/10]"
-                    />
-                  </Link>
-                  <div className="mt-3 flex items-center gap-2 text-xs text-[#4A5B68]">
-                    <span>{media.media?.mediaType}</span>
-                    {media.media?.duration && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums">{media.media.duration}</span>
-                      </>
-                    )}
+      {/* 02. Latest from Research & Publications and Media */}
+      {(latestWritings.length > 0 || latestMedia.length > 0) && (
+        <section className="border-y border-[#E5E0D5] bg-white">
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
+            <div className="grid gap-14 lg:grid-cols-12">
+              {/* Latest Research & Publications */}
+              {latestWritings.length > 0 && (
+                <div className={latestMedia.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}>
+                  <div className="flex items-end justify-between border-b border-[#E5E0D5] pb-4">
+                    <div>
+                      <p className="text-xs font-medium text-[#0F5C5E]">02. Latest Scholarship</p>
+                      <h2 className="mt-1 font-serif text-2xl font-medium text-[#14212B]">
+                        Latest from Research &amp; Publications
+                      </h2>
+                    </div>
+                    <Link
+                      to="/publications"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648] whitespace-nowrap"
+                    >
+                      <span>Browse all</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
                   </div>
-                  <h3 className="mt-1.5 font-serif text-lg font-medium leading-snug text-[#14212B] group-hover:text-[#0F5C5E]">
-                    <Link to="/media/$slug" params={{ slug: media.slug }}>{media.title}</Link>
-                  </h3>
-                </article>
-              ))}
+
+                  {featuredResearch.length > 0 && (
+                    <div className="mt-5 flex flex-wrap items-center gap-2">
+                      {featuredResearch.map((res) => (
+                        <Link
+                          key={res.id}
+                          to="/publications"
+                          search={{ topic: res.research?.researchArea }}
+                          className="border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-1 text-xs font-medium text-[#4A5B68] hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
+                        >
+                          {res.research?.researchArea}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mt-4 divide-y divide-[#E5E0D5]">
+                    {latestWritings.map(({ item, label, dateLabel, sourceLabel }) => (
+                      <article key={item.id} className="py-5">
+                        <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#4A5B68]">
+                          <span className="font-medium text-[#0F5C5E]">{label}</span>
+                          {dateLabel && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono tabular-nums">{dateLabel}</span>
+                            </>
+                          )}
+                          {sourceLabel && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{sourceLabel}</span>
+                            </>
+                          )}
+                        </div>
+                        <h3 className="mt-1.5 font-serif text-xl font-medium leading-snug text-[#14212B]">
+                          <Link
+                            to="/publications/$slug"
+                            params={{ slug: item.slug }}
+                            className="hover:text-[#0F5C5E] transition-colors"
+                          >
+                            {item.title}
+                          </Link>
+                        </h3>
+                        <p className="mt-1.5 text-sm leading-relaxed text-[#4A5B68] line-clamp-2">
+                          {item.summary}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Latest Media */}
+              {latestMedia.length > 0 && (
+                <div className={latestWritings.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'}>
+                  <div className="flex items-end justify-between border-b border-[#E5E0D5] pb-4">
+                    <div>
+                      <p className="text-xs font-medium text-[#0F5C5E]">03. Talks &amp; Broadcasts</p>
+                      <h2 className="mt-1 font-serif text-2xl font-medium text-[#14212B]">
+                        Latest from Media
+                      </h2>
+                    </div>
+                    <Link
+                      to="/media"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648] whitespace-nowrap"
+                    >
+                      <span>All media</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+
+                  <div className="mt-6 space-y-6">
+                    {latestMedia.map((media) => (
+                      <article key={media.id} className="group grid gap-4 sm:grid-cols-12 sm:items-center">
+                        <Link
+                          to="/media/$slug"
+                          params={{ slug: media.slug }}
+                          className="block sm:col-span-5"
+                        >
+                          <EditorialImage
+                            src={media.media?.thumbnailUrl}
+                            alt={media.title}
+                            aspectClass="aspect-[16/10]"
+                          />
+                        </Link>
+                        <div className="sm:col-span-7">
+                          <div className="flex items-center gap-2 text-xs text-[#4A5B68]">
+                            <span className="font-medium text-[#0F5C5E]">
+                              {media.media?.mediaType}
+                            </span>
+                            {media.media?.recordedDate && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-mono tabular-nums">
+                                  {media.media.recordedDate}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          <h3 className="mt-1 font-serif text-lg font-medium leading-snug text-[#14212B] group-hover:text-[#0F5C5E]">
+                            <Link to="/media/$slug" params={{ slug: media.slug }}>
+                              {media.title}
+                            </Link>
+                          </h3>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
+        </section>
+      )}
 
-          {/* Latest Articles & Talks */}
-          <div className="lg:col-span-5">
-            <div className="flex items-end justify-between border-b border-[#E5E0D5] pb-4">
-              <div>
-                <p className="text-xs font-medium text-[#0F5C5E]">04. Writing &amp; Speaking</p>
-                <h2 className="mt-1 font-serif text-2xl font-medium text-[#14212B]">
-                  Essays &amp; Recent Talks
-                </h2>
-              </div>
-              <div className="flex items-center gap-4">
-                <Link
-                  to="/blog"
-                  className="text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648]"
-                >
-                  Blog
-                </Link>
-                <Link
-                  to="/articles"
-                  className="text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648]"
-                >
-                  All essays
-                </Link>
-              </div>
-            </div>
-
-            <div className="mt-4 divide-y divide-[#E5E0D5]">
-              {featuredBlogPosts.map((post) => (
-                <article key={post.id} className="py-5">
-                  <p className="text-xs text-[#4A5B68]">
-                    Blog{post.tags.length > 0 ? ` · ${post.tags.slice(0, 2).join(' · ')}` : ''}
-                  </p>
-                  <h3 className="mt-1.5 font-serif text-lg font-medium leading-snug text-[#14212B]">
-                    <Link to="/blog/$slug" params={{ slug: post.slug }} className="hover:text-[#0F5C5E]">
-                      {post.title}
-                    </Link>
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#4A5B68]">{post.summary}</p>
-                </article>
-              ))}
-
-              {featuredArticles.map((art) => (
-                <article key={art.id} className="py-5">
-                  <p className="text-xs text-[#4A5B68]">
-                    Article · {art.tags.slice(0, 2).join(' · ')}
-                  </p>
-                  <h3 className="mt-1.5 font-serif text-lg font-medium leading-snug text-[#14212B]">
-                    <Link to="/articles/$slug" params={{ slug: art.slug }} className="hover:text-[#0F5C5E]">
-                      {art.title}
-                    </Link>
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#4A5B68]">{art.summary}</p>
-                </article>
-              ))}
-
-              {featuredTalks.slice(0, 2).map((talk) => (
-                <article key={talk.id} className="py-5">
-                  <p className="text-xs text-[#4A5B68]">
-                    {talk.talkEvent?.eventType} ·{' '}
-                    <span className="font-mono tabular-nums">{talk.talkEvent?.eventDate}</span> ·{' '}
-                    {talk.talkEvent?.venue}
-                  </p>
-                  <h3 className="mt-1.5 font-serif text-lg font-medium leading-snug text-[#14212B]">
-                    <Link to="/talks" className="hover:text-[#0F5C5E]">
-                      {talk.title}
-                    </Link>
-                  </h3>
-                </article>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Quiet Connect / Meeting Request Banner */}
-      <section className="mx-auto max-w-6xl px-5 sm:px-8">
+      {/* Quiet Contact / Meeting Request Banner */}
+      <section className="mx-auto mt-16 max-w-6xl px-5 sm:px-8">
         <div className="border border-[#E5E0D5] bg-[#F2EFE8]/80 px-6 py-10 sm:px-10 lg:flex lg:items-center lg:justify-between lg:gap-10">
           <div className="max-w-2xl">
             <p className="text-xs font-medium text-[#0F5C5E]">Office of the Vice Chancellor</p>
@@ -382,10 +381,10 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
           </div>
           <div className="mt-6 shrink-0 lg:mt-0">
             <Link
-              to="/connect"
+              to="/contact"
               className="inline-flex items-center gap-2 bg-[#0F5C5E] px-6 py-3 text-sm font-medium text-white whitespace-nowrap hover:bg-[#0B4648] transition-colors"
             >
-              <span>Connect with the Office</span>
+              <span>Contact the Office</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>

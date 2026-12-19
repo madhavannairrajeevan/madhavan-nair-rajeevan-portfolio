@@ -6,20 +6,20 @@ import { ArticlesListPage } from '../../pages/ArticlesPage';
 
 export const Route = createFileRoute('/articles/')({
   loader: async () => {
-    const res = await api.getPublicContent({ type: 'article' });
+    const res = await api.getPublicContent({ type: 'article', limit: 100 });
     return filterPublicItems(res.items);
   },
   head: () =>
     buildRouteHead({
       title: 'Articles & Essays — Dr. Madhavan Nair Rajeevan',
       description:
-        'Opinion pieces, climate policy commentary, technical essays, and higher education reflections by Dr. Madhavan Nair Rajeevan.',
+        'Long-form reflections, commentary, and essays on climate science, monsoon resilience, and higher education by Dr. Madhavan Nair Rajeevan.',
       path: '/articles',
     }),
-  component: ArticlesListRouteComponent,
+  component: ArticlesRouteComponent,
 });
 
-function ArticlesListRouteComponent() {
+function ArticlesRouteComponent() {
   const items = Route.useLoaderData();
   return <ArticlesListPage initialItems={items} />;
 }

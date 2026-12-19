@@ -96,10 +96,10 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
     <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
       <div className="max-w-3xl">
         <p className="text-xs font-medium text-[#0F5C5E]">
-          Office of {profile?.fullName || 'the Vice Chancellor'}
+          Office of {profile?.fullName || 'Dr. Madhavan Nair Rajeevan'}
         </p>
         <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
-          Connect &amp; Request a Time Slot
+          Contact &amp; Request a Time Slot
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#4A5B68]">
           Coordinate academic discussions, institutional collaborations, keynote invitations, or
@@ -112,7 +112,7 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
           {/* Mode Switcher */}
           <div
             role="tablist"
-            aria-label="Connect workflow type"
+            aria-label="Contact workflow type"
             className="flex w-full flex-col gap-1 border border-[#E5E0D5] bg-[#F2EFE8] p-1 sm:inline-flex sm:w-auto sm:flex-row sm:gap-0"
           >
             <button

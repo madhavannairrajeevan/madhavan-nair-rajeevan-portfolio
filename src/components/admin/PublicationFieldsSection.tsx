@@ -3,6 +3,8 @@ import type { AssetRecord, PublicationType } from '../../shared/types';
 interface PublicationFieldsSectionProps {
   pubType: PublicationType;
   setPubType: (value: PublicationType) => void;
+  writingType: 'Paper' | 'Book' | 'Article & Essay';
+  setWritingType: (value: 'Paper' | 'Book' | 'Article & Essay') => void;
   pubYear: string;
   setPubYear: (value: string) => void;
   doi: string;
@@ -34,6 +36,8 @@ interface PublicationFieldsSectionProps {
 export function PublicationFieldsSection({
   pubType,
   setPubType,
+  writingType,
+  setWritingType,
   pubYear,
   setPubYear,
   doi,
@@ -64,7 +68,7 @@ export function PublicationFieldsSection({
   return (
     <div className="space-y-4 border-t border-[#E5E0D5] pt-5">
       <h3 className="font-serif text-base font-medium text-[#14212B]">Publication Metadata</h3>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-4">
         <div>
           <label htmlFor="pub-e-type" className="block text-xs font-medium text-[#14212B]">
             Publication Type
@@ -72,7 +76,11 @@ export function PublicationFieldsSection({
           <select
             id="pub-e-type"
             value={pubType}
-            onChange={(e) => setPubType(e.target.value as PublicationType)}
+            onChange={(e) => {
+              const next = e.target.value as PublicationType;
+              setPubType(next);
+              setWritingType(next === 'Book' ? 'Book' : 'Paper');
+            }}
             className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
           >
             <option value="Journal Article">Journal Article</option>
@@ -81,6 +89,22 @@ export function PublicationFieldsSection({
             <option value="Conference Paper">Conference Paper</option>
             <option value="Technical Report">Technical Report</option>
             <option value="Monograph">Monograph</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="pub-e-tabtype" className="block text-xs font-medium text-[#14212B]">
+            Public Tab Category
+          </label>
+          <select
+            id="pub-e-tabtype"
+            value={writingType === 'Book' ? 'Book' : 'Paper'}
+            onChange={(e) =>
+              setWritingType(e.target.value as 'Paper' | 'Book' | 'Article & Essay')
+            }
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+          >
+            <option value="Paper">Paper</option>
+            <option value="Book">Book</option>
           </select>
         </div>
         <div>

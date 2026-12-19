@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { ArrowUpRight, Download } from 'lucide-react';
 import { EditorialImage } from '../components/EditorialImage';
 import type { ContentItem } from '../shared/types';
@@ -76,7 +77,10 @@ export function TalksEventsPage({ initialItems = [] }: { initialItems?: ContentI
 }
 
 export function AwardsPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
-  const items = initialItems;
+  const items = useMemo(
+    () => [...initialItems].sort((a, b) => (b.award?.year ?? 0) - (a.award?.year ?? 0)),
+    [initialItems]
+  );
   const loading = false;
 
   return (
@@ -124,9 +128,38 @@ export function AwardsPage({ initialItems = [] }: { initialItems?: ContentItem[]
   );
 }
 
+type ResourceTab = 'Presentations' | 'Reports' | 'Guides';
+
+function mapResourceToTab(item: ContentItem): ResourceTab {
+  const rt = item.resource?.resourceType;
+  if (rt === 'Presentation') return 'Presentations';
+  if (rt === 'Report' || rt === 'Policy Brief') return 'Reports';
+  return 'Guides';
+}
+
 export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
-  const items = initialItems;
-  const loading = false;
+  const sortedItems = useMemo(
+    () =>
+      [...initialItems].sort((a, b) => {
+        const yDiff = (b.resource?.publishedYear ?? 0) - (a.resource?.publishedYear ?? 0);
+        if (yDiff !== 0) return yDiff;
+        return (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt);
+      }),
+    [initialItems]
+  );
+
+  const availableTabs = useMemo(() => {
+    const order: ResourceTab[] = ['Presentations', 'Reports', 'Guides'];
+    return order.filter((tab) => sortedItems.some((item) => mapResourceToTab(item) === tab));
+  }, [sortedItems]);
+
+  const [activeTab, setActiveTab] = useState<ResourceTab | 'All'>('All');
+  const filteredItems = useMemo(() => {
+    if (activeTab === 'All' || !availableTabs.includes(activeTab)) {
+      return sortedItems;
+    }
+    return sortedItems.filter((item) => mapResourceToTab(item) === activeTab);
+  }, [sortedItems, activeTab, availableTabs]);
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-14 sm:px-8 lg:py-20">
@@ -136,22 +169,69 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
           Resources
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#4A5B68]">
-          Approved reports, public presentations, and curated climate science reading guides.
-          Downloadable files are exposed strictly where publication and copyright permissions allow.
+          Downloadable presentations, climate reports, briefings, and reference guides curated by
+          the Office of Dr. Madhavan Nair Rajeevan.
         </p>
       </div>
 
-      <div className="mt-12 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
-        {loading ? (
-          <div className="h-44 animate-pulse bg-[#EFECE4]" />
-        ) : items.length === 0 ? (
+      {availableTabs.length > 0 && (
+        <div
+          role="tablist"
+          aria-label="Resource categories"
+          className="mt-10 flex flex-wrap items-center gap-2 border-y border-[#E5E0D5] py-4"
+        >
+          {availableTabs.length > 1 && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'All'}
+              onClick={() => setActiveTab('All')}
+              className={`px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
+                activeTab === 'All'
+                  ? 'bg-[#0F5C5E] text-white'
+                  : 'border border-[#E5E0D5] bg-white text-[#4A5B68] hover:text-[#14212B]'
+              }`}
+            >
+              All ({sortedItems.length})
+            </button>
+          )}
+          {availableTabs.map((tab) => {
+            const count = sortedItems.filter((i) => mapResourceToTab(i) === tab).length;
+            const selected = activeTab === tab || (availableTabs.length === 1 && activeTab === 'All');
+            return (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveTab(tab)}
+                className={`px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
+                  selected
+                    ? 'bg-[#0F5C5E] text-white'
+                    : 'border border-[#E5E0D5] bg-white text-[#4A5B68] hover:text-[#14212B]'
+                }`}
+              >
+                {tab} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="mt-8 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
+        {filteredItems.length === 0 ? (
           <div className="p-10 text-center text-sm text-[#4A5B68]">No public resources available yet.</div>
         ) : (
-          items.map((item) => (
+          filteredItems.map((item) => (
             <article key={item.id} className="flex flex-col justify-between gap-5 px-6 py-7 sm:flex-row sm:items-center">
               <div className="max-w-2xl">
                 <p className="text-xs text-[#4A5B68]">
-                  <span className="font-medium text-[#0F5C5E]">{item.resource?.resourceType}</span> ·{' '}
+                  <span className="font-medium text-[#0F5C5E]">{mapResourceToTab(item)}</span>
+                  {item.resource?.resourceType &&
+                  !['Report', 'Presentation'].includes(item.resource.resourceType)
+                    ? ` · ${item.resource.resourceType}`
+                    : ''}
+                  {' · '}
                   <span className="font-mono tabular-nums">{item.resource?.publishedYear}</span>
                   {item.resource?.fileSizeLabel ? ` · ${item.resource.fileSizeLabel}` : ''}
                 </p>
@@ -167,7 +247,9 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
                     className="inline-flex items-center gap-2 bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white whitespace-nowrap hover:bg-[#0B4648]"
                   >
                     <Download className="h-4 w-4" aria-hidden="true" />
-                    <span>Download PDF</span>
+                    <span>
+                      {mapResourceToTab(item) === 'Presentations' ? 'Download File' : 'Download PDF'}
+                    </span>
                   </a>
                 ) : item.resource?.externalUrl ? (
                   <a

@@ -7,6 +7,8 @@ export function ConnectSidebar({ profile }: { profile?: ProfileSettings }) {
     inst && loc && !inst.toLowerCase().includes(loc.split(',')[0].trim().toLowerCase())
       ? `${inst}, ${loc}`
       : inst || loc;
+  const officeEmail = profile?.officeEmailDisplay?.trim() || '';
+  const isEmailAddress = officeEmail.includes('@');
 
   return (
     <aside className="space-y-6 lg:col-span-4">
@@ -18,6 +20,23 @@ export function ConnectSidebar({ profile }: { profile?: ProfileSettings }) {
               <dt className="text-xs text-[#4A5B68]">Office</dt>
               <dd className="mt-0.5 text-[#14212B]">
                 Office of the Vice Chancellor, {officeLine}
+              </dd>
+            </div>
+          )}
+          {officeEmail && (
+            <div className="py-3">
+              <dt className="text-xs text-[#4A5B68]">Office Email</dt>
+              <dd className="mt-0.5 text-[#14212B]">
+                {isEmailAddress ? (
+                  <a
+                    href={`mailto:${officeEmail}`}
+                    className="font-medium text-[#0F5C5E] underline underline-offset-4 hover:text-[#0B4648]"
+                  >
+                    {officeEmail}
+                  </a>
+                ) : (
+                  <span className="text-xs text-[#4A5B68]">{officeEmail}</span>
+                )}
               </dd>
             </div>
           )}

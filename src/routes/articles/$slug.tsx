@@ -6,21 +6,27 @@ import { ArticleDetailPage } from '../../pages/ArticlesPage';
 
 export const Route = createFileRoute('/articles/$slug')({
   loader: async ({ params }) => {
+    let res: Awaited<ReturnType<typeof api.getPublicContentDetail>> | null = null;
     try {
-      const res = await api.getPublicContentDetail(params.slug);
-      if (!res?.item || !isVerificationVisible(res.item.verificationStatus)) {
-        throw notFound();
-      }
-      return {
-        item: res.item,
-        related: filterPublicItems(res.related),
-      };
+      res = await api.getPublicContentDetail(params.slug);
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         throw notFound();
       }
       throw err;
     }
+
+    if (
+      !res?.item ||
+      res.item.contentType !== 'article' ||
+      !isVerificationVisible(res.item.verificationStatus)
+    ) {
+      throw notFound();
+    }
+    return {
+      item: res.item,
+      related: filterPublicItems(res.related),
+    };
   },
   head: ({ loaderData, params }) => {
     const item = loaderData?.item;
@@ -36,7 +42,7 @@ export const Route = createFileRoute('/articles/$slug')({
       : null;
 
     return buildRouteHead({
-      title: item ? `${item.title} — Articles` : 'Article — Dr. Madhavan Nair Rajeevan',
+      title: item ? `${item.title} — Articles & Essays` : 'Article — Dr. Madhavan Nair Rajeevan',
       description: item?.summary || 'Essay and commentary by Dr. Madhavan Nair Rajeevan.',
       path: `/articles/${params.slug}`,
       ogType: 'article',

@@ -69,9 +69,18 @@ export function AdminContentEditor({
   const [abstractText, setAbstractText] = useState(initialItem?.publication?.abstract || '');
   const [pubSourceUrl, setPubSourceUrl] = useState(initialItem?.publication?.sourceUrl || '');
   const [researchArea, setResearchArea] = useState(
-    initialItem?.publication?.researchArea ||
+    initialItem?.researchArea ||
+      initialItem?.publication?.researchArea ||
       initialItem?.research?.researchArea ||
       ''
+  );
+  const [writingType, setWritingType] = useState<'Paper' | 'Book' | 'Article & Essay'>(
+    initialItem?.writingType ||
+      (initialItem?.contentType === 'publication'
+        ? initialItem?.publication?.publicationType === 'Book'
+          ? 'Book'
+          : 'Paper'
+        : 'Article & Essay')
   );
   const [authorsText, setAuthorsText] = useState(
     initialItem?.publication?.authors.map((a) => a.authorName).join(', ') || ''
@@ -93,8 +102,9 @@ export function AdminContentEditor({
 
   // Media fields
   const [mediaType, setMediaType] = useState<
-    'YouTube Video' | 'Podcast' | 'Interview' | 'Lecture' | 'Webinar'
+    'YouTube Video' | 'Podcast' | 'Interview' | 'Lecture' | 'Webinar' | 'Press'
   >(initialItem?.media?.mediaType || 'YouTube Video');
+  const [pressOutlet, setPressOutlet] = useState(initialItem?.pressOutlet || '');
   const [mediaUrl, setMediaUrl] = useState(initialItem?.media?.externalUrl || '');
   const [duration, setDuration] = useState(initialItem?.media?.duration || '');
   const [recordedDate, setRecordedDate] = useState(
@@ -153,7 +163,7 @@ export function AdminContentEditor({
   const [error, setError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
-  const pdfAssets = assets.filter((a) => a.mimeType === 'application/pdf');
+  const pdfAssets = assets.filter((a) => !a.mimeType.startsWith('image/'));
   const imageAssets = assets.filter((a) => a.mimeType.startsWith('image/'));
   const parsedMedia = contentType === 'media' && mediaUrl ? validateAndParseMediaUrl(mediaUrl) : null;
 
@@ -195,6 +205,12 @@ export function AdminContentEditor({
       featured,
       verificationStatus,
       tags,
+      researchArea: researchArea.trim() || undefined,
+      writingType:
+        contentType === 'publication' || contentType === 'article' || contentType === 'blog'
+          ? writingType
+          : undefined,
+      pressOutlet: contentType === 'media' && mediaType === 'Press' ? pressOutlet.trim() || undefined : undefined,
       externalSourceUrl: externalSourceUrl.trim() || undefined,
     };
 
@@ -390,15 +406,15 @@ export function AdminContentEditor({
               onChange={(e) => setContentType(e.target.value as ContentType)}
               className="mt-1.5 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm text-[#14212B] disabled:opacity-60"
             >
-              <option value="publication">Publication</option>
-              <option value="research">Research Program</option>
+              <option value="publication">Publication (Paper / Book)</option>
+              <option value="research">Research Area Program</option>
               <option value="article">Article / Essay</option>
-              <option value="blog">Blog Post</option>
-              <option value="media">Media (Video / Podcast)</option>
-              <option value="talk_event">Talk / Event</option>
+              <option value="blog">Blog / Opinion Essay</option>
+              <option value="media">Media (Video / Podcast / Press)</option>
+              <option value="talk_event">Talk / Event (Media &gt; Videos)</option>
               <option value="award">Award / Recognition</option>
-              <option value="resource">Downloadable Resource</option>
-              <option value="gallery">Photo Gallery</option>
+              <option value="resource">Resource (Presentation / Report / Guide)</option>
+              <option value="gallery">Photo Gallery (Media &gt; Photos)</option>
             </select>
           </div>
 
@@ -461,6 +477,8 @@ export function AdminContentEditor({
           <PublicationFieldsSection
             pubType={pubType}
             setPubType={setPubType}
+            writingType={writingType}
+            setWritingType={setWritingType}
             pubYear={pubYear}
             setPubYear={setPubYear}
             doi={doi}
@@ -493,6 +511,10 @@ export function AdminContentEditor({
             contentType={contentType}
             researchArea={researchArea}
             setResearchArea={setResearchArea}
+            writingType={writingType}
+            setWritingType={setWritingType}
+            pressOutlet={pressOutlet}
+            setPressOutlet={setPressOutlet}
             projectStatus={projectStatus}
             setProjectStatus={setProjectStatus}
             collaboratorsText={collaboratorsText}
