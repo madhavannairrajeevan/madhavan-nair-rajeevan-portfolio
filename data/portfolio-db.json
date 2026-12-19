@@ -52,7 +52,7 @@
     "updatedAt": "2026-12-15T11:45:16.464Z"
   },
   "counters": {
-    "meetingSeq": 100,
-    "enquirySeq": 100
+    "meetingSeq": 0,
+    "enquirySeq": 0
   }
 }
