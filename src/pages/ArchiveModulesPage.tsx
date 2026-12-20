@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Download, Search, X } from 'lucide-react';
+import { ArrowUpRight, Search, X } from 'lucide-react';
 import type { ContentItem } from '../shared/types';
 
 export function TalksEventsPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
@@ -417,10 +417,8 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white whitespace-nowrap hover:bg-[#0B4648]"
                   >
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    <span>
-                      {mapResourceToTab(item) === 'Presentations' ? 'Download File' : 'Download PDF'}
-                    </span>
+                    <span>View PDF</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </a>
                 ) : item.resource?.externalUrl ? (
                   <a

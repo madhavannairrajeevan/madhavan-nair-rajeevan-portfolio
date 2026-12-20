@@ -1,4 +1,4 @@
-import { ArrowUpRight, Download } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import type { ProfileSettings } from '../shared/types';
 import { EditorialImage } from '../components/EditorialImage';
@@ -155,10 +155,12 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
               {profile.cvApprovedForPublic && profile.cvAssetId ? (
                 <a
                   href={`/api/assets/${profile.cvAssetId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="inline-flex w-full items-center justify-center gap-2 bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648]"
                 >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  <span>Download Official CV (PDF)</span>
+                  <span>View Official CV (PDF)</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </a>
               ) : (
                 <p className="text-xs leading-relaxed text-[#4A5B68]">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Download, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Search, X } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { EditorialImage } from '../components/EditorialImage';
 import { api } from '../lib/api';
@@ -575,10 +575,12 @@ export function PublicationsListPage({
                       {pub?.pdfAuthorizedForPublic && pub?.pdfAssetId && (
                         <a
                           href={`/api/assets/${pub.pdfAssetId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[#0F5C5E] hover:underline"
                         >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Download Authorized PDF</span>
+                          <span>View Authorized PDF</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </a>
                       )}
                     </div>
@@ -849,10 +851,12 @@ export function PublicationDetailPage({
               {pub.pdfAuthorizedForPublic && pub.pdfAssetId ? (
                 <a
                   href={`/api/assets/${pub.pdfAssetId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="inline-flex w-full items-center justify-center gap-2 border border-[#14212B]/25 bg-white px-4 py-2.5 text-sm font-medium text-[#14212B] hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
                 >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  <span>Download Authorized PDF</span>
+                  <span>View Authorized PDF</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </a>
               ) : (
                 <p className="text-xs leading-relaxed text-[#4A5B68]">
