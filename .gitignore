@@ -10,6 +10,7 @@ coverage/
 # Logs & Runtime Artifacts
 *.log
 npm-debug.log*
+.tanstack/
 backups/
 data/uploads/
 bun.lock

@@ -7,7 +7,7 @@ on:
 
 jobs:
   backup:
-    name: Export PostgreSQL Tables & Storage Objects
+    name: Export PostgreSQL Tables (DB-Only)
     runs-on: ubuntu-latest
     if: ${{ vars.ENABLE_SUPABASE_BACKUP == 'true' }}
 
@@ -24,15 +24,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run Supabase backup & SHA-256 verification
+      - name: Run Supabase DB-only backup & SHA-256 verification
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SUPABASE_STORAGE_PUBLIC_BUCKET: portfolio-public
-          SUPABASE_STORAGE_PRIVATE_BUCKET: portfolio-private
         run: |
-          npm run backup:supabase -- --out backups/latest
+          npm run backup:supabase -- --db-only --out backups/latest
           npx tsx scripts/backup-supabase.ts --verify backups/latest
 
       - name: Upload private backup artifact

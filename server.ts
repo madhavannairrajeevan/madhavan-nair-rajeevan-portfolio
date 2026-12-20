@@ -1520,7 +1520,7 @@ app.get('/api/assets/:id', async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader(
     'Content-Disposition',
-    `${asset.mimeType.startsWith('image/') ? 'inline' : 'attachment'}; filename="${asset.originalName.replace(/[^a-zA-Z0-9._-]/g, '_')}"`
+    `${asset.mimeType.startsWith('image/') || asset.mimeType === 'application/pdf' ? 'inline' : 'attachment'}; filename="${asset.originalName.replace(/[^a-zA-Z0-9._-]/g, '_')}"`
   );
 
   // Prefer Supabase Storage when configured (supports image thumbnail transforms)

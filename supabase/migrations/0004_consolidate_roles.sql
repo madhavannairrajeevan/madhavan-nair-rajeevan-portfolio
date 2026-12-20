@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0003: Consolidate RBAC Roles to 3 Roles
+-- Migration 0004: Consolidate RBAC Roles to 3 Roles
 -- Roles: super_admin | editor | pa_coordinator (PA / Coordinator & Approver)
 -- Removes 'publisher' and merges 'vc_viewer' into 'pa_coordinator'.
 -- ============================================================================

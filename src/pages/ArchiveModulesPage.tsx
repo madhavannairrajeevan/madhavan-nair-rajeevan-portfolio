@@ -413,6 +413,8 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
                 {item.resource?.distributionAuthorized && item.resource.assetId ? (
                   <a
                     href={`/api/assets/${item.resource.assetId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white whitespace-nowrap hover:bg-[#0B4648]"
                   >
                     <Download className="h-4 w-4" aria-hidden="true" />

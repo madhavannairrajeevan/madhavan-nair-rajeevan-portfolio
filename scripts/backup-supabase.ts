@@ -9,7 +9,7 @@ import { createClient } from '@supabase/supabase-js';
  * Satisfies PRD Section 13.5 & AC-17 (separate Storage object export + restore verification).
  *
  * Usage:
- *   npx tsx scripts/backup-supabase.ts [--out backups/...]
+ *   npx tsx scripts/backup-supabase.ts [--db-only] [--out backups/...]
  *   npx tsx scripts/backup-supabase.ts --verify backups/2026-12-09T12-00-00Z
  */
 
@@ -115,7 +115,7 @@ async function runRestoreDrill(targetDir: string): Promise<void> {
   }
 }
 
-async function runBackup(outDirArg?: string): Promise<void> {
+async function runBackup(outDirArg?: string, dbOnly = false): Promise<string> {
   const url = process.env.SUPABASE_URL?.trim();
   const serviceKey =
     process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
@@ -128,7 +128,9 @@ async function runBackup(outDirArg?: string): Promise<void> {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const backupDir = path.resolve(process.cwd(), outDirArg || path.join('backups', stamp));
   fs.mkdirSync(path.join(backupDir, 'tables'), { recursive: true });
-  fs.mkdirSync(path.join(backupDir, 'storage'), { recursive: true });
+  if (!dbOnly) {
+    fs.mkdirSync(path.join(backupDir, 'storage'), { recursive: true });
+  }
 
   const client = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -150,42 +152,48 @@ async function runBackup(outDirArg?: string): Promise<void> {
     manifestFiles.push({ relativePath: rel, sha256: sha256(buf), sizeBytes: buf.byteLength });
   }
 
-  const buckets = [
-    process.env.SUPABASE_STORAGE_PUBLIC_BUCKET?.trim() || 'portfolio-public',
-  ];
+  if (!dbOnly) {
+    const buckets = [
+      process.env.SUPABASE_STORAGE_PUBLIC_BUCKET?.trim() || 'portfolio-public',
+    ];
 
-  for (const bucket of buckets) {
-    const { data: objects, error } = await client.storage.from(bucket).list('', { limit: 1000 });
-    if (error) {
-      console.warn(`[warn] Could not list bucket ${bucket}: ${error.message}`);
-      continue;
-    }
-    const bucketDir = path.join(backupDir, 'storage', bucket);
-    fs.mkdirSync(bucketDir, { recursive: true });
-
-    for (const obj of objects ?? []) {
-      if (!obj.name) continue;
-      const { data: fileData, error: dlErr } = await client.storage.from(bucket).download(obj.name);
-      if (dlErr || !fileData) {
-        console.warn(`[warn] Failed downloading ${bucket}/${obj.name}: ${dlErr?.message}`);
+    for (const bucket of buckets) {
+      const { data: objects, error } = await client.storage.from(bucket).list('', { limit: 1000 });
+      if (error) {
+        console.warn(`[warn] Could not list bucket ${bucket}: ${error.message}`);
         continue;
       }
-      const buf = Buffer.from(await fileData.arrayBuffer());
-      const rel = path.join('storage', bucket, path.basename(obj.name));
-      const abs = path.join(backupDir, rel);
-      fs.writeFileSync(abs, buf);
-      manifestFiles.push({ relativePath: rel, sha256: sha256(buf), sizeBytes: buf.byteLength });
+      const bucketDir = path.join(backupDir, 'storage', bucket);
+      fs.mkdirSync(bucketDir, { recursive: true });
+
+      for (const obj of objects ?? []) {
+        if (!obj.name) continue;
+        const { data: fileData, error: dlErr } = await client.storage.from(bucket).download(obj.name);
+        if (dlErr || !fileData) {
+          console.warn(`[warn] Failed downloading ${bucket}/${obj.name}: ${dlErr?.message}`);
+          continue;
+        }
+        const buf = Buffer.from(await fileData.arrayBuffer());
+        const rel = path.join('storage', bucket, path.basename(obj.name));
+        const abs = path.join(backupDir, rel);
+        fs.writeFileSync(abs, buf);
+        manifestFiles.push({ relativePath: rel, sha256: sha256(buf), sizeBytes: buf.byteLength });
+      }
     }
   }
 
   const manifest = {
     createdAt: new Date().toISOString(),
     supabaseHost: new URL(url).hostname,
+    dbOnly,
     fileCount: manifestFiles.length,
     files: manifestFiles,
   };
   fs.writeFileSync(path.join(backupDir, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf-8');
-  console.log(`Supabase backup completed at ${backupDir} (${manifestFiles.length} files).`);
+  console.log(
+    `Supabase backup completed at ${backupDir} (${manifestFiles.length} files${dbOnly ? ', DB only' : ''}).`
+  );
+  return backupDir;
 }
 
 async function main() {
@@ -210,7 +218,8 @@ async function main() {
   }
   const outIdx = args.indexOf('--out');
   const outDir = outIdx !== -1 ? args[outIdx + 1] : undefined;
-  await runBackup(outDir);
+  const dbOnly = args.includes('--db-only');
+  await runBackup(outDir, dbOnly);
 }
 
 const isCliEntry =

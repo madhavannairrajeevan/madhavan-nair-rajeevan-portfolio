@@ -1,7 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import {tanstackStart} from '@tanstack/react-start/plugin/vite';
 import viteReact from '@vitejs/plugin-react';
-import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
@@ -13,24 +12,6 @@ export default defineConfig(() => {
       tanstackStart(),
       viteReact(),
       tailwindcss(),
-      // Copies src/assets into dist/client/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const clientDir = path.resolve(import.meta.dirname, 'dist/client');
-          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
-          const distAssets = path.resolve(clientDir, 'src/assets');
-          if (fs.existsSync(clientDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
     ],
     resolve: {
       alias: {
