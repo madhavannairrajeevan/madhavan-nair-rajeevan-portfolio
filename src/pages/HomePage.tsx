@@ -27,9 +27,9 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
     featuredMedia = [],
     featuredAwards = [],
   } = initialData;
-  const portraitSrc = profile.portraitAssetId
-    ? `/api/assets/${profile.portraitAssetId}`
-    : null;
+  const portraitSrc =
+    profile.portraitUrl ||
+    (profile.portraitAssetId ? `/api/assets/${profile.portraitAssetId}` : null);
   const highlights = profile.highlights ?? [];
 
   const topAwards = [...featuredAwards]

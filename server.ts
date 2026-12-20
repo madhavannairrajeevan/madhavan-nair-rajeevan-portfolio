@@ -332,7 +332,11 @@ function sanitizePublicContent(item: ContentItem): ContentItem {
     gallery: item.gallery
       ? {
           ...item.gallery,
-          imageUrl: getDirectPublicAssetUrl(item.gallery.imageUrl) || '',
+          imageUrl:
+            getDirectPublicAssetUrl(item.gallery.imageUrl) ||
+            (item.gallery.assetId
+              ? getDirectPublicAssetUrl(`/api/assets/${item.gallery.assetId}`) || ''
+              : ''),
         }
       : undefined,
     resource: item.resource

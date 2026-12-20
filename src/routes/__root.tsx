@@ -76,6 +76,14 @@ export const Route = createRootRoute({
       ...(ogImage ? { image: ogImage } : {}),
       ...(sameAs.length > 0 ? { sameAs } : {}),
     };
+    const supabaseOrigin = (() => {
+      if (!ogImage) return null;
+      try {
+        return new URL(ogImage).origin;
+      } catch {
+        return null;
+      }
+    })();
     return {
       meta,
       links: [
@@ -85,6 +93,9 @@ export const Route = createRootRoute({
           href: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%230F5C5E"/><text x="16" y="22" font-size="16" text-anchor="middle" fill="white" font-family="serif">R</text></svg>',
         },
         { rel: 'stylesheet', href: appCss },
+        ...(supabaseOrigin
+          ? [{ rel: 'preconnect', href: supabaseOrigin, crossOrigin: 'anonymous' as const }]
+          : []),
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
         {

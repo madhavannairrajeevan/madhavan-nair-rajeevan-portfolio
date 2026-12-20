@@ -84,12 +84,16 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
         {/* Margin Rail (shown first on mobile/tablet so portrait & CV are immediately visible) */}
         <aside className="order-first space-y-6 sm:space-y-8 lg:order-none lg:col-span-4">
           <EditorialImage
-            src={profile.portraitAssetId ? `/api/assets/${profile.portraitAssetId}` : null}
+            src={
+              profile.portraitUrl ||
+              (profile.portraitAssetId ? `/api/assets/${profile.portraitAssetId}` : null)
+            }
             alt={`Portrait of ${profile.fullName}`}
             aspectClass="aspect-square w-full"
             className="mx-auto w-full max-w-sm overflow-hidden border border-[#E5E0D5] bg-white lg:mx-0 lg:max-w-none"
             imgClassName="object-top"
             bordered={false}
+            priority
             captionClassName="border-t border-[#E5E0D5] bg-[#FBF9F4] px-5 py-3.5 text-xs text-[#4A5B68]"
             caption={`${profile.fullName} · ${profile.institution}`}
           />

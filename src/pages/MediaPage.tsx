@@ -39,10 +39,13 @@ function extractYouTubeId(url?: string | null): string | null {
 }
 
 function resolveGallerySrc(item: ContentItem): string | null {
+  if (item.gallery?.imageUrl) {
+    return item.gallery.imageUrl;
+  }
   if (item.gallery?.assetId) {
     return `/api/assets/${encodeURIComponent(item.gallery.assetId)}`;
   }
-  return item.gallery?.imageUrl || null;
+  return null;
 }
 
 function derivePhotoEventGroup(item: ContentItem): string {
