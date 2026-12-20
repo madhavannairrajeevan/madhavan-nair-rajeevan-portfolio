@@ -93,12 +93,12 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
   const activeReceipt = receipts[activeTab];
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14 lg:py-20">
       <div className="max-w-3xl">
         <p className="text-xs font-medium text-[#0F5C5E]">
           Office of {profile?.fullName || 'Dr. Madhavan Nair Rajeevan'}
         </p>
-        <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
+        <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
           Contact &amp; Request a Time Slot
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#4A5B68]">

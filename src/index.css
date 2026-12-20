@@ -21,6 +21,11 @@
     background-color: #FBF9F4;
     color: #14212B;
     scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   h1, h2, h3, .font-editorial {

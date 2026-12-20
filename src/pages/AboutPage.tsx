@@ -17,17 +17,17 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14 lg:py-20">
       <div className="max-w-3xl">
         <p className="text-xs font-medium text-[#0F5C5E]">Biography &amp; Institutional Profile</p>
-        <h1 className="mt-3 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
+        <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight text-[#14212B] sm:mt-3 sm:text-5xl">
           Dr. Madhavan Nair Rajeevan
         </h1>
-        <p className="mt-4 text-base text-[#4A5B68]">{profile.designation}</p>
+        <p className="mt-3 text-base text-[#4A5B68] sm:mt-4">{profile.designation}</p>
       </div>
 
       {/* Asymmetric Biography + Margin Summary */}
-      <div className="mt-12 grid gap-12 border-t border-[#E5E0D5] pt-12 lg:grid-cols-12">
+      <div className="mt-8 grid gap-10 border-t border-[#E5E0D5] pt-8 sm:mt-12 sm:gap-12 sm:pt-12 lg:grid-cols-12">
         <div className="max-w-prose space-y-6 text-base leading-[1.8] text-[#14212B] lg:col-span-8">
           <p className="font-serif text-xl leading-relaxed text-[#14212B]">
             {profile.biographyLead}
@@ -81,8 +81,8 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
           )}
         </div>
 
-        {/* Margin Rail */}
-        <aside className="space-y-8 lg:col-span-4">
+        {/* Margin Rail (shown first on mobile/tablet so portrait & CV are immediately visible) */}
+        <aside className="order-first space-y-6 sm:space-y-8 lg:order-none lg:col-span-4">
           <EditorialImage
             src={profile.portraitAssetId ? `/api/assets/${profile.portraitAssetId}` : null}
             alt={`Portrait of ${profile.fullName}`}
@@ -228,7 +228,7 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
           </Link>
         </div>
 
-        <div className="mt-6 border border-[#E5E0D5] bg-white p-7 sm:p-8">
+        <div className="mt-6 border border-[#E5E0D5] bg-white p-5 sm:p-8">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4A5B68]">
             <span className="font-mono font-medium tabular-nums text-[#0F5C5E]">
               {vcMilestone?.period || 'December 2023 – Present'}

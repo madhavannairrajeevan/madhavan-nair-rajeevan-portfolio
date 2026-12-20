@@ -163,10 +163,10 @@ export function PublicationsListPage({
   ).filter((t) => t.id === 'all' || t.count > 0);
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8 lg:py-12">
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 lg:py-12">
       <div className="max-w-3xl">
         <p className="text-xs font-medium text-[#0F5C5E]">Scholarly Archive &amp; Monographs</p>
-        <h1 className="mt-1.5 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
+        <h1 className="mt-1.5 font-serif text-3xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
           Research &amp; Publications
         </h1>
         <p className="mt-3 text-base leading-relaxed text-[#4A5B68]">
@@ -594,7 +594,7 @@ export function PublicationsListPage({
         {totalPages > 1 && (
           <nav
             aria-label="Publications pagination"
-            className="mt-6 flex items-center justify-between border border-[#E5E0D5] bg-white px-5 py-3 text-xs text-[#4A5B68]"
+            className="mt-6 flex flex-col gap-3 border border-[#E5E0D5] bg-white px-4 py-3 text-xs text-[#4A5B68] sm:flex-row sm:items-center sm:justify-between sm:px-5"
           >
             <span className="font-mono tabular-nums">
               Page {page} of {totalPages} ({total} records)

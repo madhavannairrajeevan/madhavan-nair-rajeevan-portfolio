@@ -67,12 +67,12 @@ export function PublicLayout({
 
       {/* Strict 3-Column Header: equal left/right columns keep nav truly centered */}
       <header className="sticky top-0 z-40 border-b border-[#E5E0D5] bg-[#FBF9F4]/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6">
           {/* Column 1 (1fr): Single-line Brand Wordmark */}
-          <div className="flex items-center justify-start">
+          <div className="flex min-w-0 items-center justify-start">
             <Link
               to="/"
-              className="font-serif text-lg font-semibold tracking-tight text-[#14212B] whitespace-nowrap shrink-0 hover:text-[#0F5C5E] transition-colors"
+              className="truncate font-serif text-base font-semibold tracking-tight text-[#14212B] transition-colors hover:text-[#0F5C5E] sm:text-lg lg:whitespace-nowrap lg:shrink-0"
             >
               Dr. Madhavan Nair Rajeevan
             </Link>
@@ -194,7 +194,7 @@ export function PublicLayout({
         {mobileOpen && (
           <nav
             aria-label="Mobile Navigation"
-            className="border-t border-[#E5E0D5] bg-[#FBF9F4] px-5 py-5 lg:hidden"
+            className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-[#E5E0D5] bg-[#FBF9F4] px-4 py-4 sm:px-8 sm:py-5 lg:hidden"
           >
             <div className="flex flex-col space-y-1">
               {[
@@ -210,7 +210,7 @@ export function PublicLayout({
                   <Link
                     key={link.to}
                     to={link.to}
-                    className={`py-2.5 text-sm font-medium border-b border-[#E5E0D5]/60 ${
+                    className={`py-3 text-sm font-medium border-b border-[#E5E0D5]/60 ${
                       active ? 'text-[#0F5C5E]' : 'text-[#14212B]'
                     }`}
                   >
@@ -283,10 +283,10 @@ export function PublicLayout({
       </main>
 
       {/* Editorial Footer */}
-      <footer className="mt-20 border-t border-[#E5E0D5] bg-[#F2EFE8]/70">
-        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
-          <div className="grid gap-10 md:grid-cols-12">
-            <div className="md:col-span-5">
+      <footer className="mt-14 border-t border-[#E5E0D5] bg-[#F2EFE8]/70 sm:mt-20">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
+          <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-12 md:gap-10">
+            <div className="sm:col-span-2 md:col-span-5">
               <p className="font-serif text-xl font-semibold text-[#14212B]">
                 Dr. Madhavan Nair Rajeevan
               </p>

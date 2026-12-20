@@ -64,8 +64,8 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
     <div>
       {/* Editorial Split-Screen Hero */}
       <section className="border-b border-[#E5E0D5]">
-        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
-          <div className="grid items-stretch gap-10 lg:grid-cols-12 lg:gap-14">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14 lg:py-20">
+          <div className="grid items-stretch gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-14">
             <div className="flex flex-col justify-between lg:col-span-7">
               <div>
                 <p className="text-sm font-medium text-[#0F5C5E]">
@@ -74,33 +74,35 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
                     ? ` · ${profile.institution}`
                     : ''}
                 </p>
-                <h1 className="mt-4 font-serif text-4xl font-medium leading-[1.12] tracking-tight text-[#14212B] sm:text-5xl lg:text-[3.35rem]">
+                <h1 className="mt-3 font-serif text-3xl font-medium leading-[1.14] tracking-tight text-[#14212B] sm:mt-4 sm:text-5xl lg:text-[3.35rem]">
                   Dr. Madhavan Nair Rajeevan
                 </h1>
-                <p className="mt-6 max-w-2xl text-base leading-[1.75] text-[#4A5B68] sm:text-[1.0625rem]">
+                <p className="mt-5 max-w-2xl text-base leading-[1.75] text-[#4A5B68] sm:mt-6 sm:text-[1.0625rem]">
                   {profile.heroStatement}
                 </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-4">
+                <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                   <Link
                     to="/publications"
-                    className="inline-flex items-center gap-2 bg-[#0F5C5E] px-5 py-3 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#0B4648]"
+                    className="inline-flex w-full items-center justify-center gap-2 bg-[#0F5C5E] px-5 py-3 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#0B4648] sm:w-auto"
                   >
                     <span>Research &amp; Publications</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
-                  <Link
-                    to="/about"
-                    className="inline-flex items-center gap-1.5 border border-[#14212B]/25 bg-white px-5 py-3 text-sm font-medium text-[#14212B] whitespace-nowrap transition-colors hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
-                  >
-                    <span>Biography &amp; CV</span>
-                  </Link>
-                  <Link
-                    to="/contact"
-                    className="inline-flex items-center gap-1.5 border border-[#14212B]/25 bg-white px-5 py-3 text-sm font-medium text-[#14212B] whitespace-nowrap transition-colors hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
-                  >
-                    <span>Contact</span>
-                  </Link>
+                  <div className="grid grid-cols-2 gap-3 sm:flex sm:gap-4">
+                    <Link
+                      to="/about"
+                      className="inline-flex items-center justify-center gap-1.5 border border-[#14212B]/25 bg-white px-4 py-3 text-sm font-medium text-[#14212B] whitespace-nowrap transition-colors hover:border-[#0F5C5E] hover:text-[#0F5C5E] sm:px-5"
+                    >
+                      <span>Biography &amp; CV</span>
+                    </Link>
+                    <Link
+                      to="/contact"
+                      className="inline-flex items-center justify-center gap-1.5 border border-[#14212B]/25 bg-white px-4 py-3 text-sm font-medium text-[#14212B] whitespace-nowrap transition-colors hover:border-[#0F5C5E] hover:text-[#0F5C5E] sm:px-5"
+                    >
+                      <span>Contact</span>
+                    </Link>
+                  </div>
                 </div>
               </div>
 
@@ -237,7 +239,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
               {/* Latest Research & Publications */}
               {latestWritings.length > 0 && (
                 <div className={latestMedia.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}>
-                  <div className="flex items-end justify-between border-b border-[#E5E0D5] pb-4">
+                  <div className="flex flex-col gap-2 border-b border-[#E5E0D5] pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
                     <div>
                       <p className="text-xs font-medium text-[#0F5C5E]">02. Latest Scholarship</p>
                       <h2 className="mt-1 font-serif text-2xl font-medium text-[#14212B]">
@@ -307,7 +309,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
               {/* Latest Media */}
               {latestMedia.length > 0 && (
                 <div className={latestWritings.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'}>
-                  <div className="flex items-end justify-between border-b border-[#E5E0D5] pb-4">
+                  <div className="flex flex-col gap-2 border-b border-[#E5E0D5] pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
                     <div>
                       <p className="text-xs font-medium text-[#0F5C5E]">03. Talks &amp; Broadcasts</p>
                       <h2 className="mt-1 font-serif text-2xl font-medium text-[#14212B]">
@@ -384,7 +386,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
           <div className="mt-6 shrink-0 lg:mt-0">
             <Link
               to="/contact"
-              className="inline-flex items-center gap-2 bg-[#0F5C5E] px-6 py-3 text-sm font-medium text-white whitespace-nowrap hover:bg-[#0B4648] transition-colors"
+              className="inline-flex w-full items-center justify-center gap-2 bg-[#0F5C5E] px-6 py-3 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#0B4648] sm:w-auto"
             >
               <span>Contact the Office</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

@@ -228,10 +228,10 @@ export function MediaListPage({
   const activePhoto = lightboxIndex !== null ? filteredPhotos[lightboxIndex] ?? null : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14 lg:py-20">
       <div className="max-w-3xl">
         <p className="text-xs font-medium text-[#0F5C5E]">Lectures, Events, Visual Archive &amp; Press</p>
-        <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
+        <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
           Media
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#4A5B68]">
@@ -270,13 +270,13 @@ export function MediaListPage({
       {activeTab === 'videos' && (
         <section className="mt-8">
           {videoSubTypes.length > 2 && (
-            <div className="mb-8 flex flex-wrap items-center gap-2">
+            <div className="-mx-4 mb-6 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mb-8 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               {videoSubTypes.map((sub) => (
                 <button
                   key={sub}
                   type="button"
                   onClick={() => setVideoFilter(sub)}
-                  className={`px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`shrink-0 px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                     videoFilter === sub
                       ? 'bg-[#14212B] text-white'
                       : 'border border-[#E5E0D5] bg-white text-[#4A5B68] hover:text-[#14212B]'

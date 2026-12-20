@@ -774,7 +774,7 @@ export function AdminPortalPage({
       {/* Main Viewport */}
       <div className="flex flex-1 flex-col min-w-0">
         {/* Top Bar with Breadcrumbs */}
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E0D5] bg-white px-5 py-3.5 sm:px-8">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E0D5] bg-white px-4 py-3 sm:gap-4 sm:px-8 sm:py-3.5">
           <div className="flex items-center gap-2 text-xs text-[#4A5B68]">
             <span>Office CMS</span>
             <span aria-hidden="true">/</span>
@@ -809,7 +809,7 @@ export function AdminPortalPage({
         </header>
 
         {/* Mobile Admin Tab Strip */}
-        <div className="flex gap-1 overflow-x-auto border-b border-[#E5E0D5] bg-[#F2EFE8] px-4 py-2 lg:hidden">
+        <div className="sticky top-0 z-30 flex gap-1 overflow-x-auto border-b border-[#E5E0D5] bg-[#F2EFE8] px-3 py-2 lg:hidden">
           {navItems
             .filter((n) => n.visible)
             .map((item) => (
@@ -830,7 +830,7 @@ export function AdminPortalPage({
             ))}
         </div>
 
-        <main className="flex-1 p-5 sm:p-8">
+        <main className="flex-1 p-4 sm:p-8">
           {banner && (
             <div
               role="status"
