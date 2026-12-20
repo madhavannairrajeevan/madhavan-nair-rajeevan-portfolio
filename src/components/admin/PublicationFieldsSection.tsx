@@ -269,7 +269,7 @@ export function PublicationFieldsSection({
               category="document"
               accept=".pdf,.ppt,.pptx"
               label="Drag & drop PDF / PPT here, or click to upload"
-              hint="Max 5 MB — uploads straight to Supabase Storage & attaches automatically"
+              hint="Max 15 MB — uploads straight to Supabase Storage & attaches automatically"
               onUploaded={(asset) => {
                 onAssetCreated?.(asset);
                 setPdfAssetId(asset.id);

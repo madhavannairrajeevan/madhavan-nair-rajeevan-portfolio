@@ -11,8 +11,10 @@ import {
   slugify,
   validateAndParseMediaUrl,
   validateEnquiry,
+  validateFileSignature,
   validateMeetingRequest,
   validateUploadedFile,
+  validateUploadMetadata,
 } from './src/shared/validation.ts';
 import type {
   AssetRecord,
@@ -60,12 +62,14 @@ import {
 } from './server/store.ts';
 import {
   checkDistributedRateLimitInSupabase,
+  createSupabaseSignedUploadUrl,
   deleteMeetingOrEnquiryRecordsFromSupabase,
   deleteSupabaseAdminUser,
   downloadAssetFromSupabaseStorage,
   enrollSupabaseTotpFactor,
   findActiveProfileInSupabaseByEmail,
   getPublishedContentBySlugFromSupabase,
+  inspectSupabaseStorageObject,
   isSupabaseAuthEnabled,
   isSupabaseConfigured,
   listAuditLogsFromSupabase,
@@ -73,6 +77,7 @@ import {
   logAuditToSupabase,
   provisionSupabaseAuthUser,
   queryPublishedContentFromSupabase,
+  removeSupabaseStorageObject,
   sendSupabasePasswordRecovery,
   signInViaSupabaseAuth,
   SUPABASE_PUBLIC_BUCKET,
@@ -2120,6 +2125,170 @@ app.delete('/api/admin/enquiries/:id', requireAuth, requirePermission('meetings:
 app.get('/api/admin/assets', requireAuth, requirePermission('content:read_all'), (_req, res) => {
   const db = getDb();
   res.json({ items: db.assets });
+});
+
+app.post('/api/admin/assets/upload-url', requireAuth, requirePermission('media:upload'), async (req: AuthRequest, res) => {
+  const originalName = typeof req.body?.originalName === 'string' ? req.body.originalName.trim() : '';
+  const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : '';
+  const sizeBytes = Number(req.body?.sizeBytes);
+  const replaceAssetId =
+    typeof req.body?.replaceAssetId === 'string' ? req.body.replaceAssetId.trim() : '';
+
+  const check = validateUploadMetadata(originalName, mimeType, sizeBytes);
+  if (!check.valid) {
+    res.status(400).json({ error: check.error });
+    return;
+  }
+
+  if (!isSupabaseConfigured()) {
+    res.json({ mode: 'legacy' });
+    return;
+  }
+
+  const ext = path.extname(originalName).toLowerCase() || '.bin';
+  let assetId = `ast-${crypto.randomUUID().slice(0, 8)}`;
+  let storagePath = `${assetId}${ext}`;
+
+  if (replaceAssetId) {
+    const db = getDb();
+    const existing = db.assets.find((a) => a.id === replaceAssetId);
+    if (!existing) {
+      res.status(404).json({ error: 'Asset not found.' });
+      return;
+    }
+    assetId = existing.id;
+    storagePath = `${existing.id}-v${(existing.version ?? 1) + 1}${ext}`;
+  }
+
+  const signed = await createSupabaseSignedUploadUrl(storagePath);
+  if (!signed.ok || !signed.signedUrl) {
+    res.status(502).json({ error: `Could not prepare upload URL: ${signed.error}` });
+    return;
+  }
+
+  res.json({
+    mode: 'supabase-signed',
+    assetId,
+    storagePath,
+    signedUrl: signed.signedUrl,
+    token: signed.token,
+  });
+});
+
+app.post('/api/admin/assets/complete', requireAuth, requirePermission('media:upload'), async (req: AuthRequest, res) => {
+  const originalName = typeof req.body?.originalName === 'string' ? req.body.originalName.trim() : '';
+  const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : '';
+  const storagePath = typeof req.body?.storagePath === 'string' ? req.body.storagePath.trim() : '';
+  const assetId = typeof req.body?.assetId === 'string' ? req.body.assetId.trim() : '';
+  const replaceAssetId =
+    typeof req.body?.replaceAssetId === 'string' ? req.body.replaceAssetId.trim() : '';
+  const rawChecksum = typeof req.body?.checksum === 'string' ? req.body.checksum.trim() : '';
+  const category = ['portrait', 'document', 'image', 'cv'].includes(req.body?.category)
+    ? req.body.category
+    : 'document';
+
+  if (!isSupabaseConfigured()) {
+    res.status(400).json({ error: 'Direct upload completion requires Supabase Storage.' });
+    return;
+  }
+  if (!assetId || !/^ast-[a-z0-9-]+$/i.test(assetId)) {
+    res.status(400).json({ error: 'Invalid asset identifier.' });
+    return;
+  }
+  if (!/^ast-[a-z0-9-]+\.(pdf|ppt|pptx|jpg|jpeg|png|webp)$/i.test(storagePath)) {
+    res.status(400).json({ error: 'Invalid storage path.' });
+    return;
+  }
+
+  const inspected = await inspectSupabaseStorageObject(storagePath);
+  if (!inspected.ok || !inspected.sizeBytes || !inspected.headerBytes) {
+    res.status(400).json({ error: inspected.error || 'Uploaded file could not be verified.' });
+    return;
+  }
+
+  const metaCheck = validateUploadMetadata(originalName, mimeType, inspected.sizeBytes);
+  const sigCheck = metaCheck.valid
+    ? validateFileSignature(mimeType, inspected.headerBytes)
+    : metaCheck;
+  if (!sigCheck.valid) {
+    await removeSupabaseStorageObject(storagePath);
+    res.status(400).json({ error: sigCheck.error });
+    return;
+  }
+
+  const checksum = /^[a-f0-9]{16}$/i.test(rawChecksum)
+    ? rawChecksum.toLowerCase()
+    : crypto.createHash('sha256').update(`${storagePath}:${inspected.sizeBytes}`).digest('hex').slice(0, 16);
+
+  const db = getDb();
+  const now = new Date().toISOString();
+
+  if (replaceAssetId) {
+    const existing = db.assets.find((a) => a.id === replaceAssetId);
+    if (!existing) {
+      await removeSupabaseStorageObject(storagePath);
+      res.status(404).json({ error: 'Asset not found.' });
+      return;
+    }
+    const prevVersion = existing.version ?? 1;
+    const nextVersion = prevVersion + 1;
+    const history = existing.previousVersions ?? [];
+    history.unshift({
+      version: prevVersion,
+      storagePath: existing.storagePath,
+      originalName: existing.originalName,
+      mimeType: existing.mimeType,
+      sizeBytes: existing.sizeBytes,
+      checksum: existing.checksum,
+      replacedAt: now,
+      replacedBy: req.authUser!.displayName,
+    });
+    Object.assign(existing, {
+      storagePath,
+      originalName,
+      mimeType,
+      sizeBytes: inspected.sizeBytes,
+      checksum,
+      version: nextVersion,
+      previousVersions: history.slice(0, 20),
+    });
+    recordAuditLog(db, {
+      actorId: req.authUser!.id,
+      actorName: req.authUser!.displayName,
+      actorRole: req.authUser!.role,
+      action: 'ASSET_REPLACED',
+      targetType: 'asset',
+      targetId: existing.id,
+      summary: `Replaced "${existing.originalName}" (v${nextVersion}, ${Math.round(existing.sizeBytes / 1024)} KB).`,
+    });
+    saveDb(db);
+    res.json({ item: existing });
+    return;
+  }
+
+  const asset: AssetRecord = {
+    id: assetId,
+    storagePath,
+    originalName,
+    mimeType,
+    sizeBytes: inspected.sizeBytes,
+    checksum,
+    category,
+    uploadedBy: req.authUser!.displayName,
+    createdAt: now,
+  };
+  db.assets.unshift(asset);
+  recordAuditLog(db, {
+    actorId: req.authUser!.id,
+    actorName: req.authUser!.displayName,
+    actorRole: req.authUser!.role,
+    action: 'ASSET_UPLOADED',
+    targetType: 'asset',
+    targetId: asset.id,
+    summary: `Uploaded "${asset.originalName}" to Supabase bucket (${SUPABASE_PUBLIC_BUCKET}) (${Math.round(asset.sizeBytes / 1024)} KB).`,
+  });
+  saveDb(db);
+  res.status(201).json({ item: asset });
 });
 
 app.post('/api/admin/assets', requireAuth, requirePermission('media:upload'), async (req: AuthRequest, res) => {

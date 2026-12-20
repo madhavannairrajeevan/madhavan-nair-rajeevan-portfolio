@@ -2,8 +2,7 @@ import React, { useRef, useState } from 'react';
 import { CheckCircle2, Upload } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import type { AssetRecord } from '../../shared/types';
-
-const MAX_BYTES = 5 * 1024 * 1024;
+import { MAX_UPLOAD_BYTES } from '../../shared/validation';
 
 function matchesAccept(file: File, accept: string): boolean {
   const allowed = accept
@@ -65,8 +64,8 @@ export function AssetDropzone({
       setErrorMsg(`Unsupported file type. Allowed: ${accept}`);
       return;
     }
-    if (file.size > MAX_BYTES) {
-      setErrorMsg('File exceeds the 5 MB upload limit.');
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setErrorMsg('File exceeds the 15 MB upload limit.');
       return;
     }
 
@@ -80,41 +79,17 @@ export function AssetDropzone({
       return;
     }
 
-    setProgress(5);
+    setProgress(3);
     setStatusMsg(`Preparing "${file.name}"...`);
 
-    const base64Data = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onprogress = (evt) => {
-        if (evt.lengthComputable) {
-          setProgress(Math.min(25, Math.round((evt.loaded / evt.total) * 25)));
-        }
-      };
-      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-      reader.onerror = () => reject(new Error('Could not read file.'));
-      reader.readAsDataURL(file);
-    }).catch((err: unknown) => {
-      setProgress(null);
-      setStatusMsg(null);
-      setErrorMsg(err instanceof Error ? err.message : 'Could not read file.');
-      return '';
-    });
-
-    if (!base64Data) return;
-
     try {
-      const res = await api.uploadAssetWithProgress(
+      const res = await api.uploadFileSmartWithProgress(
         token,
-        {
-          originalName: file.name,
-          mimeType: file.type || 'application/octet-stream',
-          base64Data,
-          category,
-        },
+        file,
+        category,
         (pct) => {
-          const scaled = Math.max(25, pct);
-          setProgress(scaled);
-          setStatusMsg(`Uploading "${file.name}" (${scaled}%)...`);
+          setProgress(pct);
+          setStatusMsg(`Uploading "${file.name}" (${pct}%)...`);
         }
       );
       setProgress(null);

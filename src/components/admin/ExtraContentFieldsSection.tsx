@@ -219,7 +219,7 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
             category="image"
             accept=".jpg,.jpeg,.png,.webp"
             label="Drag & drop a cover image here, or click to upload"
-            hint="JPG, PNG, or WebP (max 5 MB)"
+            hint="JPG, PNG, or WebP (max 15 MB)"
             onUploaded={(asset) => {
               props.onAssetCreated?.(asset);
               props.setResearchImageUrl(`/api/assets/${encodeURIComponent(asset.id)}`);
@@ -346,7 +346,7 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
             category="image"
             accept=".jpg,.jpeg,.png,.webp"
             label="Drag & drop a thumbnail image here, or click to upload"
-            hint="JPG, PNG, or WebP (max 5 MB)"
+            hint="JPG, PNG, or WebP (max 15 MB)"
             onUploaded={(asset) => {
               props.onAssetCreated?.(asset);
               props.setMediaThumbnailUrl(`/api/assets/${encodeURIComponent(asset.id)}`);
@@ -540,7 +540,7 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
               category="document"
               accept=".pdf,.ppt,.pptx"
               label="Drag & drop PDF / PPT / PPTX here, or click to upload"
-              hint="Max 5 MB — uploads straight to Supabase Storage & selects automatically"
+              hint="Max 15 MB — uploads straight to Supabase Storage & selects automatically"
               onUploaded={(asset) => {
                 props.onAssetCreated?.(asset);
                 props.setResourceAssetId(asset.id);
@@ -607,7 +607,7 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
           category="image"
           accept=".jpg,.jpeg,.png,.webp"
           label="Drag & drop a photograph here, or click to browse"
-          hint="JPG, PNG, or WebP (max 5 MB) — uploads straight to Supabase Storage & selects it"
+          hint="JPG, PNG, or WebP (max 15 MB) — uploads straight to Supabase Storage & selects it"
           onUploaded={(asset) => {
             props.onAssetCreated?.(asset);
             props.setGalleryAssetId(asset.id);

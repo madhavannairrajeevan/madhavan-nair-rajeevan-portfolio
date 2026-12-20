@@ -17,7 +17,7 @@ export const ALLOWED_UPLOAD_MIME_TYPES: Readonly<Record<string, readonly string[
   'image/webp': ['.webp'],
 };
 
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
 
 export function slugify(input: string): string {
   return input
@@ -398,10 +398,10 @@ export interface FileValidationResult {
   error?: string;
 }
 
-export function validateUploadedFile(
+export function validateUploadMetadata(
   originalName: string,
   mimeType: string,
-  buffer: Uint8Array
+  sizeBytes: number
 ): FileValidationResult {
   const allowedExts = ALLOWED_UPLOAD_MIME_TYPES[mimeType];
   if (!allowedExts) {
@@ -414,14 +414,17 @@ export function validateUploadedFile(
     return { valid: false, error: 'File extension does not match its declared content type.' };
   }
 
-  if (buffer.byteLength === 0) {
+  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) {
     return { valid: false, error: 'Uploaded file is empty.' };
   }
-  if (buffer.byteLength > MAX_UPLOAD_BYTES) {
-    return { valid: false, error: 'File exceeds the 5 MB upload limit.' };
+  if (sizeBytes > MAX_UPLOAD_BYTES) {
+    return { valid: false, error: 'File exceeds the 15 MB upload limit.' };
   }
 
-  // Magic-byte signature check
+  return { valid: true };
+}
+
+export function validateFileSignature(mimeType: string, buffer: Uint8Array): FileValidationResult {
   if (mimeType === 'application/pdf') {
     const isPdf = buffer.byteLength >= 4 && buffer[0] === 0x25 && buffer[1] === 0x50 && buffer[2] === 0x44 && buffer[3] === 0x46;
     if (!isPdf) return { valid: false, error: 'Invalid PDF signature.' };
@@ -444,6 +447,15 @@ export function validateUploadedFile(
       buffer[8] === 0x57 && buffer[9] === 0x45 && buffer[10] === 0x42 && buffer[11] === 0x50;
     if (!isWebp) return { valid: false, error: 'Invalid WebP image signature.' };
   }
-
   return { valid: true };
+}
+
+export function validateUploadedFile(
+  originalName: string,
+  mimeType: string,
+  buffer: Uint8Array
+): FileValidationResult {
+  const metaCheck = validateUploadMetadata(originalName, mimeType, buffer.byteLength);
+  if (!metaCheck.valid) return metaCheck;
+  return validateFileSignature(mimeType, buffer);
 }

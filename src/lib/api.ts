@@ -166,6 +166,74 @@ function postWithProgress<T>(
   });
 }
 
+async function computeFileChecksum16(file: File): Promise<string> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) return '';
+  try {
+    const buf = await file.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+      .slice(0, 16);
+  } catch {
+    return '';
+  }
+}
+
+function putFileToSignedUrl(
+  signedUrl: string,
+  file: File,
+  mimeType: string,
+  onProgress: (percent: number) => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', signedUrl, true);
+    xhr.setRequestHeader('Content-Type', mimeType);
+    xhr.setRequestHeader('cache-control', 'max-age=3600');
+    xhr.setRequestHeader('x-upsert', 'true');
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable) {
+        onProgress(Math.min(95, Math.max(5, Math.round((evt.loaded / evt.total) * 95))));
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(96);
+        resolve();
+      } else {
+        let msg = `Storage upload failed (HTTP ${xhr.status}).`;
+        try {
+          const parsed = JSON.parse(xhr.responseText || '{}');
+          if (typeof parsed?.message === 'string') msg = parsed.message;
+          else if (typeof parsed?.error === 'string') msg = parsed.error;
+        } catch {
+          // ignore non-JSON error bodies
+        }
+        reject(new ApiError(msg, xhr.status));
+      }
+    };
+    xhr.onerror = () => {
+      reject(new ApiError('Network error during direct Storage upload.', 0));
+    };
+    xhr.send(file);
+  });
+}
+
+function readFileAsDataUrl(file: File, onProgress?: (percent: number) => void): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onprogress = (evt) => {
+      if (evt.lengthComputable && onProgress) {
+        onProgress(Math.min(25, Math.round((evt.loaded / evt.total) * 25)));
+      }
+    };
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(new Error('Could not read file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
 export const api = {
   // Public
   getPublicOverview: () => requestJson<PublicOverviewResponse>('/api/public/overview'),
@@ -401,6 +469,72 @@ export const api = {
       token,
       onProgress
     ),
+  uploadFileSmartWithProgress: async (
+    token: string,
+    file: File,
+    category: AssetRecord['category'],
+    onProgress: (percent: number) => void,
+    replaceAssetId?: string
+  ): Promise<{ item: AssetRecord }> => {
+    const mimeType = file.type || 'application/octet-stream';
+    onProgress(3);
+    const prep = await requestJson<
+      | { mode: 'legacy' }
+      | { mode: 'supabase-signed'; assetId: string; storagePath: string; signedUrl: string }
+    >(
+      '/api/admin/assets/upload-url',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          originalName: file.name,
+          mimeType,
+          sizeBytes: file.size,
+          category,
+          ...(replaceAssetId ? { replaceAssetId } : {}),
+        }),
+      },
+      token
+    );
+
+    if (prep.mode === 'supabase-signed') {
+      const checksum = await computeFileChecksum16(file);
+      await putFileToSignedUrl(prep.signedUrl, file, mimeType, onProgress);
+      const completed = await requestJson<{ item: AssetRecord }>(
+        '/api/admin/assets/complete',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            assetId: prep.assetId,
+            storagePath: prep.storagePath,
+            originalName: file.name,
+            mimeType,
+            category,
+            checksum,
+            ...(replaceAssetId ? { replaceAssetId } : {}),
+          }),
+        },
+        token
+      );
+      onProgress(100);
+      return completed;
+    }
+
+    const base64Data = await readFileAsDataUrl(file, onProgress);
+    if (replaceAssetId) {
+      return postWithProgress<{ item: AssetRecord }>(
+        `/api/admin/assets/${encodeURIComponent(replaceAssetId)}/replace`,
+        { originalName: file.name, mimeType, base64Data },
+        token,
+        (pct) => onProgress(Math.max(25, pct))
+      );
+    }
+    return postWithProgress<{ item: AssetRecord }>(
+      '/api/admin/assets',
+      { originalName: file.name, mimeType, base64Data, category },
+      token,
+      (pct) => onProgress(Math.max(25, pct))
+    );
+  },
   uploadAsset: (
     token: string,
     payload: {

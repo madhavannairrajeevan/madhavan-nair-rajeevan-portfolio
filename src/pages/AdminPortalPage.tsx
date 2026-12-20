@@ -451,77 +451,53 @@ export function AdminPortalPage({
 
   const handleFileUpload = async (file: File) => {
     if (!token || !user) return;
-    setUploadProgress(5);
+    setUploadProgress(3);
     setUploadStatusMsg(`Preparing "${file.name}"...`);
-    const reader = new FileReader();
-    reader.onprogress = (evt) => {
-      if (evt.lengthComputable) {
-        const pct = Math.min(25, Math.round((evt.loaded / evt.total) * 25));
-        setUploadProgress(pct);
-      }
-    };
-    reader.onload = async () => {
-      try {
-        const base64Data = typeof reader.result === 'string' ? reader.result : '';
-        await api.uploadAssetWithProgress(
-          token,
-          {
-            originalName: file.name,
-            mimeType: file.type || 'application/octet-stream',
-            base64Data,
-            category: uploadCategory,
-          },
-          (pct) => {
-            const scaled = Math.max(25, pct);
-            setUploadProgress(scaled);
-            setUploadStatusMsg(`Uploading "${file.name}" (${scaled}%)...`);
-          }
-        );
-        setUploadStatusMsg(null);
-        setUploadProgress(null);
-        showNotice('success', `Uploaded "${file.name}".`);
-        await loadDashboardData(token, user);
-      } catch (err) {
-        setUploadStatusMsg(null);
-        setUploadProgress(null);
-        showNotice('error', err instanceof ApiError ? err.message : 'File upload rejected.');
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      await api.uploadFileSmartWithProgress(
+        token,
+        file,
+        uploadCategory,
+        (pct) => {
+          setUploadProgress(pct);
+          setUploadStatusMsg(`Uploading "${file.name}" (${pct}%)...`);
+        }
+      );
+      setUploadStatusMsg(null);
+      setUploadProgress(null);
+      showNotice('success', `Uploaded "${file.name}".`);
+      await loadDashboardData(token, user);
+    } catch (err) {
+      setUploadStatusMsg(null);
+      setUploadProgress(null);
+      showNotice('error', err instanceof ApiError ? err.message : 'File upload rejected.');
+    }
   };
 
   const handleReplaceAsset = async (asset: AssetRecord, file: File) => {
     if (!token || !user) return;
     setUploadStatusMsg(`Preparing replacement for "${asset.originalName}"...`);
-    setUploadProgress(5);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const base64Data = typeof reader.result === 'string' ? reader.result : '';
-        await api.replaceAssetWithProgress(
-          token,
-          asset.id,
-          {
-            originalName: file.name,
-            mimeType: file.type || 'application/octet-stream',
-            base64Data,
-          },
-          (pct) => {
-            setUploadProgress(pct);
-            setUploadStatusMsg(`Uploading replacement "${file.name}" (${pct}%)...`);
-          }
-        );
-        setUploadStatusMsg(null);
-        setUploadProgress(null);
-        showNotice('success', `Replaced "${asset.originalName}" with "${file.name}".`);
-        await loadDashboardData(token, user);
-      } catch (err) {
-        setUploadStatusMsg(null);
-        setUploadProgress(null);
-        showNotice('error', err instanceof ApiError ? err.message : 'File replacement rejected.');
-      }
-    };
-    reader.readAsDataURL(file);
+    setUploadProgress(3);
+    try {
+      await api.uploadFileSmartWithProgress(
+        token,
+        file,
+        asset.category,
+        (pct) => {
+          setUploadProgress(pct);
+          setUploadStatusMsg(`Uploading replacement "${file.name}" (${pct}%)...`);
+        },
+        asset.id
+      );
+      setUploadStatusMsg(null);
+      setUploadProgress(null);
+      showNotice('success', `Replaced "${asset.originalName}" with "${file.name}".`);
+      await loadDashboardData(token, user);
+    } catch (err) {
+      setUploadStatusMsg(null);
+      setUploadProgress(null);
+      showNotice('error', err instanceof ApiError ? err.message : 'File replacement rejected.');
+    }
   };
 
   const handleAssignPortraitOrCv = async (asset: AssetRecord, slot: 'portrait' | 'cv') => {

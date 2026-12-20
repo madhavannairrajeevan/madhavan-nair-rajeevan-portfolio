@@ -866,6 +866,63 @@ export async function uploadBufferToSupabaseStorage(
   return { ok: true, bucket };
 }
 
+export async function createSupabaseSignedUploadUrl(
+  storagePath: string
+): Promise<{ ok: boolean; bucket: string; signedUrl?: string; token?: string; error?: string }> {
+  const client = getSupabaseAdminClient();
+  const bucket = SUPABASE_PUBLIC_BUCKET;
+  if (!client) return { ok: false, bucket, error: 'Supabase not configured' };
+
+  const { data, error } = await client.storage
+    .from(bucket)
+    .createSignedUploadUrl(storagePath, { upsert: true });
+  if (error || !data) {
+    return { ok: false, bucket, error: error?.message || 'Failed to create signed upload URL' };
+  }
+  return { ok: true, bucket, signedUrl: data.signedUrl, token: data.token };
+}
+
+export async function inspectSupabaseStorageObject(
+  storagePath: string
+): Promise<{ ok: boolean; sizeBytes?: number; headerBytes?: Uint8Array; error?: string }> {
+  const client = getSupabaseAdminClient();
+  const bucket = SUPABASE_PUBLIC_BUCKET;
+  const supabaseUrl = process.env.SUPABASE_URL?.trim().replace(/\/+$/, '');
+  const serviceKey =
+    process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!client || !supabaseUrl || !serviceKey) {
+    return { ok: false, error: 'Supabase not configured' };
+  }
+
+  const { data: info, error: infoErr } = await client.storage.from(bucket).info(storagePath);
+  if (infoErr || !info) {
+    return { ok: false, error: infoErr?.message || 'Uploaded file not found in Supabase Storage.' };
+  }
+  const sizeBytes = Number(info.size ?? info.metadata?.size ?? 0);
+
+  const rangeRes = await fetch(
+    `${supabaseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${encodeURIComponent(storagePath)}`,
+    {
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        Range: 'bytes=0-15',
+      },
+    }
+  );
+  if (!rangeRes.ok) {
+    return { ok: false, error: `Could not read uploaded file header (HTTP ${rangeRes.status}).` };
+  }
+  const headerBytes = new Uint8Array(await rangeRes.arrayBuffer());
+  return { ok: true, sizeBytes, headerBytes };
+}
+
+export async function removeSupabaseStorageObject(storagePath: string): Promise<void> {
+  const client = getSupabaseAdminClient();
+  if (!client) return;
+  await client.storage.from(SUPABASE_PUBLIC_BUCKET).remove([storagePath]);
+}
+
 export async function downloadAssetFromSupabaseStorage(
   asset: AssetRecord,
   variant: 'original' | 'thumb' = 'original'

@@ -33,7 +33,7 @@ export function AdminMediaLibraryTab({
         <h1 className="font-serif text-3xl font-medium text-[#14212B]">Media Library</h1>
         <p className="mt-1 text-sm text-[#4A5B68]">
           Upload PDFs, PowerPoint presentations (PPT/PPTX), official portrait photography, and CV
-          documents (max 5 MB; stored in public Supabase Storage). Uploaded documents appear
+          documents (max 15 MB; stored in public Supabase Storage). Uploaded documents appear
           automatically on the public Resources page.
         </p>
       </div>
@@ -58,7 +58,7 @@ export function AdminMediaLibraryTab({
           </div>
           <AssetDropzone
             label="Drag & drop a file here, or click to browse"
-            hint="Supports PDF, PPT, PPTX, JPG, PNG, and WebP (max 5 MB)"
+            hint="Supports PDF, PPT, PPTX, JPG, PNG, and WebP (max 15 MB)"
             accept=".pdf,.ppt,.pptx,.jpg,.jpeg,.png,.webp"
             externalProgress={uploadProgress}
             externalStatus={uploadStatusMsg}

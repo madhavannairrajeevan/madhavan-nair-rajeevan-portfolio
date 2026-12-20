@@ -281,7 +281,7 @@ export function AdminProfileTab({
                 category="portrait"
                 accept=".jpg,.jpeg,.png,.webp"
                 label="Drag & drop portrait image here, or click to upload"
-                hint="JPG, PNG, or WebP (max 5 MB)"
+                hint="JPG, PNG, or WebP (max 15 MB)"
                 onUploaded={(asset) => {
                   onAssetCreated?.(asset);
                   setPortraitAssetId(asset.id);
@@ -313,7 +313,7 @@ export function AdminProfileTab({
                 category="cv"
                 accept=".pdf"
                 label="Drag & drop CV PDF here, or click to upload"
-                hint="PDF only (max 5 MB)"
+                hint="PDF only (max 15 MB)"
                 onUploaded={(asset) => {
                   onAssetCreated?.(asset);
                   setCvAssetId(asset.id);
