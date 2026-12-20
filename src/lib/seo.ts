@@ -68,7 +68,7 @@ export function buildRouteHead({
     { property: 'og:type', content: ogType },
     { property: 'og:site_name', content: 'Dr. Madhavan Nair Rajeevan' },
     { property: 'og:url', content: canonicalUrl },
-    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:card', content: 'summary' },
     { name: 'twitter:title', content: title },
     { name: 'twitter:description', content: description },
   ];

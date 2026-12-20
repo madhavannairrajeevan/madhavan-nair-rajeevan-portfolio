@@ -297,6 +297,7 @@ export interface ProfileSettings {
   googleScholarUrl: string;
   linkedInUrl: string;
   portraitAssetId: string | null;
+  portraitUrl?: string | null;
   cvAssetId: string | null;
   cvApprovedForPublic: boolean;
   officeEmailDisplay: string;

@@ -23,39 +23,51 @@ export const Route = createRootRoute({
       return { profile: undefined };
     }
   },
-  head: () => {
+  head: ({ loaderData }) => {
+    const profile = loaderData?.profile;
+    const ogImage = profile?.portraitUrl || undefined;
+    const meta: Array<Record<string, string>> = [
+      { charSet: 'utf-8' },
+      { name: 'viewport', content: 'width=device-width, initial-scale=1.0' },
+      { title: 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio' },
+      {
+        name: 'description',
+        content:
+          'Official academic and professional portfolio of Dr. Madhavan Nair Rajeevan — climate research, peer-reviewed publications, lectures, leadership, and office enquiries.',
+      },
+      {
+        property: 'og:title',
+        content: 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio',
+      },
+      {
+        property: 'og:description',
+        content:
+          'Explore climate and monsoon research, publications, essays, lectures, and connect with the Office of Dr. Madhavan Nair Rajeevan.',
+      },
+      { property: 'og:type', content: 'website' },
+      { property: 'og:site_name', content: 'Dr. Madhavan Nair Rajeevan' },
+      { name: 'twitter:card', content: 'summary' },
+      {
+        name: 'twitter:title',
+        content: 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio',
+      },
+      {
+        name: 'twitter:description',
+        content:
+          'Official academic and professional portfolio of Dr. Madhavan Nair Rajeevan — climate research, publications, media, and institutional leadership.',
+      },
+    ];
+    if (ogImage) {
+      meta.push(
+        { property: 'og:image', content: ogImage },
+        { property: 'og:image:alt', content: 'Portrait of Dr. Madhavan Nair Rajeevan' },
+        { name: 'twitter:image', content: ogImage },
+        { name: 'twitter:image:alt', content: 'Portrait of Dr. Madhavan Nair Rajeevan' }
+      );
+    }
+    const personJsonLd = ogImage ? { ...PERSON_JSON_LD, image: ogImage } : PERSON_JSON_LD;
     return {
-      meta: [
-        { charSet: 'utf-8' },
-        { name: 'viewport', content: 'width=device-width, initial-scale=1.0' },
-        { title: 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio' },
-        {
-          name: 'description',
-          content:
-            'Official academic and professional portfolio of Dr. Madhavan Nair Rajeevan — climate research, peer-reviewed publications, lectures, leadership, and office enquiries.',
-        },
-        {
-          property: 'og:title',
-          content: 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio',
-        },
-        {
-          property: 'og:description',
-          content:
-            'Explore climate and monsoon research, publications, essays, lectures, and connect with the Office of Dr. Madhavan Nair Rajeevan.',
-        },
-        { property: 'og:type', content: 'website' },
-        { property: 'og:site_name', content: 'Dr. Madhavan Nair Rajeevan' },
-        { name: 'twitter:card', content: 'summary_large_image' },
-        {
-          name: 'twitter:title',
-          content: 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio',
-        },
-        {
-          name: 'twitter:description',
-          content:
-            'Official academic and professional portfolio of Dr. Madhavan Nair Rajeevan — climate research, publications, media, and institutional leadership.',
-        },
-      ],
+      meta,
       links: [
         {
           rel: 'icon',
@@ -74,7 +86,7 @@ export const Route = createRootRoute({
         {
           id: 'structured-data-person',
           type: 'application/ld+json',
-          children: JSON.stringify(PERSON_JSON_LD),
+          children: JSON.stringify(personJsonLd),
         },
       ],
     };
