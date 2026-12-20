@@ -65,7 +65,17 @@ export const Route = createRootRoute({
         { name: 'twitter:image:alt', content: 'Portrait of Dr. Madhavan Nair Rajeevan' }
       );
     }
-    const personJsonLd = ogImage ? { ...PERSON_JSON_LD, image: ogImage } : PERSON_JSON_LD;
+    const sameAs = [
+      profile?.googleScholarUrl,
+      profile?.linkedInUrl,
+      profile?.facebookUrl,
+      profile?.xUrl,
+    ].filter((u): u is string => Boolean(u));
+    const personJsonLd = {
+      ...PERSON_JSON_LD,
+      ...(ogImage ? { image: ogImage } : {}),
+      ...(sameAs.length > 0 ? { sameAs } : {}),
+    };
     return {
       meta,
       links: [

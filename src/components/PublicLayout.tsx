@@ -321,6 +321,32 @@ export function PublicLayout({
                     <span aria-hidden="true">·</span>
                   </>
                 )}
+                {profile?.facebookUrl && (
+                  <>
+                    <a
+                      href={profile.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"
+                    >
+                      Facebook
+                    </a>
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
+                {profile?.xUrl && (
+                  <>
+                    <a
+                      href={profile.xUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"
+                    >
+                      X
+                    </a>
+                    <span aria-hidden="true">·</span>
+                  </>
+                )}
                 <Link
                   to="/contact"
                   className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"

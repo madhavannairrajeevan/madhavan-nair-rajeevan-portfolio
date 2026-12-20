@@ -2718,6 +2718,14 @@ app.patch('/api/admin/settings/profile', requireAuth, requirePermission('setting
   if (typeof incoming.linkedInUrl === 'string' && isSafeHttpUrl(incoming.linkedInUrl)) {
     p.linkedInUrl = incoming.linkedInUrl.trim();
   }
+  if (typeof incoming.facebookUrl === 'string') {
+    const trimmed = incoming.facebookUrl.trim();
+    if (!trimmed || isSafeHttpUrl(trimmed)) p.facebookUrl = trimmed;
+  }
+  if (typeof incoming.xUrl === 'string') {
+    const trimmed = incoming.xUrl.trim();
+    if (!trimmed || isSafeHttpUrl(trimmed)) p.xUrl = trimmed;
+  }
   if (typeof incoming.officeEmailDisplay === 'string') p.officeEmailDisplay = incoming.officeEmailDisplay.trim();
   if (typeof incoming.officeAddressDisplay === 'string') p.officeAddressDisplay = incoming.officeAddressDisplay.trim();
   if (typeof incoming.portraitAssetId === 'string' || incoming.portraitAssetId === null) {

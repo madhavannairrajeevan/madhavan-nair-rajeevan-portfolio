@@ -133,6 +133,35 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
                   </a>
                 </dd>
               </div>
+              {(profile.facebookUrl || profile.xUrl) && (
+                <div className="py-3">
+                  <dt className="text-xs text-[#4A5B68]">Social Profiles</dt>
+                  <dd className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    {profile.facebookUrl && (
+                      <a
+                        href={profile.facebookUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[#0F5C5E] hover:underline"
+                      >
+                        <span>Facebook</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                    {profile.xUrl && (
+                      <a
+                        href={profile.xUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[#0F5C5E] hover:underline"
+                      >
+                        <span>X (Twitter)</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                  </dd>
+                </div>
+              )}
               {profile.scholarMetrics && profile.scholarMetrics.totalCitations > 0 && (
                 <div className="py-3">
                   <dt className="text-xs text-[#4A5B68]">

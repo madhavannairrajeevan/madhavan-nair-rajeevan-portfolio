@@ -38,6 +38,8 @@ export function AdminProfileTab({
   const [researchPhilosophy, setResearchPhilosophy] = useState('');
   const [googleScholarUrl, setGoogleScholarUrl] = useState('');
   const [linkedInUrl, setLinkedInUrl] = useState('');
+  const [facebookUrl, setFacebookUrl] = useState('');
+  const [xUrl, setXUrl] = useState('');
   const [officeEmailDisplay, setOfficeEmailDisplay] = useState('');
   const [officeAddressDisplay, setOfficeAddressDisplay] = useState('');
   const [portraitAssetId, setPortraitAssetId] = useState<string>('');
@@ -70,6 +72,8 @@ export function AdminProfileTab({
     setResearchPhilosophy(profile.researchPhilosophy || '');
     setGoogleScholarUrl(profile.googleScholarUrl || '');
     setLinkedInUrl(profile.linkedInUrl || '');
+    setFacebookUrl(profile.facebookUrl || '');
+    setXUrl(profile.xUrl || '');
     setOfficeEmailDisplay(profile.officeEmailDisplay || '');
     setOfficeAddressDisplay(profile.officeAddressDisplay || '');
     setPortraitAssetId(profile.portraitAssetId || '');
@@ -121,6 +125,8 @@ export function AdminProfileTab({
       researchPhilosophy,
       googleScholarUrl,
       linkedInUrl,
+      facebookUrl,
+      xUrl,
       officeEmailDisplay,
       officeAddressDisplay,
       portraitAssetId: portraitAssetId || null,
@@ -351,6 +357,32 @@ export function AdminProfileTab({
               type="url"
               value={linkedInUrl}
               onChange={(e) => setLinkedInUrl(e.target.value)}
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="prof-facebook" className="block text-xs font-medium text-[#14212B]">
+              Facebook URL
+            </label>
+            <input
+              id="prof-facebook"
+              type="url"
+              value={facebookUrl}
+              onChange={(e) => setFacebookUrl(e.target.value)}
+              placeholder="https://www.facebook.com/..."
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="prof-x" className="block text-xs font-medium text-[#14212B]">
+              X (Twitter) URL
+            </label>
+            <input
+              id="prof-x"
+              type="url"
+              value={xUrl}
+              onChange={(e) => setXUrl(e.target.value)}
+              placeholder="https://x.com/..."
               className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
             />
           </div>

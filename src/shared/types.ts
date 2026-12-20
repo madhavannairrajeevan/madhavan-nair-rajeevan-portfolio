@@ -296,6 +296,8 @@ export interface ProfileSettings {
   researchPhilosophy: string;
   googleScholarUrl: string;
   linkedInUrl: string;
+  facebookUrl?: string;
+  xUrl?: string;
   portraitAssetId: string | null;
   portraitUrl?: string | null;
   cvAssetId: string | null;

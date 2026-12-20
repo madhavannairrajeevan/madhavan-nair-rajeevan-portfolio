@@ -108,26 +108,28 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
                 <div className="flex flex-col gap-2 text-sm text-[#4A5B68] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
                   <span>{profile.institution}</span>
                   <span aria-hidden="true" className="hidden sm:inline">·</span>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <a
-                      href={profile.googleScholarUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[#14212B] hover:text-[#0F5C5E]"
-                    >
-                      <span>Google Scholar</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                    <span aria-hidden="true">·</span>
-                    <a
-                      href={profile.linkedInUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[#14212B] hover:text-[#0F5C5E]"
-                    >
-                      <span>LinkedIn</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {[
+                      { label: 'Google Scholar', href: profile.googleScholarUrl },
+                      { label: 'LinkedIn', href: profile.linkedInUrl },
+                      { label: 'Facebook', href: profile.facebookUrl },
+                      { label: 'X', href: profile.xUrl },
+                    ]
+                      .filter((link): link is { label: string; href: string } => Boolean(link.href))
+                      .map((link, idx) => (
+                        <span key={link.label} className="inline-flex items-center gap-3">
+                          {idx > 0 && <span aria-hidden="true">·</span>}
+                          <a
+                            href={link.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[#14212B] hover:text-[#0F5C5E]"
+                          >
+                            <span>{link.label}</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </a>
+                        </span>
+                      ))}
                   </div>
                 </div>
               </div>

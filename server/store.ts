@@ -63,6 +63,8 @@ export function createEmptyDatabase(): PortfolioDatabase {
       researchPhilosophy: '',
       googleScholarUrl: '',
       linkedInUrl: '',
+      facebookUrl: '',
+      xUrl: '',
       portraitAssetId: null,
       cvAssetId: null,
       cvApprovedForPublic: false,
