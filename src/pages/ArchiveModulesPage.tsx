@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Search, X } from 'lucide-react';
 import type { ContentItem } from '../shared/types';
 
@@ -134,7 +134,10 @@ const VALID_RESOURCE_TABS: ReadonlySet<ResourceTab | 'All'> = new Set([
   'Guides',
 ]);
 
+const RESOURCES_PER_PAGE = 20;
+
 export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
+  const listTopRef = useRef<HTMLDivElement>(null);
   const sortedItems = useMemo(
     () =>
       [...initialItems].sort((a, b) => {
@@ -169,6 +172,7 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
   const [activeTab, setActiveTab] = useState<ResourceTab | 'All'>('All');
   const [query, setQuery] = useState('');
   const [selectedYear, setSelectedYear] = useState('');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -176,14 +180,21 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
     const tabParam = params.get('tab');
     const qParam = params.get('q');
     const yearParam = params.get('year');
+    const pageParam = Number(params.get('page'));
     if (tabParam && VALID_RESOURCE_TABS.has(tabParam as ResourceTab | 'All')) {
       setActiveTab(tabParam as ResourceTab | 'All');
     }
     if (qParam) setQuery(qParam);
     if (yearParam) setSelectedYear(yearParam);
+    if (Number.isInteger(pageParam) && pageParam > 0) setPage(pageParam);
   }, []);
 
-  const syncUrl = (nextTab: ResourceTab | 'All', nextQuery: string, nextYear: string) => {
+  const syncUrl = (
+    nextTab: ResourceTab | 'All',
+    nextQuery: string,
+    nextYear: string,
+    nextPage: number
+  ) => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
     if (nextTab === 'All') url.searchParams.delete('tab');
@@ -192,6 +203,8 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
     else url.searchParams.set('q', nextQuery.trim());
     if (!nextYear) url.searchParams.delete('year');
     else url.searchParams.set('year', nextYear);
+    if (nextPage <= 1) url.searchParams.delete('page');
+    else url.searchParams.set('page', String(nextPage));
     window.history.replaceState(
       window.history.state,
       '',
@@ -201,24 +214,34 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
 
   const handleTabChange = (nextTab: ResourceTab | 'All') => {
     setActiveTab(nextTab);
-    syncUrl(nextTab, query, selectedYear);
+    setPage(1);
+    syncUrl(nextTab, query, selectedYear, 1);
   };
 
   const handleQueryChange = (nextQuery: string) => {
     setQuery(nextQuery);
-    syncUrl(activeTab, nextQuery, selectedYear);
+    setPage(1);
+    syncUrl(activeTab, nextQuery, selectedYear, 1);
   };
 
   const handleYearChange = (nextYear: string) => {
     setSelectedYear(nextYear);
-    syncUrl(activeTab, query, nextYear);
+    setPage(1);
+    syncUrl(activeTab, query, nextYear, 1);
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    syncUrl(activeTab, query, selectedYear, nextPage);
+    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const clearFilters = () => {
     setActiveTab('All');
     setQuery('');
     setSelectedYear('');
-    syncUrl('All', '', '');
+    setPage(1);
+    syncUrl('All', '', '', 1);
   };
 
   const hasFilters = Boolean(activeTab !== 'All' || query.trim() || selectedYear);
@@ -250,6 +273,13 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
       return true;
     });
   }, [sortedItems, activeTab, availableTabs, query, selectedYear]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / RESOURCES_PER_PAGE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const startIndex = (safePage - 1) * RESOURCES_PER_PAGE;
+  const pagedItems = filteredItems.slice(startIndex, startIndex + RESOURCES_PER_PAGE);
+  const rangeStart = filteredItems.length === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(filteredItems.length, startIndex + RESOURCES_PER_PAGE);
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-14 sm:px-8 lg:py-20">
@@ -355,8 +385,11 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E0D5] pt-3 text-xs text-[#4A5B68]">
             <span aria-live="polite" className="font-mono tabular-nums">
-              {filteredItems.length} of {sortedItems.length} resource
-              {sortedItems.length === 1 ? '' : 's'}
+              {filteredItems.length === 0
+                ? `0 of ${sortedItems.length} resource${sortedItems.length === 1 ? '' : 's'}`
+                : totalPages > 1
+                  ? `Showing ${rangeStart}–${rangeEnd} of ${filteredItems.length} resource${filteredItems.length === 1 ? '' : 's'}`
+                  : `${filteredItems.length} of ${sortedItems.length} resource${sortedItems.length === 1 ? '' : 's'}`}
             </span>
             {hasFilters && (
               <button
@@ -372,7 +405,10 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
         </div>
       </div>
 
-      <div className="mt-6 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
+      <div
+        ref={listTopRef}
+        className="mt-6 scroll-mt-20 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white"
+      >
         {filteredItems.length === 0 ? (
           <div className="p-10 text-center text-sm text-[#4A5B68]">
             <p>No resources match your current filters.</p>
@@ -387,9 +423,12 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
             )}
           </div>
         ) : (
-          filteredItems.map((item) => (
-            <article key={item.id} className="flex flex-col justify-between gap-5 px-6 py-7 sm:flex-row sm:items-center">
-              <div className="max-w-2xl">
+          pagedItems.map((item) => (
+            <article
+              key={item.id}
+              className="flex flex-col justify-between gap-4 px-4 py-6 sm:flex-row sm:items-center sm:gap-5 sm:px-6 sm:py-7"
+            >
+              <div className="min-w-0 max-w-2xl">
                 <p className="text-xs text-[#4A5B68]">
                   <span className="font-medium text-[#0F5C5E]">{mapResourceToTab(item)}</span>
                   {item.resource?.resourceType &&
@@ -404,7 +443,7 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
                   ) : null}
                   {item.resource?.fileSizeLabel ? ` · ${item.resource.fileSizeLabel}` : ''}
                 </p>
-                <h2 className="mt-1.5 font-serif text-2xl font-medium text-[#14212B]">
+                <h2 className="mt-1.5 font-serif text-xl font-medium leading-snug text-[#14212B] sm:text-2xl">
                   {item.title}
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-[#4A5B68]">{item.summary}</p>
@@ -415,7 +454,7 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
                     href={`/api/assets/${item.resource.assetId}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white whitespace-nowrap hover:bg-[#0B4648]"
+                    className="inline-flex w-full items-center justify-center gap-2 bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white whitespace-nowrap hover:bg-[#0B4648] sm:w-auto"
                   >
                     <span>View PDF</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -425,7 +464,7 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
                     href={item.resource.externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 border border-[#14212B]/25 bg-[#FBF9F4] px-4 py-2.5 text-sm font-medium text-[#14212B] whitespace-nowrap hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
+                    className="inline-flex w-full items-center justify-center gap-2 border border-[#14212B]/25 bg-[#FBF9F4] px-4 py-2.5 text-sm font-medium text-[#14212B] whitespace-nowrap hover:border-[#0F5C5E] hover:text-[#0F5C5E] sm:w-auto"
                   >
                     <span>Open Reference</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -436,6 +475,52 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
           ))
         )}
       </div>
+
+      {totalPages > 1 && (
+        <nav
+          aria-label="Resources pagination"
+          className="mt-6 flex flex-col gap-3 border border-[#E5E0D5] bg-white px-4 py-3 text-xs text-[#4A5B68] sm:flex-row sm:items-center sm:justify-between sm:px-5"
+        >
+          <span className="font-mono tabular-nums">
+            Page {safePage} of {totalPages} ({filteredItems.length} resources)
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => handlePageChange(safePage - 1)}
+              className="border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-1.5 font-medium text-[#14212B] hover:border-[#0F5C5E] disabled:opacity-45"
+            >
+              Previous
+            </button>
+            <div className="flex flex-wrap items-center gap-1">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-current={p === safePage ? 'page' : undefined}
+                  onClick={() => handlePageChange(p)}
+                  className={`min-w-[2.1rem] border px-2 py-1.5 font-mono tabular-nums font-medium transition-colors ${
+                    p === safePage
+                      ? 'border-[#0F5C5E] bg-[#0F5C5E] text-white'
+                      : 'border-[#E5E0D5] bg-white text-[#4A5B68] hover:border-[#0F5C5E] hover:text-[#14212B]'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => handlePageChange(safePage + 1)}
+              className="border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-1.5 font-medium text-[#14212B] hover:border-[#0F5C5E] disabled:opacity-45"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
+      )}
     </div>
   );
 }
