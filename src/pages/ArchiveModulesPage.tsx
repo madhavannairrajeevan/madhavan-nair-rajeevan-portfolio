@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { ArrowUpRight, Download } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, Download, Search, X } from 'lucide-react';
 import type { ContentItem } from '../shared/types';
 
 export function TalksEventsPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
@@ -127,13 +127,20 @@ function mapResourceToTab(item: ContentItem): ResourceTab {
   return 'Guides';
 }
 
+const VALID_RESOURCE_TABS: ReadonlySet<ResourceTab | 'All'> = new Set([
+  'All',
+  'Presentations',
+  'Reports',
+  'Guides',
+]);
+
 export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
   const sortedItems = useMemo(
     () =>
       [...initialItems].sort((a, b) => {
         const yDiff = (b.resource?.publishedYear ?? 0) - (a.resource?.publishedYear ?? 0);
         if (yDiff !== 0) return yDiff;
-        return (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt);
+        return a.title.localeCompare(b.title);
       }),
     [initialItems]
   );
@@ -143,13 +150,106 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
     return order.filter((tab) => sortedItems.some((item) => mapResourceToTab(item) === tab));
   }, [sortedItems]);
 
+  const availableYears = useMemo(() => {
+    const years = Array.from(
+      new Set(
+        sortedItems
+          .map((item) => item.resource?.publishedYear)
+          .filter((y): y is number => typeof y === 'number' && y > 0)
+      )
+    ).sort((a, b) => b - a);
+    return years;
+  }, [sortedItems]);
+
+  const hasUndated = useMemo(
+    () => sortedItems.some((item) => !item.resource?.publishedYear),
+    [sortedItems]
+  );
+
   const [activeTab, setActiveTab] = useState<ResourceTab | 'All'>('All');
-  const filteredItems = useMemo(() => {
-    if (activeTab === 'All' || !availableTabs.includes(activeTab)) {
-      return sortedItems;
+  const [query, setQuery] = useState('');
+  const [selectedYear, setSelectedYear] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    const qParam = params.get('q');
+    const yearParam = params.get('year');
+    if (tabParam && VALID_RESOURCE_TABS.has(tabParam as ResourceTab | 'All')) {
+      setActiveTab(tabParam as ResourceTab | 'All');
     }
-    return sortedItems.filter((item) => mapResourceToTab(item) === activeTab);
-  }, [sortedItems, activeTab, availableTabs]);
+    if (qParam) setQuery(qParam);
+    if (yearParam) setSelectedYear(yearParam);
+  }, []);
+
+  const syncUrl = (nextTab: ResourceTab | 'All', nextQuery: string, nextYear: string) => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (nextTab === 'All') url.searchParams.delete('tab');
+    else url.searchParams.set('tab', nextTab);
+    if (!nextQuery.trim()) url.searchParams.delete('q');
+    else url.searchParams.set('q', nextQuery.trim());
+    if (!nextYear) url.searchParams.delete('year');
+    else url.searchParams.set('year', nextYear);
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${url.pathname}${url.search}${url.hash}`
+    );
+  };
+
+  const handleTabChange = (nextTab: ResourceTab | 'All') => {
+    setActiveTab(nextTab);
+    syncUrl(nextTab, query, selectedYear);
+  };
+
+  const handleQueryChange = (nextQuery: string) => {
+    setQuery(nextQuery);
+    syncUrl(activeTab, nextQuery, selectedYear);
+  };
+
+  const handleYearChange = (nextYear: string) => {
+    setSelectedYear(nextYear);
+    syncUrl(activeTab, query, nextYear);
+  };
+
+  const clearFilters = () => {
+    setActiveTab('All');
+    setQuery('');
+    setSelectedYear('');
+    syncUrl('All', '', '');
+  };
+
+  const hasFilters = Boolean(activeTab !== 'All' || query.trim() || selectedYear);
+
+  const filteredItems = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return sortedItems.filter((item) => {
+      if (activeTab !== 'All' && availableTabs.includes(activeTab)) {
+        if (mapResourceToTab(item) !== activeTab) return false;
+      }
+      if (selectedYear === 'undated') {
+        if (item.resource?.publishedYear) return false;
+      } else if (selectedYear) {
+        if (String(item.resource?.publishedYear ?? '') !== selectedYear) return false;
+      }
+      if (q) {
+        const haystack = [
+          item.title,
+          item.summary,
+          item.resource?.resourceType,
+          item.resource?.publishedYear ? String(item.resource.publishedYear) : '',
+          ...(item.tags ?? []),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [sortedItems, activeTab, availableTabs, query, selectedYear]);
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-14 sm:px-8 lg:py-20">
@@ -164,53 +264,128 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
         </p>
       </div>
 
-      {availableTabs.length > 0 && (
-        <div
-          role="tablist"
-          aria-label="Resource categories"
-          className="mt-10 flex flex-wrap items-center gap-2 border-y border-[#E5E0D5] py-4"
-        >
-          {availableTabs.length > 1 && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'All'}
-              onClick={() => setActiveTab('All')}
-              className={`px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
-                activeTab === 'All'
-                  ? 'bg-[#0F5C5E] text-white'
-                  : 'border border-[#E5E0D5] bg-white text-[#4A5B68] hover:text-[#14212B]'
-              }`}
-            >
-              All ({sortedItems.length})
-            </button>
-          )}
-          {availableTabs.map((tab) => {
-            const count = sortedItems.filter((i) => mapResourceToTab(i) === tab).length;
-            const selected = activeTab === tab || (availableTabs.length === 1 && activeTab === 'All');
-            return (
+      {/* Category Tabs + Search & Year Filter */}
+      <div className="mt-10 space-y-4">
+        {availableTabs.length > 0 && (
+          <div
+            role="tablist"
+            aria-label="Resource categories"
+            className="flex flex-wrap items-center gap-2 border-y border-[#E5E0D5] py-4"
+          >
+            {availableTabs.length > 1 && (
               <button
-                key={tab}
                 type="button"
                 role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveTab(tab)}
+                aria-selected={activeTab === 'All'}
+                onClick={() => handleTabChange('All')}
                 className={`px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
-                  selected
+                  activeTab === 'All'
                     ? 'bg-[#0F5C5E] text-white'
                     : 'border border-[#E5E0D5] bg-white text-[#4A5B68] hover:text-[#14212B]'
                 }`}
               >
-                {tab} ({count})
+                All ({sortedItems.length})
               </button>
-            );
-          })}
-        </div>
-      )}
+            )}
+            {availableTabs.map((tab) => {
+              const count = sortedItems.filter((i) => mapResourceToTab(i) === tab).length;
+              const selected =
+                activeTab === tab || (availableTabs.length === 1 && activeTab === 'All');
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => handleTabChange(tab)}
+                  className={`px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
+                    selected
+                      ? 'bg-[#0F5C5E] text-white'
+                      : 'border border-[#E5E0D5] bg-white text-[#4A5B68] hover:text-[#14212B]'
+                  }`}
+                >
+                  {tab} ({count})
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-      <div className="mt-8 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
+        <div className="border border-[#E5E0D5] bg-white p-4">
+          <div className="grid gap-3 sm:grid-cols-12">
+            <div className="sm:col-span-8">
+              <label htmlFor="rsc-search" className="block text-xs font-medium text-[#4A5B68]">
+                Search resources
+              </label>
+              <div className="relative mt-1">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4A5B68]"
+                  aria-hidden="true"
+                />
+                <input
+                  id="rsc-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => handleQueryChange(e.target.value)}
+                  placeholder="Search monsoon, climate change, NCPOR, IISc, NSSS..."
+                  className="w-full border border-[#E5E0D5] bg-[#FBF9F4] py-2 pl-9 pr-3 text-sm text-[#14212B] placeholder:text-[#4A5B68]/65 focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="sm:col-span-4">
+              <label htmlFor="rsc-year" className="block text-xs font-medium text-[#4A5B68]">
+                Year
+              </label>
+              <select
+                id="rsc-year"
+                value={selectedYear}
+                onChange={(e) => handleYearChange(e.target.value)}
+                className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm text-[#14212B] focus:border-[#0F5C5E] focus:bg-white focus:outline-none"
+              >
+                <option value="">All years</option>
+                {availableYears.map((y) => (
+                  <option key={y} value={String(y)}>
+                    {y}
+                  </option>
+                ))}
+                {hasUndated && <option value="undated">Undated</option>}
+              </select>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E0D5] pt-3 text-xs text-[#4A5B68]">
+            <span aria-live="polite" className="font-mono tabular-nums">
+              {filteredItems.length} of {sortedItems.length} resource
+              {sortedItems.length === 1 ? '' : 's'}
+            </span>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1 font-medium text-[#0F5C5E] hover:underline"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Clear filters</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
         {filteredItems.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#4A5B68]">No public resources available yet.</div>
+          <div className="p-10 text-center text-sm text-[#4A5B68]">
+            <p>No resources match your current filters.</p>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-3 font-medium text-[#0F5C5E] hover:underline"
+              >
+                Reset all filters
+              </button>
+            )}
+          </div>
         ) : (
           filteredItems.map((item) => (
             <article key={item.id} className="flex flex-col justify-between gap-5 px-6 py-7 sm:flex-row sm:items-center">
@@ -221,8 +396,12 @@ export function ResourcesPage({ initialItems = [] }: { initialItems?: ContentIte
                   !['Report', 'Presentation'].includes(item.resource.resourceType)
                     ? ` · ${item.resource.resourceType}`
                     : ''}
-                  {' · '}
-                  <span className="font-mono tabular-nums">{item.resource?.publishedYear}</span>
+                  {item.resource?.publishedYear ? (
+                    <>
+                      {' · '}
+                      <span className="font-mono tabular-nums">{item.resource.publishedYear}</span>
+                    </>
+                  ) : null}
                   {item.resource?.fileSizeLabel ? ` · ${item.resource.fileSizeLabel}` : ''}
                 </p>
                 <h2 className="mt-1.5 font-serif text-2xl font-medium text-[#14212B]">
