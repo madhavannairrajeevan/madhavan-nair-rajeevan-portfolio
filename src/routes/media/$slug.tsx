@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 import { ApiError, api } from '../../lib/api';
 import { buildRouteHead } from '../../lib/seo';
 import { isVerificationVisible } from '../../lib/visibility';
@@ -8,11 +8,17 @@ export const Route = createFileRoute('/media/$slug')({
   loader: async ({ params }) => {
     try {
       const res = await api.getPublicContentDetail(params.slug);
-      if (
-        !res?.item ||
-        (!res.item.media && !res.item.talkEvent) ||
-        !isVerificationVisible(res.item.verificationStatus)
-      ) {
+      if (!res?.item || !isVerificationVisible(res.item.verificationStatus)) {
+        throw notFound();
+      }
+      if (res.item.contentType === 'article' || res.item.media?.mediaType === 'Press') {
+        throw redirect({
+          to: '/articles/$slug',
+          params: { slug: res.item.slug },
+          statusCode: 301,
+        });
+      }
+      if (!res.item.media && !res.item.talkEvent) {
         throw notFound();
       }
       return res;

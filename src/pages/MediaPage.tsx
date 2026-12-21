@@ -7,16 +7,16 @@ import {
   ChevronRight,
   Expand,
   MapPin,
-  Newspaper,
   Play,
   X,
 } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { EditorialImage, resolveEditorialImageUrl } from '../components/EditorialImage';
+import { formatDisplayDate } from '../lib/date';
 import { normalizeTitle } from '../shared/validation';
 import type { ContentItem } from '../shared/types';
 
-export type MediaTab = 'videos' | 'photos' | 'press';
+export type MediaTab = 'videos' | 'photos';
 
 function extractYouTubeId(url?: string | null): string | null {
   if (!url) return null;
@@ -80,16 +80,7 @@ export function MediaListPage({
   requestedTab?: MediaTab;
   onTabChange?: (tab: MediaTab) => void;
 }) {
-  // Split Press vs Videos from media items
-  const pressItems = useMemo(
-    () =>
-      initialMedia
-        .filter((item) => item.media?.mediaType === 'Press' || Boolean(item.pressOutlet))
-        .sort((a, b) => getDateSortKey(b).localeCompare(getDateSortKey(a))),
-    [initialMedia]
-  );
-
-  // Merge non-press media items + talks/events, deduplicating exact duplicates
+  // Merge video/talk items, deduplicating exact duplicates
   const videoItems = useMemo(() => {
     const rawVideos = initialMedia.filter(
       (item) => item.media?.mediaType !== 'Press' && !item.pressOutlet
@@ -130,11 +121,8 @@ export function MediaListPage({
     if (sortedGallery.length > 0) {
       tabs.push({ id: 'photos', label: 'Photos', count: sortedGallery.length });
     }
-    if (pressItems.length > 0) {
-      tabs.push({ id: 'press', label: 'Press', count: pressItems.length });
-    }
     return tabs;
-  }, [videoItems.length, sortedGallery.length, pressItems.length]);
+  }, [videoItems.length, sortedGallery.length]);
 
   const activeTab: MediaTab = useMemo(() => {
     if (requestedTab && availableTabs.some((t) => t.id === requestedTab)) {
@@ -233,17 +221,17 @@ export function MediaListPage({
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14 lg:py-20">
       <div className="max-w-3xl">
-        <p className="text-xs font-medium text-[#0F5C5E]">Lectures, Events, Visual Archive &amp; Press</p>
+        <p className="text-xs font-medium text-[#0F5C5E]">Lectures, Events &amp; Visual Archive</p>
         <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
           Media
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#4A5B68]">
-          Recorded lectures, keynotes, panels, interviews, event photography, and press coverage
-          featuring Dr. Madhavan Nair Rajeevan.
+          Recorded lectures, keynotes, panels, video interviews, and event photography featuring Dr.
+          Madhavan Nair Rajeevan.
         </p>
       </div>
 
-      {/* Top Media Tabs: Videos · Photos · Press (hide any tab with 0 items) */}
+      {/* Top Media Tabs: Videos · Photos (hide any tab with 0 items) */}
       {availableTabs.length > 0 && (
         <div
           role="tablist"
@@ -310,7 +298,9 @@ export function MediaListPage({
                             {item.talkEvent.eventType}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono tabular-nums">{item.talkEvent.eventDate}</span>
+                          <span className="font-mono tabular-nums">
+                            {formatDisplayDate(item.talkEvent.eventDate)}
+                          </span>
                         </div>
                         <h2 className="mt-2 font-serif text-xl font-medium leading-snug text-[#14212B]">
                           <Link
@@ -378,7 +368,9 @@ export function MediaListPage({
                       {item.media?.recordedDate && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono tabular-nums">{item.media.recordedDate}</span>
+                          <span className="font-mono tabular-nums">
+                            {formatDisplayDate(item.media.recordedDate)}
+                          </span>
                         </>
                       )}
                     </div>
@@ -468,7 +460,9 @@ export function MediaListPage({
                           {item.gallery?.capturedDate && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="font-mono tabular-nums">{item.gallery.capturedDate}</span>
+                              <span className="font-mono tabular-nums">
+                                {formatDisplayDate(item.gallery.capturedDate)}
+                              </span>
                             </>
                           )}
                         </div>
@@ -496,57 +490,6 @@ export function MediaListPage({
               </div>
             ))}
           </div>
-        </section>
-      )}
-
-      {/* TAB 3: PRESS (Newspaper Interviews & Media Coverage) */}
-      {activeTab === 'press' && (
-        <section className="mt-8 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
-          {pressItems.map((item) => (
-            <article key={item.id} className="grid gap-4 px-6 py-7 md:grid-cols-12">
-              <div className="md:col-span-3">
-                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F5C5E]">
-                  <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{item.pressOutlet || 'Press Interview'}</span>
-                </p>
-                <p className="mt-1.5 font-mono text-xs tabular-nums text-[#4A5B68]">
-                  {getDateSortKey(item)}
-                </p>
-              </div>
-              <div className="md:col-span-9">
-                <h2 className="font-serif text-2xl font-medium leading-snug text-[#14212B]">
-                  <Link
-                    to="/media/$slug"
-                    params={{ slug: item.slug }}
-                    className="hover:text-[#0F5C5E]"
-                  >
-                    {item.title}
-                  </Link>
-                </h2>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#4A5B68]">{item.summary}</p>
-                <div className="mt-4 flex flex-wrap items-center gap-5 text-xs font-medium">
-                  <Link
-                    to="/media/$slug"
-                    params={{ slug: item.slug }}
-                    className="text-[#0F5C5E] hover:underline"
-                  >
-                    Read full coverage notes →
-                  </Link>
-                  {(item.media?.externalUrl || item.externalSourceUrl) && (
-                    <a
-                      href={item.media?.externalUrl || item.externalSourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[#4A5B68] hover:text-[#14212B]"
-                    >
-                      <span>Original Press Article</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
         </section>
       )}
 
@@ -634,7 +577,7 @@ export function MediaListPage({
                 )}
                 {activePhoto.gallery?.capturedDate && (
                   <span className="font-mono tabular-nums">
-                    Year: {activePhoto.gallery.capturedDate}
+                    Date: {formatDisplayDate(activePhoto.gallery.capturedDate)}
                   </span>
                 )}
                 {activePhoto.gallery?.photographerCredit && (
@@ -685,7 +628,7 @@ export function MediaDetailPage({ item }: { item: ContentItem | null }) {
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1 font-mono tabular-nums">
               <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-              {item.talkEvent.eventDate}
+              {formatDisplayDate(item.talkEvent.eventDate)}
             </span>
             <span aria-hidden="true">·</span>
             <span>{item.talkEvent.venue}</span>
@@ -736,7 +679,7 @@ export function MediaDetailPage({ item }: { item: ContentItem | null }) {
     <article className="mx-auto max-w-4xl px-5 py-14 sm:px-8 lg:py-20">
       <Link
         to="/media"
-        search={{ tab: isPress ? 'press' : 'videos' }}
+        search={{ tab: 'videos' }}
         className="inline-flex items-center gap-1.5 text-sm text-[#4A5B68] hover:text-[#0F5C5E]"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -751,7 +694,9 @@ export function MediaDetailPage({ item }: { item: ContentItem | null }) {
           {media.recordedDate && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="font-mono tabular-nums">{media.recordedDate}</span>
+              <span className="font-mono tabular-nums">
+                {formatDisplayDate(media.recordedDate)}
+              </span>
             </>
           )}
           {media.duration && (

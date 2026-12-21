@@ -169,6 +169,20 @@ export function validateAndParseMediaUrl(rawUrl: string): ParsedMediaUrl {
     };
   }
 
+  // Vimeo parsing -> player.vimeo.com embed
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    const segs = parsed.pathname.split('/').filter(Boolean);
+    const id = host === 'player.vimeo.com' ? segs[1] : segs[0];
+    if (id && /^\d+$/.test(id)) {
+      return {
+        valid: true,
+        provider: 'external',
+        externalUrl: `https://vimeo.com/${id}`,
+        embedUrl: `https://player.vimeo.com/video/${id}`,
+      };
+    }
+  }
+
   // Approved podcast embed providers
   if (ALLOWED_PODCAST_HOSTS.has(host)) {
     let embedUrl: string | null = null;
