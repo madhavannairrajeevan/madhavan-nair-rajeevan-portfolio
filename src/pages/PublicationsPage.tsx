@@ -258,19 +258,23 @@ export function PublicationsListPage({
             </div>
           ) : (
             <div className="space-y-12">
-              {filteredPrograms.map((item) => (
+              {filteredPrograms.map((item) => {
+                const hasImage = Boolean(item.research?.imageUrl);
+                return (
                 <article
                   key={item.id}
                   className="grid gap-8 border-b border-[#E5E0D5] pb-12 lg:grid-cols-12 lg:items-start"
                 >
-                  <div className="lg:col-span-5">
-                    <EditorialImage
-                      src={item.research?.imageUrl}
-                      alt={`${item.title} — Research visual`}
-                      aspectClass="aspect-[4/3]"
-                    />
-                  </div>
-                  <div className="lg:col-span-7">
+                  {hasImage && (
+                    <div className="lg:col-span-5">
+                      <EditorialImage
+                        src={item.research?.imageUrl}
+                        alt={`${item.title} — Research visual`}
+                        aspectClass="aspect-[4/3]"
+                      />
+                    </div>
+                  )}
+                  <div className={hasImage ? 'lg:col-span-7' : 'max-w-3xl lg:col-span-12'}>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4A5B68]">
                       <span className="font-medium text-[#0F5C5E]">
                         {item.research?.researchArea}
@@ -324,7 +328,8 @@ export function PublicationsListPage({
                     </div>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
