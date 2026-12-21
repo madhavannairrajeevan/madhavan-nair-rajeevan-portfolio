@@ -204,48 +204,62 @@ export function getDb(): PortfolioDatabase {
       console.error('Failed to read local store; initializing empty database:', error);
     }
   }
-  cachedDb = createEmptyDatabase();
+  const empty = createEmptyDatabase();
   if (!isSupabaseConfigured()) {
+    cachedDb = empty;
     saveDb(cachedDb);
   }
-  return cachedDb;
+  // When Supabase is configured but not yet hydrated, do NOT cache the empty fallback
+  // so subsequent requests still retry hydration and never persist blank defaults.
+  return empty;
 }
 
 export function saveDb(db: PortfolioDatabase): void {
-  cachedDb = db;
-  lastHydratedAt = Date.now();
-  if (!isSupabaseConfigured()) {
-    try {
-      ensureDirectories();
-      const tempPath = `${DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-      fs.writeFileSync(tempPath, JSON.stringify(db, null, 2), 'utf-8');
-      fs.renameSync(tempPath, DB_FILE);
-    } catch (err) {
-      console.error('Local store write failed:', err);
+  if (isSupabaseConfigured()) {
+    if (!supabaseInitialized) {
+      console.warn('[store] Ignoring saveDb() while Supabase store is not yet hydrated.');
+      return;
     }
+    cachedDb = db;
+    lastHydratedAt = Date.now();
+    void syncPortfolioStateToSupabase(db);
+    return;
   }
 
-  if (isSupabaseConfigured()) {
-    void syncPortfolioStateToSupabase(db);
+  cachedDb = db;
+  lastHydratedAt = Date.now();
+  try {
+    ensureDirectories();
+    const tempPath = `${DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+    fs.writeFileSync(tempPath, JSON.stringify(db, null, 2), 'utf-8');
+    fs.renameSync(tempPath, DB_FILE);
+  } catch (err) {
+    console.error('Local store write failed:', err);
   }
 }
 
 export async function saveDbAsync(db: PortfolioDatabase): Promise<void> {
-  cachedDb = db;
-  lastHydratedAt = Date.now();
-  if (!isSupabaseConfigured()) {
-    try {
-      ensureDirectories();
-      const tempPath = `${DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-      fs.writeFileSync(tempPath, JSON.stringify(db, null, 2), 'utf-8');
-      fs.renameSync(tempPath, DB_FILE);
-    } catch (err) {
-      console.error('Local store write failed:', err);
+  if (isSupabaseConfigured()) {
+    if (!supabaseInitialized) {
+      console.warn('[store] Ignoring saveDbAsync() while Supabase store is not yet hydrated.');
+      return;
     }
+    cachedDb = db;
+    lastHydratedAt = Date.now();
+    await syncPortfolioStateToSupabase(db);
     return;
   }
 
-  await syncPortfolioStateToSupabase(db);
+  cachedDb = db;
+  lastHydratedAt = Date.now();
+  try {
+    ensureDirectories();
+    const tempPath = `${DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+    fs.writeFileSync(tempPath, JSON.stringify(db, null, 2), 'utf-8');
+    fs.renameSync(tempPath, DB_FILE);
+  } catch (err) {
+    console.error('Local store write failed:', err);
+  }
 }
 
 export function recordAuditLog(

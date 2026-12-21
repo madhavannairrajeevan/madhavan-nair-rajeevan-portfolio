@@ -499,26 +499,47 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
     const now = new Date().toISOString();
 
     // 1. Persist structured site_settings keys (without monolithic JSON blob)
-    const settingsRows = [
-      {
+    // Guard: never overwrite live profile, routing, or auth_meta with unhydrated empty defaults.
+    const settingsRows: Array<{
+      key: string;
+      value: unknown;
+      updated_by: string;
+      updated_at: string;
+    }> = [];
+
+    if (db.siteSettings.profile?.fullName?.trim()) {
+      settingsRows.push({
         key: 'profile',
         value: db.siteSettings.profile,
         updated_by: db.siteSettings.updatedBy || 'system',
         updated_at: now,
-      },
-      {
+      });
+    } else {
+      console.warn('[supabase] Refusing to upsert empty profile into site_settings.');
+    }
+
+    if (db.siteSettings.routing?.paEmail?.trim() || db.siteSettings.routing?.vcEmail?.trim()) {
+      settingsRows.push({
         key: 'routing',
         value: db.siteSettings.routing,
         updated_by: db.siteSettings.updatedBy || 'system',
         updated_at: now,
-      },
-      {
+      });
+    } else {
+      console.warn('[supabase] Refusing to upsert empty routing into site_settings.');
+    }
+
+    if (db.counters.meetingSeq > 0 || db.counters.enquirySeq > 0) {
+      settingsRows.push({
         key: 'counters',
         value: db.counters,
         updated_by: db.siteSettings.updatedBy || 'system',
         updated_at: now,
-      },
-      {
+      });
+    }
+
+    if (db.adminBootstrapped) {
+      settingsRows.push({
         key: 'auth_meta',
         value: {
           adminBootstrapped: db.adminBootstrapped,
@@ -526,26 +547,27 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
         },
         updated_by: db.siteSettings.updatedBy || 'system',
         updated_at: now,
-      },
-      ...(db.analytics
-        ? [
-            {
-              key: 'analytics',
-              value: db.analytics,
-              updated_by: 'analytics',
-              updated_at: now,
-            },
-          ]
-        : []),
-    ];
+      });
+    }
 
-    const { error: settingsErr } = await client
-      .from('site_settings')
-      .upsert(settingsRows, { onConflict: 'key' });
+    if (db.analytics) {
+      settingsRows.push({
+        key: 'analytics',
+        value: db.analytics,
+        updated_by: 'analytics',
+        updated_at: now,
+      });
+    }
 
-    if (settingsErr) {
-      console.error('[supabase] site_settings upsert error:', settingsErr.message);
-      return { ok: false, error: settingsErr.message };
+    if (settingsRows.length > 0) {
+      const { error: settingsErr } = await client
+        .from('site_settings')
+        .upsert(settingsRows, { onConflict: 'key' });
+
+      if (settingsErr) {
+        console.error('[supabase] site_settings upsert error:', settingsErr.message);
+        return { ok: false, error: settingsErr.message };
+      }
     }
 
     // 2. Sync normalized content_items + all child tables
