@@ -19,7 +19,14 @@ export const Route = createFileRoute('/blog/$slug')({
     if (!res?.item || !isVerificationVisible(res.item.verificationStatus)) {
       throw notFound();
     }
-    if (res.item.contentType === 'media' || res.item.media?.mediaType === 'Press') {
+    if (res.item.contentType === 'article' || res.item.media?.mediaType === 'Press') {
+      throw redirect({
+        to: '/articles/$slug',
+        params: { slug: res.item.slug },
+        statusCode: 301,
+      });
+    }
+    if (res.item.contentType === 'media' || res.item.contentType === 'talk_event') {
       throw redirect({
         to: '/media/$slug',
         params: { slug: res.item.slug },

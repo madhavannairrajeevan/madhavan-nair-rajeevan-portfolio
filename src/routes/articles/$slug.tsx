@@ -42,8 +42,8 @@ export const Route = createFileRoute('/articles/$slug')({
       : null;
 
     return buildRouteHead({
-      title: item ? `${item.title} — Articles & Essays` : 'Article — Dr. Madhavan Nair Rajeevan',
-      description: item?.summary || 'Essay and commentary by Dr. Madhavan Nair Rajeevan.',
+      title: item ? `${item.title} — Articles & Press` : 'Article — Dr. Madhavan Nair Rajeevan',
+      description: item?.summary || 'Article, commentary, or interview featuring Dr. Madhavan Nair Rajeevan.',
       path: `/articles/${params.slug}`,
       ogType: 'article',
       jsonLd,

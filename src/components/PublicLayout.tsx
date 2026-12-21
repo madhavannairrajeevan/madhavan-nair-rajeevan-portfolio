@@ -4,8 +4,8 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import type { ProfileSettings } from '../shared/types';
 
 const ARCHIVE_LINKS = [
-  { to: '/articles', label: 'Articles & Essays', desc: 'Commentary, opinion pieces & technical prose' },
-  { to: '/awards', label: 'Awards & Recognition', desc: 'Science academy fellowships & honors' },
+  { to: '/articles', label: 'Articles & Press', desc: 'Commentary, opinion pieces & media interviews' },
+  { to: '/awards', label: 'Awards & Recognition', desc: 'Science academy fellowships & honours' },
   { to: '/resources', label: 'Resources', desc: 'Presentations, reports, briefings & guides' },
 ];
 
@@ -374,7 +374,7 @@ export function PublicLayout({
                 Archive &amp; Governance
               </h2>
               <ul className="mt-4 space-y-2.5 text-sm text-[#14212B]">
-                <li><Link to="/articles" className="hover:text-[#0F5C5E]">Articles &amp; Essays</Link></li>
+                <li><Link to="/articles" className="hover:text-[#0F5C5E]">Articles &amp; Press</Link></li>
                 <li><Link to="/awards" className="hover:text-[#0F5C5E]">Awards &amp; Recognition</Link></li>
                 <li><Link to="/resources" className="hover:text-[#0F5C5E]">Resources</Link></li>
                 <li><Link to="/contact" className="hover:text-[#0F5C5E]">Contact &amp; Request a Meeting</Link></li>
