@@ -774,12 +774,27 @@ export function PublicationDetailPage({
             </p>
           </section>
 
-          {item.body && item.body !== pub.abstract && (
-            <section className="border-t border-[#E5E0D5] pt-8">
-              <h2 className="font-serif text-xl font-medium text-[#14212B]">Notes &amp; Context</h2>
-              <p className="mt-3 max-w-prose text-base leading-[1.8] text-[#4A5B68]">{item.body}</p>
-            </section>
-          )}
+          {(() => {
+            const abstractText = (pub.abstract || item.summary || '').trim();
+            const rawBody = (item.body || '').trim();
+            if (!rawBody) return null;
+            if (abstractText && rawBody === abstractText) return null;
+            const remainder =
+              abstractText && rawBody.startsWith(abstractText)
+                ? rawBody.slice(abstractText.length).trim()
+                : rawBody;
+            if (!remainder) return null;
+            return (
+              <section className="border-t border-[#E5E0D5] pt-8">
+                <h2 className="font-serif text-xl font-medium text-[#14212B]">
+                  Notes &amp; Context
+                </h2>
+                <p className="mt-3 max-w-prose text-base leading-[1.8] text-[#4A5B68]">
+                  {remainder}
+                </p>
+              </section>
+            );
+          })()}
         </div>
 
         <aside className="space-y-6 lg:col-span-4">
