@@ -200,19 +200,11 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
 
       {/* Vice-Chancellor Role at Atria University */}
       <section className="mt-16 border-t border-[#E5E0D5] pt-14">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-[#0F5C5E]">Current Appointment</p>
-            <h2 className="mt-1 font-serif text-3xl font-medium text-[#14212B]">
-              Vice-Chancellor, Atria University
-            </h2>
-          </div>
-          <Link
-            to="/awards"
-            className="text-sm font-medium text-[#0F5C5E] hover:underline whitespace-nowrap"
-          >
-            View Awards &amp; Recognition →
-          </Link>
+        <div>
+          <p className="text-xs font-medium text-[#0F5C5E]">Current Appointment</p>
+          <h2 className="mt-1 font-serif text-3xl font-medium text-[#14212B]">
+            Vice-Chancellor, Atria University
+          </h2>
         </div>
 
         <div className="mt-6 border border-[#E5E0D5] bg-white p-5 sm:p-8">
