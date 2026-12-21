@@ -109,67 +109,86 @@ export function CvPage() {
       </nav>
 
       {/* Personal Details */}
-      <section className="mt-10">
-        <dl className="grid gap-y-4 border border-[#E5E0D5] bg-white p-6 text-sm sm:grid-cols-12 sm:gap-x-6 print:border-0 print:bg-transparent print:p-0">
-          <div className="sm:col-span-4">
-            <dt className="text-xs font-medium text-[#4A5B68]">1. Name</dt>
-            <dd className="mt-1 font-medium text-[#14212B]">{CV_PERSONAL.fullName}</dd>
+      <section aria-label="Personal details" className="mt-10">
+        <dl className="divide-y divide-[#E5E0D5] border border-[#E5E0D5] bg-white text-sm print:border-x-0 print:bg-transparent">
+          <div className="grid grid-cols-1 divide-y divide-[#E5E0D5] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="px-6 py-5">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-[#4A5B68]">
+                Name
+              </dt>
+              <dd className="mt-1.5 font-medium text-[#14212B]">{CV_PERSONAL.fullName}</dd>
+            </div>
+            <div className="px-6 py-5">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-[#4A5B68]">
+                Date of Birth
+              </dt>
+              <dd className="mt-1.5 font-mono tabular-nums text-[#14212B]">
+                {CV_PERSONAL.dateOfBirth}
+              </dd>
+            </div>
+            <div className="px-6 py-5">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-[#4A5B68]">
+                Present Affiliation
+              </dt>
+              <dd className="mt-1.5 leading-relaxed text-[#14212B]">
+                {CV_PERSONAL.presentAffiliation}
+              </dd>
+            </div>
           </div>
-          <div className="sm:col-span-4">
-            <dt className="text-xs font-medium text-[#4A5B68]">2. Date of Birth</dt>
-            <dd className="mt-1 font-mono text-[#14212B]">{CV_PERSONAL.dateOfBirth}</dd>
-          </div>
-          <div className="sm:col-span-4">
-            <dt className="text-xs font-medium text-[#4A5B68]">3. Present Affiliation</dt>
-            <dd className="mt-1 text-[#14212B]">{CV_PERSONAL.presentAffiliation}</dd>
-          </div>
-          <div className="border-t border-[#E5E0D5] pt-4 sm:col-span-6">
-            <dt className="text-xs font-medium text-[#4A5B68]">4. Email</dt>
-            <dd className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-              {CV_PERSONAL.emails.map((email) => (
-                <a
-                  key={email}
-                  href={`mailto:${email}`}
-                  className="text-[#0F5C5E] hover:underline"
-                >
-                  {email}
-                </a>
-              ))}
-            </dd>
-          </div>
-          <div className="border-t border-[#E5E0D5] pt-4 sm:col-span-6">
-            <dt className="text-xs font-medium text-[#4A5B68]">5. Education</dt>
-            <dd className="mt-1 space-y-0.5 font-medium text-[#14212B]">
-              {CV_PERSONAL.education.map((deg) => (
-                <div key={deg}>{deg}</div>
-              ))}
-            </dd>
+
+          <div className="grid grid-cols-1 divide-y divide-[#E5E0D5] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            <div className="px-6 py-5">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-[#4A5B68]">
+                Email
+              </dt>
+              <dd className="mt-1.5 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-x-5">
+                {CV_PERSONAL.emails.map((email) => (
+                  <a
+                    key={email}
+                    href={`mailto:${email}`}
+                    className="text-[#0F5C5E] hover:underline"
+                  >
+                    {email}
+                  </a>
+                ))}
+              </dd>
+            </div>
+            <div className="px-6 py-5">
+              <dt className="text-[11px] font-medium uppercase tracking-wider text-[#4A5B68]">
+                Education
+              </dt>
+              <dd className="mt-1.5 space-y-1 font-medium text-[#14212B]">
+                {CV_PERSONAL.education.map((deg) => (
+                  <div key={deg}>{deg}</div>
+                ))}
+              </dd>
+            </div>
           </div>
         </dl>
       </section>
 
       {/* Positions Held */}
-      <section id="positions" className="mt-12 scroll-mt-24">
+      <section id="positions" className="mt-14 scroll-mt-24">
         <h2 className="font-serif text-2xl font-medium text-[#14212B] sm:text-3xl">
-          6. Important Positions Held
+          Important Positions Held
         </h2>
         <div className="mt-5 overflow-x-auto border border-[#E5E0D5] bg-white">
           <table className="w-full min-w-[600px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[#E5E0D5] bg-[#F2EFE8]/70 text-xs font-semibold text-[#4A5B68]">
-                <th className="px-4 py-3 sm:px-5">Years</th>
-                <th className="px-4 py-3 sm:px-5">Institution</th>
-                <th className="px-4 py-3 sm:px-5">Position Held</th>
+              <tr className="border-b border-[#E5E0D5] bg-[#F2EFE8]/70 text-[11px] font-semibold uppercase tracking-wider text-[#4A5B68]">
+                <th className="px-5 py-3.5">Years</th>
+                <th className="px-5 py-3.5">Institution</th>
+                <th className="px-5 py-3.5">Position Held</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E0D5]">
               {CV_POSITIONS.map((pos) => (
                 <tr key={`${pos.years}-${pos.institution}`} className="align-top">
-                  <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs tabular-nums text-[#4A5B68] sm:px-5">
+                  <td className="whitespace-nowrap px-5 py-4 font-mono text-xs tabular-nums text-[#4A5B68]">
                     {pos.years}
                   </td>
-                  <td className="px-4 py-3.5 text-[#14212B] sm:px-5">{pos.institution}</td>
-                  <td className="px-4 py-3.5 font-medium text-[#14212B] sm:px-5">
+                  <td className="px-5 py-4 leading-relaxed text-[#14212B]">{pos.institution}</td>
+                  <td className="px-5 py-4 font-medium leading-relaxed text-[#14212B]">
                     {pos.position}
                   </td>
                 </tr>
@@ -180,10 +199,10 @@ export function CvPage() {
       </section>
 
       {/* Research Specialization & Present Interests */}
-      <section className="mt-12 grid gap-8 sm:grid-cols-2">
+      <section className="mt-14 grid gap-6 sm:grid-cols-2">
         <div className="border border-[#E5E0D5] bg-white p-6">
           <h2 className="font-serif text-xl font-medium text-[#14212B]">
-            7. Research Specialization
+            Research Specialization
           </h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[#4A5B68]">
             {CV_SPECIALIZATION.map((item) => (
@@ -193,7 +212,7 @@ export function CvPage() {
         </div>
         <div className="border border-[#E5E0D5] bg-white p-6">
           <h2 className="font-serif text-xl font-medium text-[#14212B]">
-            8. Present Research Interests
+            Present Research Interests
           </h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[#4A5B68]">
             {CV_PRESENT_INTERESTS.map((item) => (
@@ -204,12 +223,12 @@ export function CvPage() {
       </section>
 
       {/* Awards & Honours */}
-      <section id="awards" className="mt-12 scroll-mt-24 space-y-10">
+      <section id="awards" className="mt-14 scroll-mt-24 space-y-12">
         <div>
-          <h2 className="font-serif text-2xl font-medium text-[#14212B] sm:text-3xl">9. Awards</h2>
+          <h2 className="font-serif text-2xl font-medium text-[#14212B] sm:text-3xl">Awards</h2>
           <div className="mt-5 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
             {CV_AWARDS.map((award) => (
-              <div key={award.title} className="grid gap-2 px-5 py-4 sm:grid-cols-12 sm:gap-4">
+              <div key={award.title} className="grid gap-2 px-6 py-4 sm:grid-cols-12 sm:gap-4">
                 <div className="font-mono text-sm tabular-nums text-[#0F5C5E] sm:col-span-2">
                   {award.year}
                 </div>
@@ -224,9 +243,9 @@ export function CvPage() {
 
         <div>
           <h2 className="font-serif text-2xl font-medium text-[#14212B] sm:text-3xl">
-            10. Honours &amp; Recognitions
+            Honours &amp; Recognitions
           </h2>
-          <ul className="mt-5 grid gap-x-8 gap-y-2.5 border border-[#E5E0D5] bg-white p-6 text-sm leading-relaxed text-[#4A5B68] sm:grid-cols-2 list-disc pl-10">
+          <ul className="mt-5 grid gap-x-10 gap-y-2.5 border border-[#E5E0D5] bg-white p-6 text-sm leading-relaxed text-[#4A5B68] sm:grid-cols-2 list-disc pl-10">
             {CV_HONOURS.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -235,9 +254,9 @@ export function CvPage() {
       </section>
 
       {/* Research Papers Summary */}
-      <section className="mt-12">
+      <section className="mt-14">
         <h2 className="font-serif text-2xl font-medium text-[#14212B] sm:text-3xl">
-          11. Research Papers in Peer-Reviewed Journals
+          Research Papers in Peer-Reviewed Journals
         </h2>
         <p className="mt-2 text-xs text-[#4A5B68]">Source: {CV_SCHOLAR_SUMMARY.sourceLabel}</p>
         <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-5">
@@ -262,10 +281,10 @@ export function CvPage() {
       </section>
 
       {/* Important Contributions */}
-      <section id="contributions" className="mt-12 scroll-mt-24 space-y-10">
+      <section id="contributions" className="mt-14 scroll-mt-24 space-y-10">
         <div>
           <h2 className="font-serif text-2xl font-medium text-[#14212B] sm:text-3xl">
-            12. Important Contributions
+            Important Contributions
           </h2>
 
           <div className="mt-5 border border-[#E5E0D5] bg-white p-6 sm:p-8">
@@ -275,16 +294,11 @@ export function CvPage() {
             <p className="mt-3 text-sm leading-relaxed text-[#4A5B68]">
               {CV_MOES_CONTRIBUTIONS.intro}
             </p>
-            <ol className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#4A5B68]">
+            <ul className="mt-4 list-disc space-y-2.5 pl-5 text-sm leading-relaxed text-[#4A5B68]">
               {CV_MOES_CONTRIBUTIONS.items.map((text, idx) => (
-                <li key={idx} className="flex gap-3">
-                  <span className="font-mono text-xs font-medium text-[#0F5C5E]">
-                    {String.fromCharCode(97 + idx)})
-                  </span>
-                  <span>{text}</span>
-                </li>
+                <li key={idx}>{text}</li>
               ))}
-            </ol>
+            </ul>
           </div>
         </div>
 
@@ -297,10 +311,7 @@ export function CvPage() {
               key={contrib.code}
               className="border border-[#E5E0D5] bg-white p-6 sm:p-8 print:break-inside-avoid"
             >
-              <h4 className="font-serif text-xl font-medium text-[#14212B]">
-                <span className="mr-2 font-mono text-base text-[#0F5C5E]">{contrib.code})</span>
-                {contrib.title}
-              </h4>
+              <h4 className="font-serif text-xl font-medium text-[#14212B]">{contrib.title}</h4>
               <div className="mt-3 space-y-3 text-sm leading-[1.8] text-[#4A5B68]">
                 {contrib.paragraphs.map((p, idx) => (
                   <p key={idx}>{p}</p>
@@ -312,9 +323,9 @@ export function CvPage() {
       </section>
 
       {/* Academic Activity */}
-      <section id="academic" className="mt-12 scroll-mt-24">
+      <section id="academic" className="mt-14 scroll-mt-24">
         <h2 className="font-serif text-2xl font-medium text-[#14212B] sm:text-3xl">
-          13. Academic Activity
+          Academic Activity
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-[#4A5B68]">{CV_ACADEMIC_ACTIVITY}</p>
 
@@ -324,28 +335,28 @@ export function CvPage() {
         <div className="mt-4 overflow-x-auto border border-[#E5E0D5] bg-white">
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[#E5E0D5] bg-[#F2EFE8]/70 text-xs font-semibold text-[#4A5B68]">
-                <th className="px-4 py-3">No.</th>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Year</th>
-                <th className="px-4 py-3">Title of the Thesis</th>
-                <th className="px-4 py-3">University</th>
+              <tr className="border-b border-[#E5E0D5] bg-[#F2EFE8]/70 text-[11px] font-semibold uppercase tracking-wider text-[#4A5B68]">
+                <th className="px-4 py-3.5">No.</th>
+                <th className="px-4 py-3.5">Name</th>
+                <th className="px-4 py-3.5">Year</th>
+                <th className="px-4 py-3.5">Title of the Thesis</th>
+                <th className="px-4 py-3.5">University</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E0D5]">
               {CV_PHD_STUDENTS.map((s) => (
                 <tr key={s.slNo} className="align-top">
-                  <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#4A5B68]">
+                  <td className="px-4 py-3.5 font-mono text-xs tabular-nums text-[#4A5B68]">
                     {s.slNo}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 font-medium text-[#14212B]">
+                  <td className="whitespace-nowrap px-4 py-3.5 font-medium text-[#14212B]">
                     {s.name}
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#4A5B68]">
+                  <td className="px-4 py-3.5 font-mono text-xs tabular-nums text-[#4A5B68]">
                     {s.year}
                   </td>
-                  <td className="px-4 py-3 text-[#4A5B68]">{s.thesis}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-[#14212B]">{s.university}</td>
+                  <td className="px-4 py-3.5 leading-relaxed text-[#4A5B68]">{s.thesis}</td>
+                  <td className="whitespace-nowrap px-4 py-3.5 text-[#14212B]">{s.university}</td>
                 </tr>
               ))}
             </tbody>
@@ -354,15 +365,15 @@ export function CvPage() {
       </section>
 
       {/* Published Books */}
-      <section id="books" className="mt-12 scroll-mt-24">
+      <section id="books" className="mt-14 scroll-mt-24">
         <h2 className="font-serif text-2xl font-medium text-[#14212B] sm:text-3xl">
-          14. Published Books
+          Published Books
         </h2>
         <div className="mt-5 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
-          {CV_BOOKS.map((book, idx) => (
-            <div key={book.title} className="grid gap-2 px-5 py-5 sm:grid-cols-12 sm:gap-4">
+          {CV_BOOKS.map((book) => (
+            <div key={book.title} className="grid gap-2 px-6 py-5 sm:grid-cols-12 sm:gap-4">
               <div className="font-mono text-sm tabular-nums text-[#0F5C5E] sm:col-span-2">
-                {idx + 1}. ({book.year})
+                {book.year}
               </div>
               <div className="sm:col-span-10">
                 <h3 className="font-serif text-lg font-medium text-[#14212B]">{book.title}</h3>
@@ -377,11 +388,11 @@ export function CvPage() {
       </section>
 
       {/* Selected Research Papers */}
-      <section id="papers" className="mt-12 scroll-mt-24">
+      <section id="papers" className="mt-14 scroll-mt-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-serif text-2xl font-medium text-[#14212B] sm:text-3xl">
-              15. Selected Research Papers
+              Selected Research Papers
             </h2>
             <p className="mt-1.5 text-xs text-[#4A5B68]">
               {CV_SELECTED_PAPERS.length} unique papers (11 repeated entries from the original
