@@ -162,13 +162,13 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
             </div>
 
             {/* Right Column: Official Portrait Frame */}
-            <div className="mx-auto flex w-full max-w-sm flex-col lg:col-span-5 lg:mx-0 lg:max-w-none">
+            <div className="mx-auto flex w-full max-w-[18rem] flex-col justify-center sm:max-w-[20rem] lg:col-span-5 lg:ml-auto lg:mr-0 lg:max-w-[22rem]">
               <EditorialImage
                 src={portraitSrc}
                 fallbackSrc={portraitFallback}
                 alt={`Portrait of Dr. Madhavan Nair Rajeevan${profile.institution ? `, ${profile.institution}` : ''}`}
-                aspectClass="aspect-square w-full flex-1"
-                className="flex flex-1 flex-col overflow-hidden border border-[#E5E0D5] bg-white"
+                aspectClass="aspect-square w-full"
+                className="flex flex-col overflow-hidden border border-[#E5E0D5] bg-white"
                 imgClassName="object-top"
                 bordered={false}
                 width={800}
