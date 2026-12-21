@@ -94,9 +94,12 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
               <div>
                 <p className="text-sm font-medium leading-relaxed text-[#0F5C5E]">
                   <span>{profile.designation}</span>
-                  {profile.institution && !profile.designation.includes(profile.institution) && (
-                    <span className="block">{profile.institution}</span>
-                  )}
+                  {profile.institution &&
+                    !profile.designation
+                      .toLowerCase()
+                      .includes(profile.institution.split(',')[0].trim().toLowerCase()) && (
+                      <span className="block">{profile.institution}</span>
+                    )}
                 </p>
                 <h1 className="mt-3 font-serif text-3xl font-medium leading-[1.14] tracking-tight text-[#14212B] sm:mt-4 sm:text-5xl lg:text-[3.35rem]">
                   Dr. Madhavan Nair Rajeevan
