@@ -19393,12 +19393,12 @@
   "analytics": {
     "pageViews": {
       "/blog": 4,
-      "/media": 7,
-      "/": 25,
+      "/media": 8,
+      "/": 27,
       "/about": 12,
-      "/publications": 7,
-      "/articles": 3,
-      "/awards": 2,
+      "/publications": 8,
+      "/articles": 4,
+      "/awards": 4,
       "/resources": 1
     },
     "publicationViews": {},
@@ -19406,7 +19406,7 @@
     "outboundClicks": {},
     "meetingCompletions": 0,
     "enquiryCompletions": 0,
-    "updatedAt": "2026-12-21T08:20:51.782Z"
+    "updatedAt": "2026-12-21T08:32:52.397Z"
   },
   "counters": {
     "meetingSeq": 0,
