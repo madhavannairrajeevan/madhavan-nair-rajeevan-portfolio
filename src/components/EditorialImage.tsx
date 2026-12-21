@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 function inferDimensions(aspectClass: string): { width: number; height: number } {
   if (aspectClass.includes('aspect-square')) return { width: 800, height: 800 };
@@ -24,6 +24,7 @@ export function EditorialImage({
   width,
   height,
   priority = false,
+  fallbackSrc,
 }: {
   src?: string | null;
   alt: string;
@@ -36,9 +37,25 @@ export function EditorialImage({
   width?: number;
   height?: number;
   priority?: boolean;
+  fallbackSrc?: string | null;
 }) {
+  const [usedFallback, setUsedFallback] = useState(false);
   const [failed, setFailed] = useState(false);
-  const resolvedSrc = resolveEditorialImageUrl(src);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const primarySrc = resolveEditorialImageUrl(src);
+  const resolvedFallback = resolveEditorialImageUrl(fallbackSrc);
+  const resolvedSrc = usedFallback && resolvedFallback ? resolvedFallback : primarySrc;
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) {
+      if (!usedFallback && resolvedFallback && resolvedSrc !== resolvedFallback) {
+        setUsedFallback(true);
+      } else {
+        setFailed(true);
+      }
+    }
+  }, [resolvedSrc, resolvedFallback, usedFallback]);
   const inferred = inferDimensions(aspectClass);
   const imgWidth = width ?? inferred.width;
   const imgHeight = height ?? inferred.height;
@@ -50,6 +67,7 @@ export function EditorialImage({
       >
         {resolvedSrc && !failed ? (
           <img
+            ref={imgRef}
             src={resolvedSrc}
             alt={alt}
             width={imgWidth}
@@ -58,7 +76,13 @@ export function EditorialImage({
             loading={priority ? undefined : 'lazy'}
             decoding={priority ? 'sync' : 'async'}
             fetchPriority={priority ? 'high' : undefined}
-            onError={() => setFailed(true)}
+            onError={() => {
+              if (!usedFallback && resolvedFallback && resolvedSrc !== resolvedFallback) {
+                setUsedFallback(true);
+              } else {
+                setFailed(true);
+              }
+            }}
             className={`h-full w-full object-cover transition-transform duration-300 ease-out ${imgClassName}`}
           />
         ) : (

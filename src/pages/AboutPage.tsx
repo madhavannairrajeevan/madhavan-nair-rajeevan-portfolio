@@ -56,12 +56,12 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
                     className="flex flex-col justify-between border border-[#E5E0D5] bg-white p-5"
                   >
                     {q.imageAssetId && (
-                      <div className="mb-4 overflow-hidden border border-[#E5E0D5] bg-[#F2EFE8]">
-                        <img
+                      <div className="mb-4">
+                        <EditorialImage
                           src={`/api/assets/${q.imageAssetId}`}
+                          fallbackSrc={`https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/${encodeURIComponent(q.imageAssetId)}.jpg`}
                           alt={q.text || 'Reflection quote'}
-                          loading="lazy"
-                          className="h-56 w-full object-cover"
+                          aspectClass="aspect-[4/3]"
                         />
                       </div>
                     )}
@@ -89,6 +89,7 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
               profile.portraitUrl ||
               (profile.portraitAssetId ? `/api/assets/${profile.portraitAssetId}` : null)
             }
+            fallbackSrc="https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-official-portrait.jpg"
             alt={`Portrait of ${profile.fullName}`}
             aspectClass="aspect-square w-full"
             className="mx-auto w-full max-w-sm overflow-hidden border border-[#E5E0D5] bg-white lg:mx-0 lg:max-w-none"

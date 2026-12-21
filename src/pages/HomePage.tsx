@@ -46,9 +46,13 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
     featuredMedia = [],
     featuredAwards = [],
   } = initialData;
+  const portraitFallback =
+    'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-official-portrait.jpg';
   const portraitSrc =
-    profile.portraitUrl ||
-    (profile.portraitAssetId ? `/api/assets/${profile.portraitAssetId}` : null);
+    profile.portraitUrl && !profile.portraitUrl.startsWith('/api/assets/')
+      ? profile.portraitUrl
+      : profile.portraitUrl ||
+        (profile.portraitAssetId ? `/api/assets/${profile.portraitAssetId}` : portraitFallback);
   const highlights = profile.highlights ?? [];
 
   const topAwards = [...featuredAwards]
@@ -161,6 +165,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
             <div className="mx-auto flex w-full max-w-sm flex-col lg:col-span-5 lg:mx-0 lg:max-w-none">
               <EditorialImage
                 src={portraitSrc}
+                fallbackSrc={portraitFallback}
                 alt={`Portrait of Dr. Madhavan Nair Rajeevan${profile.institution ? `, ${profile.institution}` : ''}`}
                 aspectClass="aspect-square w-full flex-1"
                 className="flex flex-1 flex-col overflow-hidden border border-[#E5E0D5] bg-white"
