@@ -507,8 +507,13 @@ app.get('/api/public/overview', (_req, res) => {
     .map(sanitizePublicContent);
 
   const sortedAwards = published
-    .filter((i) => i.contentType === 'award')
+    .filter((i) => i.contentType === 'award' && i.award?.section !== 'honours')
     .sort((a, b) => (b.award?.year ?? 0) - (a.award?.year ?? 0));
+
+  const featuredAwards =
+    sortedAwards.filter((a) => a.featured).length > 0
+      ? sortedAwards.filter((a) => a.featured).slice(0, 8)
+      : sortedAwards.slice(0, 8);
 
   const sortedMedia = published
     .filter((i) => i.contentType === 'media')
@@ -540,7 +545,7 @@ app.get('/api/public/overview', (_req, res) => {
       : sortedMedia
     ).slice(0, 3),
     featuredTalks: published.filter((i) => i.contentType === 'talk_event').slice(0, 3),
-    featuredAwards: sortedAwards.slice(0, 4),
+    featuredAwards,
   });
 });
 

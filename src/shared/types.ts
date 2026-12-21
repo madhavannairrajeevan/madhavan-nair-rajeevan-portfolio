@@ -114,6 +114,8 @@ export interface TalkEventDetails {
 export interface AwardDetails {
   awardingBody: string;
   year: number;
+  displayYear?: string;
+  section?: 'primary' | 'honours';
   category: 'Academy Fellowship' | 'National Honor' | 'International Recognition' | 'Medal & Award';
   sourceUrl?: string;
 }
@@ -151,6 +153,7 @@ export interface ContentItem {
   tags: string[];
   researchArea?: string;
   writingType?: 'Paper' | 'Book' | 'Article & Essay';
+  articleType?: 'Article' | 'Editorial' | 'Opinion' | 'Interview';
   pressOutlet?: string;
   externalSourceUrl?: string;
   publication?: PublicationDetails;

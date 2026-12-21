@@ -1,7 +1,26 @@
 import { ArrowRight, ArrowUpRight, Award } from 'lucide-react';
 import { type PublicOverviewResponse } from '../lib/api';
+import { formatDisplayDate } from '../lib/date';
 import { Link } from '@tanstack/react-router';
 import { EditorialImage } from '../components/EditorialImage';
+
+function formatInstitutionLocation(institution?: string, location?: string): string {
+  const inst = (institution || '').trim();
+  const loc = (location || '').trim();
+  if (!inst) return loc;
+  if (!loc) return inst;
+  const instParts = inst.split(',').map((s) => s.trim()).filter(Boolean);
+  const locParts = loc.split(',').map((s) => s.trim()).filter(Boolean);
+  const lastCity = instParts[instParts.length - 1]?.toLowerCase();
+  const firstLoc = locParts[0]?.toLowerCase();
+  if (lastCity && firstLoc && lastCity === firstLoc) {
+    return [...instParts, ...locParts.slice(1)].join(', ');
+  }
+  if (inst.toLowerCase().includes(loc.toLowerCase())) {
+    return inst;
+  }
+  return `${inst}, ${loc}`;
+}
 
 export function HomePage({ initialData }: { initialData?: PublicOverviewResponse }) {
   if (!initialData) {
@@ -33,8 +52,9 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
   const highlights = profile.highlights ?? [];
 
   const topAwards = [...featuredAwards]
+    .filter((a) => a.award?.section !== 'honours')
     .sort((a, b) => (b.award?.year ?? 0) - (a.award?.year ?? 0))
-    .slice(0, 4);
+    .slice(0, 8);
 
   const latestWritings = [
     ...featuredPublications.map((item) => ({
@@ -157,8 +177,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
                     </p>
                     {profile.institution && (
                       <p className="mt-0.5 text-xs text-[#4A5B68]">
-                        Vice-Chancellor, {profile.institution}
-                        {profile.location ? ` · ${profile.location}` : ''}
+                        Vice-Chancellor, {formatInstitutionLocation(profile.institution, profile.location)}
                       </p>
                     )}
                   </>
@@ -170,16 +189,64 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
           {/* Institutional Affiliation & Recognition Strip (CMS-driven) */}
           {highlights.length > 0 && (
             <div className="mt-12 grid gap-6 border-t border-[#E5E0D5] pt-8 sm:grid-cols-2 lg:grid-cols-4">
-              {highlights.map((item, idx) => (
-                <div key={idx}>
-                  <p className="text-xs font-medium text-[#4A5B68]">{item.label}</p>
-                  <p className="mt-1 font-serif text-base font-medium text-[#14212B]">
-                    {item.value}
-                  </p>
-                </div>
-              ))}
+              {highlights.map((item, idx) => {
+                const isMetrics =
+                  item.label.toLowerCase().includes('scholarly impact') &&
+                  profile.scholarMetrics &&
+                  profile.scholarMetrics.totalCitations > 0;
+                const displayValue = isMetrics && profile.scholarMetrics
+                  ? `${profile.scholarMetrics.peerReviewedPublications} Papers · ${profile.scholarMetrics.totalCitations.toLocaleString('en-US')} Citations · h-Index ${profile.scholarMetrics.hIndex} · i10-Index ${profile.scholarMetrics.i10Index}`
+                  : item.value;
+                return (
+                  <div key={idx}>
+                    <p className="text-xs font-medium text-[#4A5B68]">{item.label}</p>
+                    <p className="mt-1 font-serif text-base font-medium text-[#14212B]">
+                      {displayValue}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Biography Summary */}
+      <section className="border-b border-[#E5E0D5] bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-16">
+          <div className="grid gap-6 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-4">
+              <p className="text-xs font-medium text-[#0F5C5E]">Biography</p>
+              <h2 className="mt-1 font-serif text-3xl font-medium text-[#14212B]">
+                Leadership &amp; Research Career
+              </h2>
+              <Link
+                to="/about"
+                className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648]"
+              >
+                <span>Read full biography →</span>
+              </Link>
+            </div>
+            <div className="space-y-4 text-base leading-[1.75] text-[#4A5B68] lg:col-span-8">
+              <p>
+                Prior to joining Atria University, he served as Secretary to the Government of
+                India, Ministry of Earth Sciences (MoES), from December 2015 to July 2021, steering
+                India&apos;s national programmes in dynamical weather and seasonal monsoon
+                forecasting, high-performance earth system modelling, ocean sciences and technology,
+                and the Deep Ocean Mission.
+              </p>
+              <p>
+                Across his research career at the India Meteorological Department (IMD),
+                ISRO&apos;s National Atmospheric Research Laboratory (NARL), the Indian Institute of
+                Tropical Meteorology (IITM) and the National Centre for Earth Science Studies (NCESS),
+                his scholarship in atmospheric science, climate and meteorology produced foundational
+                high-resolution gridded rainfall datasets (1° × 1° and 0.25° × 0.25°), advanced
+                statistical models for seasonal monsoon prediction, objective diagnostics of active
+                and break monsoon spells, and landmark studies on Indian heat waves and trends in
+                extreme precipitation.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -188,7 +255,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
         <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
           <div className="flex flex-col justify-between gap-4 border-b border-[#E5E0D5] pb-5 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-medium text-[#0F5C5E]">01. Honors &amp; Fellowships</p>
+              <p className="text-xs font-medium text-[#0F5C5E]">01. Honours &amp; Fellowships</p>
               <h2 className="mt-1 font-serif text-3xl font-medium text-[#14212B]">
                 Awards &amp; Recognition
               </h2>
@@ -212,7 +279,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
                 <div>
                   <div className="flex items-center justify-between gap-2 text-xs text-[#4A5B68]">
                     <span className="font-mono font-medium tabular-nums text-[#0F5C5E]">
-                      {item.award?.year}
+                      {item.award?.displayYear || (item.award?.year ? String(item.award.year) : 'Recognition')}
                     </span>
                     <Award className="h-4 w-4 text-[#9A6B2F]" aria-hidden="true" />
                   </div>
@@ -227,6 +294,16 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
                 </span>
               </Link>
             ))}
+          </div>
+
+          <div className="mt-6 flex justify-end">
+            <Link
+              to="/awards"
+              hash="honours"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648]"
+            >
+              <span>Other honours and recognition →</span>
+            </Link>
           </div>
         </section>
       )}
@@ -348,7 +425,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
                               <>
                                 <span aria-hidden="true">·</span>
                                 <span className="font-mono tabular-nums">
-                                  {media.media.recordedDate}
+                                  {formatDisplayDate(media.media.recordedDate)}
                                 </span>
                               </>
                             )}

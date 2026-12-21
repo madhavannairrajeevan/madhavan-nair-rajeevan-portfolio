@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
+import { formatDisplayDate } from '../lib/date';
 import type { ProfileSettings } from '../shared/types';
 import { EditorialImage } from '../components/EditorialImage';
 
@@ -171,12 +172,12 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
                   <dt className="text-xs text-[#4A5B68]">
                     Scholarly Metrics
                     {profile.scholarMetrics.asOfDate
-                      ? ` (${profile.scholarMetrics.asOfDate})`
+                      ? ` (${formatDisplayDate(profile.scholarMetrics.asOfDate)})`
                       : ''}
                   </dt>
                   <dd className="mt-1.5 grid grid-cols-2 gap-2 font-mono text-xs text-[#14212B]">
                     <span>Papers: {profile.scholarMetrics.peerReviewedPublications}</span>
-                    <span>Citations: {profile.scholarMetrics.totalCitations.toLocaleString()}</span>
+                    <span>Citations: {profile.scholarMetrics.totalCitations.toLocaleString('en-US')}</span>
                     <span>h-index: {profile.scholarMetrics.hIndex}</span>
                     <span>i10-index: {profile.scholarMetrics.i10Index}</span>
                   </dd>

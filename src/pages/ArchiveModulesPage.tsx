@@ -67,21 +67,27 @@ export function TalksEventsPage({ initialItems = [] }: { initialItems?: ContentI
 }
 
 export function AwardsPage({ initialItems = [] }: { initialItems?: ContentItem[] }) {
-  const items = useMemo(
-    () => [...initialItems].sort((a, b) => (b.award?.year ?? 0) - (a.award?.year ?? 0)),
-    [initialItems]
-  );
+  const { primaryAwards, otherHonours } = useMemo(() => {
+    const sortByYear = (a: ContentItem, b: ContentItem) => {
+      const yDiff = (b.award?.year ?? 0) - (a.award?.year ?? 0);
+      if (yDiff !== 0) return yDiff;
+      return a.title.localeCompare(b.title);
+    };
+    const primary = initialItems.filter((i) => i.award?.section !== 'honours').sort(sortByYear);
+    const honours = initialItems.filter((i) => i.award?.section === 'honours').sort(sortByYear);
+    return { primaryAwards: primary, otherHonours: honours };
+  }, [initialItems]);
   const loading = false;
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-14 sm:px-8 lg:py-20">
       <div className="max-w-3xl">
-        <p className="text-xs font-medium text-[#0F5C5E]">Honors &amp; Fellowships</p>
+        <p className="text-xs font-medium text-[#0F5C5E]">Honours &amp; Fellowships</p>
         <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
           Awards &amp; Recognition
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#4A5B68]">
-          Elected science academy fellowships, lifetime meteorological honors, and international
+          Elected science academy fellowships, lifetime meteorological honours, and international
           advisory distinctions with verified institutional attribution.
         </p>
       </div>
@@ -90,10 +96,10 @@ export function AwardsPage({ initialItems = [] }: { initialItems?: ContentItem[]
         {loading ? (
           <div className="h-44 animate-pulse bg-[#EFECE4]" />
         ) : (
-          items.map((item) => (
+          primaryAwards.map((item) => (
             <article key={item.id} className="grid gap-4 px-6 py-7 md:grid-cols-12">
               <div className="font-mono text-sm tabular-nums text-[#4A5B68] md:col-span-2">
-                {item.award?.year}
+                {item.award?.displayYear || (item.award?.year ? String(item.award.year) : '—')}
               </div>
               <div className="md:col-span-10">
                 <p className="text-xs text-[#4A5B68]">
@@ -114,6 +120,35 @@ export function AwardsPage({ initialItems = [] }: { initialItems?: ContentItem[]
           ))
         )}
       </div>
+
+      {otherHonours.length > 0 && (
+        <section id="honours" className="mt-16 border-t border-[#E5E0D5] pt-14">
+          <div className="max-w-3xl">
+            <p className="text-xs font-medium text-[#0F5C5E]">Advisory, Academic &amp; Editorial Service</p>
+            <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-[#14212B]">
+              Other Honours &amp; Recognition
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#4A5B68]">
+              National and international committee memberships, board chairmanships, honorary
+              doctorates, and scientific editorial appointments.
+            </p>
+          </div>
+
+          <div className="mt-8 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
+            {otherHonours.map((item) => (
+              <article key={item.id} className="grid gap-3 px-6 py-5 md:grid-cols-12">
+                <div className="font-mono text-sm tabular-nums text-[#0F5C5E] md:col-span-2">
+                  {item.award?.displayYear || (item.award?.year ? String(item.award.year) : '—')}
+                </div>
+                <div className="md:col-span-10">
+                  <h3 className="font-serif text-lg font-medium text-[#14212B]">{item.title}</h3>
+                  <p className="mt-1 text-xs text-[#4A5B68]">{item.award?.awardingBody}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
