@@ -302,9 +302,13 @@ function getDirectPublicAssetUrl(value?: string | null): string | null | undefin
 }
 
 function sanitizePublicProfile(dbProfile: ReturnType<typeof getDb>['siteSettings']['profile']) {
-  const portraitUrl = dbProfile.portraitAssetId
-    ? getDirectPublicAssetUrl(`/api/assets/${dbProfile.portraitAssetId}`) ?? null
+  const resolvedAssetUrl = dbProfile.portraitAssetId
+    ? getDirectPublicAssetUrl(`/api/assets/${dbProfile.portraitAssetId}`)
     : null;
+  const portraitUrl =
+    resolvedAssetUrl && !resolvedAssetUrl.startsWith('/api/assets/')
+      ? resolvedAssetUrl
+      : dbProfile.portraitUrl || resolvedAssetUrl || null;
   return { ...dbProfile, portraitUrl };
 }
 
