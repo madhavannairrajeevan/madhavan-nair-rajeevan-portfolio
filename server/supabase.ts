@@ -188,6 +188,7 @@ function mapRelationalRowToContentItem(row: Record<string, any>): ContentItem {
   if (meta.resource) item.resource = meta.resource;
   if (typeof meta.researchArea === 'string' && meta.researchArea) item.researchArea = meta.researchArea;
   if (meta.writingType) item.writingType = meta.writingType;
+  if (meta.articleType) item.articleType = meta.articleType;
   if (typeof meta.pressOutlet === 'string' && meta.pressOutlet) item.pressOutlet = meta.pressOutlet;
 
   return item;
@@ -566,6 +567,7 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
           resource: item.resource ?? null,
           researchArea: item.researchArea ?? null,
           writingType: item.writingType ?? null,
+          articleType: item.articleType ?? null,
           pressOutlet: item.pressOutlet ?? null,
         },
         created_by: item.createdBy,
@@ -659,6 +661,12 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
         }));
       if (mediaRows.length > 0) {
         await client.from('media_items').upsert(mediaRows, { onConflict: 'content_item_id' });
+      }
+      const nonMediaIds = db.contentItems
+        .filter((item) => item.contentType !== 'media' || !item.media)
+        .map((item) => item.id);
+      if (nonMediaIds.length > 0) {
+        await client.from('media_items').delete().in('content_item_id', nonMediaIds);
       }
 
       const eventRows = db.contentItems
