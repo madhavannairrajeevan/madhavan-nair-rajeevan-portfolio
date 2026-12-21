@@ -114,7 +114,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
                       to="/about"
                       className="inline-flex items-center justify-center gap-1.5 border border-[#14212B]/25 bg-white px-4 py-3 text-sm font-medium text-[#14212B] whitespace-nowrap transition-colors hover:border-[#0F5C5E] hover:text-[#0F5C5E] sm:px-5"
                     >
-                      <span>Biography &amp; CV</span>
+                      <span>Biography</span>
                     </Link>
                     <Link
                       to="/contact"

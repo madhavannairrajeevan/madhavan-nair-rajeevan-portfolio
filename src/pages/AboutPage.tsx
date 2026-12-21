@@ -184,25 +184,6 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
                 </div>
               )}
             </dl>
-
-            <div className="mt-5 border-t border-[#E5E0D5] pt-5">
-              {profile.cvApprovedForPublic && profile.cvAssetId ? (
-                <a
-                  href={`/api/assets/${profile.cvAssetId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648]"
-                >
-                  <span>View Official CV (PDF)</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-              ) : (
-                <p className="text-xs leading-relaxed text-[#4A5B68]">
-                  Curriculum Vitae download becomes available here once uploaded and approved for
-                  public release by the Vice Chancellor’s Office.
-                </p>
-              )}
-            </div>
           </div>
 
           <div className="border border-[#E5E0D5] bg-[#F2EFE8]/60 p-6">

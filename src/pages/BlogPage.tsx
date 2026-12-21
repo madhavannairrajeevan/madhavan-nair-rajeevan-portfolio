@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Search } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
+import { formatDisplayDate } from '../lib/date';
 import type { ContentItem } from '../shared/types';
 
 function estimateReadingMinutes(item: ContentItem): number {
@@ -201,7 +202,7 @@ export function BlogListPage({ initialItems = [] }: { initialItems?: ContentItem
               <article key={post.id} className="px-6 py-8">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4A5B68]">
                   <span className="font-mono tabular-nums">
-                    {(post.publishedAt || post.createdAt).slice(0, 10)}
+                    {formatDisplayDate(post.publishedAt || post.createdAt)}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>{readMinutes} min read</span>
@@ -286,7 +287,7 @@ export function BlogDetailPage({
       <header className="mt-6 border-b border-[#E5E0D5] pb-8">
         <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#4A5B68]">
           <span className="font-mono tabular-nums">
-            {(item.publishedAt || item.createdAt).slice(0, 10)}
+            {formatDisplayDate(item.publishedAt || item.createdAt)}
           </span>
           <span aria-hidden="true">·</span>
           <span>{readMinutes} min read</span>

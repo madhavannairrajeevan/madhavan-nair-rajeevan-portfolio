@@ -529,7 +529,7 @@ app.get('/api/public/overview', (_req, res) => {
     .slice(0, 3);
 
   const featuredArticles = published
-    .filter((i) => i.contentType === 'article' || i.contentType === 'blog')
+    .filter((i) => i.contentType === 'article')
     .sort((a, b) => (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt))
     .slice(0, 3);
 

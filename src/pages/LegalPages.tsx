@@ -88,14 +88,14 @@ export function PrivacyNoticePage() {
 
 const CORE_ROUTES = [
   { to: '/', label: 'Home', desc: 'Portfolio overview, selected scholarship, and latest highlights' },
-  { to: '/about', label: 'About & Biography', desc: 'Academic background, institutional leadership timeline, and CV download' },
-  { to: '/publications', label: 'Research & Publications', desc: 'Research areas, peer-reviewed papers, books, and articles & essays' },
-  { to: '/media', label: 'Media', desc: 'Recorded lectures, talks & events, photo gallery grouped by event, and press coverage' },
+  { to: '/about', label: 'About & Biography', desc: 'Academic background and institutional leadership timeline' },
+  { to: '/publications', label: 'Research & Publications', desc: 'Research areas, peer-reviewed papers, and books' },
+  { to: '/media', label: 'Media', desc: 'Recorded lectures, talks & events, and photo gallery grouped by event' },
   { to: '/blog', label: 'Blog', desc: 'Perspectives, dispatches, and notes on climate science and higher education' },
-  { to: '/articles', label: 'Articles & Essays', desc: 'Commentary, opinion pieces & technical prose' },
-  { to: '/awards', label: 'Awards & Recognition', desc: 'Science academy fellowships, national honors, and medals' },
+  { to: '/articles', label: 'Articles & Press', desc: 'Published articles, commentary, opinion pieces, and interviews' },
+  { to: '/awards', label: 'Awards & Recognition', desc: 'Science academy fellowships, national honours, and medals' },
   { to: '/resources', label: 'Resources', desc: 'Downloadable presentations, reports, and approved reference guides' },
-  { to: '/contact', label: 'Contact & Request a Time Slot', desc: 'Meeting requests, general office enquiries, and office contact email' },
+  { to: '/contact', label: 'Contact & Request a Time Slot', desc: 'Meeting requests, general enquiries, feedback & questions, and office contact' },
   { to: '/privacy', label: 'Privacy Notice', desc: 'Data handling, confidentiality, and governance standards' },
 ] as const;
 
