@@ -92,11 +92,11 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
           <div className="grid items-stretch gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-14">
             <div className="flex flex-col justify-between lg:col-span-7">
               <div>
-                <p className="text-sm font-medium text-[#0F5C5E]">
-                  {profile.designation}
-                  {profile.institution && !profile.designation.includes(profile.institution)
-                    ? ` · ${profile.institution}`
-                    : ''}
+                <p className="text-sm font-medium leading-relaxed text-[#0F5C5E]">
+                  <span>{profile.designation}</span>
+                  {profile.institution && !profile.designation.includes(profile.institution) && (
+                    <span className="block">{profile.institution}</span>
+                  )}
                 </p>
                 <h1 className="mt-3 font-serif text-3xl font-medium leading-[1.14] tracking-tight text-[#14212B] sm:mt-4 sm:text-5xl lg:text-[3.35rem]">
                   Dr. Madhavan Nair Rajeevan
