@@ -380,7 +380,12 @@ app.get('/sitemap.xml', (req, res) => {
     '/sitemap',
   ];
 
-  const publishedItems = db.contentItems.filter((item) => item.status === 'published');
+  const showUnverified = process.env.VITE_SHOW_UNVERIFIED === 'true';
+  const publishedItems = db.contentItems.filter(
+    (item) =>
+      item.status === 'published' &&
+      (showUnverified || item.verificationStatus !== 'pending_office_review')
+  );
   const routePrefix: Record<ContentType, string> = {
     publication: '/publications',
     research: '/publications',
