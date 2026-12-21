@@ -22,10 +22,14 @@
     color: #14212B;
     scroll-behavior: smooth;
     overflow-x: clip;
+    overscroll-behavior-y: none;
   }
 
   body {
     overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-overflow-scrolling: touch;
   }
 
   h1, h2, h3, .font-editorial {
