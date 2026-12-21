@@ -280,6 +280,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
               <Link
                 key={item.id}
                 to="/awards"
+                hash={item.slug || item.id}
                 className="group flex flex-col justify-between border border-[#E5E0D5] bg-white p-6 transition-colors hover:border-[#0F5C5E]"
               >
                 <div>

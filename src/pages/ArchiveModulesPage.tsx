@@ -79,6 +79,18 @@ export function AwardsPage({ initialItems = [] }: { initialItems?: ContentItem[]
   }, [initialItems]);
   const loading = false;
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.location.hash) return;
+    const targetId = decodeURIComponent(window.location.hash.slice(1));
+    if (!targetId) return;
+    const el = document.getElementById(targetId);
+    if (el) {
+      requestAnimationFrame(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }, []);
+
   return (
     <div className="mx-auto max-w-5xl px-5 py-14 sm:px-8 lg:py-20">
       <div className="max-w-3xl">
@@ -97,7 +109,11 @@ export function AwardsPage({ initialItems = [] }: { initialItems?: ContentItem[]
           <div className="h-44 animate-pulse bg-[#EFECE4]" />
         ) : (
           primaryAwards.map((item) => (
-            <article key={item.id} className="grid gap-4 px-6 py-7 md:grid-cols-12">
+            <article
+              key={item.id}
+              id={item.slug || item.id}
+              className="scroll-mt-24 grid gap-4 px-6 py-7 transition-colors target:bg-[#0F5C5E]/[0.04] md:grid-cols-12"
+            >
               <div className="font-mono text-sm tabular-nums text-[#4A5B68] md:col-span-2">
                 {item.award?.displayYear || (item.award?.year ? String(item.award.year) : '—')}
               </div>
@@ -122,7 +138,7 @@ export function AwardsPage({ initialItems = [] }: { initialItems?: ContentItem[]
       </div>
 
       {otherHonours.length > 0 && (
-        <section id="honours" className="mt-16 border-t border-[#E5E0D5] pt-14">
+        <section id="honours" className="mt-16 scroll-mt-24 border-t border-[#E5E0D5] pt-14">
           <div className="max-w-3xl">
             <p className="text-xs font-medium text-[#0F5C5E]">Advisory, Academic &amp; Editorial Service</p>
             <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-[#14212B]">
@@ -136,7 +152,11 @@ export function AwardsPage({ initialItems = [] }: { initialItems?: ContentItem[]
 
           <div className="mt-8 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
             {otherHonours.map((item) => (
-              <article key={item.id} className="grid gap-3 px-6 py-5 md:grid-cols-12">
+              <article
+                key={item.id}
+                id={item.slug || item.id}
+                className="scroll-mt-24 grid gap-3 px-6 py-5 transition-colors target:bg-[#0F5C5E]/[0.04] md:grid-cols-12"
+              >
                 <div className="font-mono text-sm tabular-nums text-[#0F5C5E] md:col-span-2">
                   {item.award?.displayYear || (item.award?.year ? String(item.award.year) : '—')}
                 </div>
