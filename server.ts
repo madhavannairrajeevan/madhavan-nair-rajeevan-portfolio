@@ -44,6 +44,7 @@ import {
   type AuthRequest,
 } from './server/auth.ts';
 import {
+  dispatchEnquiryNotification,
   dispatchMeetingNotification,
   forwardResendInboundEmail,
   getEmailProviderSummary,
@@ -902,6 +903,11 @@ app.post('/api/connect/enquiry', async (req, res) => {
     ]);
   } else {
     saveDb(db);
+  }
+
+  const notification = await dispatchEnquiryNotification(record, db.siteSettings.routing);
+  if (notification.notificationStatus === 'failed') {
+    console.error('[enquiry-email] Notification failed:', notification.notificationLog);
   }
 
   res.status(201).json({

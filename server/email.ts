@@ -281,6 +281,130 @@ export async function dispatchMeetingNotification(
   };
 }
 
+export async function dispatchEnquiryNotification(
+  enquiry: Pick<
+    EnquiryRecord,
+    'referenceCode' | 'name' | 'email' | 'organization' | 'subject' | 'message'
+  >,
+  routing: RoutingSettings
+): Promise<NotificationResult> {
+  const recipient = resolveRoutingRecipient(routing);
+
+  if (!recipient) {
+    return {
+      routedRecipient:
+        routing.routingMode === 'VC_EMAIL'
+          ? 'VC Email Not Configured'
+          : 'PA Email Not Configured',
+      notificationStatus: 'logged_pending_smtp',
+      notificationLog: `Enquiry ${enquiry.referenceCode} saved safely in dashboard. Configure the ${
+        routing.routingMode === 'VC_EMAIL' ? 'VC' : 'PA'
+      } recipient address in Super Admin Settings to enable live routing.`,
+    };
+  }
+
+  const providerSummary = getEmailProviderSummary();
+  if (!providerSummary.configured) {
+    return {
+      routedRecipient: recipient,
+      notificationStatus: 'logged_pending_smtp',
+      notificationLog: `Routed to ${recipient} (${routing.routingMode}). Saved safely in dashboard queue — configure RESEND_API_KEY or SMTP_HOST/SMTP_FROM in server secrets for live outbound delivery.`,
+    };
+  }
+
+  const appUrl = (process.env.APP_URL || '').replace(/\/$/, '');
+  const adminLink = appUrl ? `${appUrl}/admin` : '/admin';
+  const isFeedback = enquiry.subject.startsWith('Feedback & Questions');
+  const label = isFeedback ? 'Feedback & Question' : 'General Enquiry';
+  const orgLine = enquiry.organization ? enquiry.organization.trim() : '';
+  const cleanMessage = enquiry.message.trim();
+
+  // 1. Internal Office Notification
+  const internalDelivery = await deliverEmail({
+    to: recipient,
+    replyTo: enquiry.email,
+    subject: `[${label} ${enquiry.referenceCode}] ${enquiry.subject}`,
+    text: [
+      `New ${label} received via Dr. Madhavan Nair Rajeevan's Portfolio`,
+      `Reference Code: ${enquiry.referenceCode}`,
+      `From: ${enquiry.name} (${enquiry.email})`,
+      ...(orgLine ? [`Organization: ${orgLine}`] : []),
+      `Subject: ${enquiry.subject}`,
+      ``,
+      `Message:`,
+      cleanMessage,
+      ``,
+      `Review and respond in the protected Office CMS: ${adminLink}`,
+    ].join('\n'),
+    html: `
+      <div style="font-family: Georgia, serif; color: #14212B; max-width: 600px;">
+        <p style="font-size: 12px; color: #0F5C5E; letter-spacing: 0.04em;">OFFICE OF DR. MADHAVAN NAIR RAJEEVAN</p>
+        <h2 style="margin: 8px 0 16px;">New ${escapeHtml(label)} — ${escapeHtml(enquiry.referenceCode)}</h2>
+        <p style="font-family: sans-serif; font-size: 14px; line-height: 1.6;">
+          <strong>From:</strong> ${escapeHtml(enquiry.name)} (${escapeHtml(enquiry.email)})<br/>
+          ${orgLine ? `<strong>Organization:</strong> ${escapeHtml(orgLine)}<br/>` : ''}
+          <strong>Subject:</strong> ${escapeHtml(enquiry.subject)}
+        </p>
+        <div style="font-family: sans-serif; font-size: 14px; line-height: 1.6; background: #FBF9F4; border: 1px solid #E5E0D5; padding: 12px; margin: 16px 0;">
+          ${escapeHtml(cleanMessage).replace(/\n/g, '<br/>')}
+        </div>
+        <p style="font-family: sans-serif; font-size: 13px; color: #4A5B68;">
+          Reply directly to this email or triage in the protected Office CMS:
+          <a href="${escapeHtml(adminLink)}" style="color: #0F5C5E;">${escapeHtml(adminLink)}</a>
+        </p>
+      </div>
+    `,
+  });
+
+  if (!internalDelivery.delivered) {
+    return {
+      routedRecipient: recipient,
+      notificationStatus: 'failed',
+      notificationLog: `Delivery via ${internalDelivery.provider} failed (${internalDelivery.error ?? 'unknown error'}). ${label} ${enquiry.referenceCode} remains safely stored in the dashboard queue.`,
+    };
+  }
+
+  // 2. Sender Acknowledgement
+  let ackNote = 'Sender acknowledgement disabled by office settings.';
+  if (routing.acknowledgementEnabled) {
+    const ackDelivery = await deliverEmail({
+      to: enquiry.email,
+      subject: `${label} Received (${enquiry.referenceCode}) — Office of Dr. M. N. Rajeevan`,
+      text: [
+        `Dear ${enquiry.name},`,
+        ``,
+        `Thank you for contacting the Office of Dr. Madhavan Nair Rajeevan.`,
+        `Your submission (${enquiry.referenceCode}) regarding "${enquiry.subject}" has been received and logged for review.`,
+        ``,
+        `With regards,`,
+        `Office of Dr. Madhavan Nair Rajeevan`,
+      ].join('\n'),
+      html: `
+        <div style="font-family: Georgia, serif; color: #14212B; max-width: 600px;">
+          <p style="font-size: 12px; color: #0F5C5E;">OFFICE OF DR. MADHAVAN NAIR RAJEEVAN</p>
+          <h2 style="margin: 8px 0 16px;">${escapeHtml(label)} Received — ${escapeHtml(enquiry.referenceCode)}</h2>
+          <p style="font-family: sans-serif; font-size: 14px; line-height: 1.6;">
+            Dear ${escapeHtml(enquiry.name)},<br/><br/>
+            Thank you for contacting the Office of Dr. Madhavan Nair Rajeevan. Your submission regarding <strong>${escapeHtml(enquiry.subject)}</strong> has been received and forwarded for review.
+          </p>
+          <p style="font-family: sans-serif; font-size: 13px; color: #4A5B68; margin-top: 20px;">
+            With regards,<br/>Office of Dr. Madhavan Nair Rajeevan
+          </p>
+        </div>
+      `,
+    });
+    ackNote = ackDelivery.delivered
+      ? `Acknowledgement delivered to ${enquiry.email}.`
+      : `Internal alert sent, but sender acknowledgement failed (${ackDelivery.error ?? 'error'}).`;
+  }
+
+  return {
+    routedRecipient: recipient,
+    notificationStatus: 'sent',
+    notificationLog: `Dispatched to ${recipient} (${routing.routingMode}) via ${internalDelivery.provider}. ${ackNote}`,
+  };
+}
+
 export async function sendMeetingStatusUpdateEmail(
   request: Pick<
     MeetingRequestRecord,
