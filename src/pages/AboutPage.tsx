@@ -185,12 +185,20 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
                 </div>
               )}
             </dl>
+            <div className="mt-5 border-t border-[#E5E0D5] pt-5">
+              <Link
+                to="/cv"
+                className="inline-flex w-full items-center justify-center gap-1.5 bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#0B4648]"
+              >
+                <span>CV</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           <div className="border border-[#E5E0D5] bg-[#F2EFE8]/60 p-6">
             <h2 className="font-serif text-lg font-medium text-[#14212B]">Related Sections</h2>
             <ul className="mt-3 space-y-2 text-sm text-[#0F5C5E]">
-              <li><Link to="/cv" className="hover:underline">Curriculum Vitae (HTML) →</Link></li>
               <li><Link to="/awards" className="hover:underline">Awards &amp; Recognition →</Link></li>
               <li><Link to="/publications" className="hover:underline">Research &amp; Publications →</Link></li>
               <li><Link to="/contact" className="hover:underline">Contact →</Link></li>
