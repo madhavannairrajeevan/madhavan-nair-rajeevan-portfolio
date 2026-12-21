@@ -565,7 +565,7 @@ app.get('/api/public/content', async (req, res) => {
   const pubType = typeof req.query.publicationType === 'string' ? req.query.publicationType.trim() : '';
   const author = typeof req.query.author === 'string' ? req.query.author.trim().toLowerCase() : '';
   const topic = typeof req.query.topic === 'string' ? req.query.topic.trim().toLowerCase() : '';
-  const limit = req.query.limit ? Math.min(Math.max(Number(req.query.limit) || 100, 1), 200) : 100;
+  const limit = req.query.limit ? Math.min(Math.max(Number(req.query.limit) || 100, 1), 500) : 100;
   const offset = req.query.offset ? Math.max(Number(req.query.offset) || 0, 0) : 0;
 
   const synthesizedResources = type === 'resource' ? buildSynthesizedAssetResources(db) : [];

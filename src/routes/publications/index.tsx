@@ -13,7 +13,7 @@ import {
 } from '../../pages/PublicationsPage';
 import type { ContentItem } from '../../shared/types';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 
 function asOptionalString(value: unknown): string | undefined {
   if (typeof value === 'string') {
@@ -75,7 +75,7 @@ export const Route = createFileRoute('/publications/')({
   loader: async ({ deps }): Promise<ResearchPublicationsData> => {
     const [researchRes, pubRes] = await Promise.all([
       api.getPublicContent({ type: 'research', limit: 50 }),
-      api.getPublicContent({ type: 'publication', limit: 200 }),
+      api.getPublicContent({ type: 'publication', limit: 500 }),
     ]);
 
     const visibleResearch = filterPublicItems(researchRes.items);
@@ -158,7 +158,12 @@ export const Route = createFileRoute('/publications/')({
         count,
       }));
 
-    const years = Array.from(new Set(allWritings.map(getItemYear).filter((y) => y > 0))).sort(
+    const tabYearSource =
+      deps.tab && deps.tab !== 'all'
+        ? allWritings.filter((i) => classifyWritingTab(i) === deps.tab)
+        : allWritings;
+
+    const years = Array.from(new Set(tabYearSource.map(getItemYear).filter((y) => y > 0))).sort(
       (a, b) => b - a
     );
 

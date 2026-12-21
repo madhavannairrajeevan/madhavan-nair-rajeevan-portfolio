@@ -240,7 +240,7 @@ export async function queryPublishedContentFromSupabase(params: {
       query = query.contains('tags', [params.topic.trim()]);
     }
 
-    const limit = Math.min(Math.max(params.limit ?? 100, 1), 200);
+    const limit = Math.min(Math.max(params.limit ?? 100, 1), 500);
     const offset = Math.max(params.offset ?? 0, 0);
 
     const { data, error, count } = await query

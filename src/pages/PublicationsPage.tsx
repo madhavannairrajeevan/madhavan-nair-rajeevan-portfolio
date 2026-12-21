@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Search, X } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { EditorialImage } from '../components/EditorialImage';
 import { api } from '../lib/api';
+import { formatDisplayDate } from '../lib/date';
 import type { ContentItem } from '../shared/types';
 
 export type WritingTab = 'all' | 'papers' | 'books';
@@ -76,22 +77,15 @@ export function PublicationsListPage({
     }
   }, [search.q]);
 
-  const pageSize = 10;
+  const pageSize = 20;
   const page = search.page ?? 1;
   const year = search.year || '';
   const activeTab: WritingTab = search.tab || 'all';
   const topic = search.topic || '';
   const { items, total, researchItems, researchAreas, tabCounts, years } = initialData;
 
-  const hasPublicationQuery = Boolean(
-    search.q || search.year || search.topic || search.author || search.page || (search.tab && search.tab !== 'all')
-  );
   const activeSection: ResearchSection =
-    search.section === 'programs' || search.section === 'publications'
-      ? search.section
-      : hasPublicationQuery
-        ? 'publications'
-        : 'programs';
+    search.section === 'programs' ? 'programs' : 'publications';
 
   const programAreas = Array.from(
     new Set(
@@ -184,22 +178,6 @@ export function PublicationsListPage({
         <button
           type="button"
           role="tab"
-          aria-selected={activeSection === 'programs'}
-          onClick={() => setSection('programs')}
-          className={`relative -mb-px px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
-            activeSection === 'programs'
-              ? 'border-[#0F5C5E] text-[#0F5C5E]'
-              : 'border-transparent text-[#4A5B68] hover:text-[#14212B]'
-          }`}
-        >
-          Research Programs{' '}
-          <span className="ml-1 font-mono text-xs tabular-nums text-[#4A5B68]">
-            ({researchItems.length})
-          </span>
-        </button>
-        <button
-          type="button"
-          role="tab"
           aria-selected={activeSection === 'publications'}
           onClick={() => setSection('publications')}
           className={`relative -mb-px px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
@@ -213,10 +191,26 @@ export function PublicationsListPage({
             ({tabCounts.all})
           </span>
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSection === 'programs'}
+          onClick={() => setSection('programs')}
+          className={`relative -mb-px px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+            activeSection === 'programs'
+              ? 'border-[#0F5C5E] text-[#0F5C5E]'
+              : 'border-transparent text-[#4A5B68] hover:text-[#14212B]'
+          }`}
+        >
+          Research Programmes{' '}
+          <span className="ml-1 font-mono text-xs tabular-nums text-[#4A5B68]">
+            ({researchItems.length})
+          </span>
+        </button>
       </div>
 
       {activeSection === 'programs' ? (
-        <section aria-label="Research Programs" className="mt-6">
+        <section aria-label="Research Programmes" className="mt-6">
           {programAreas.length > 0 && (
             <div className="mb-8 flex flex-wrap items-center gap-2">
               <button
@@ -270,13 +264,11 @@ export function PublicationsListPage({
                   className="grid gap-8 border-b border-[#E5E0D5] pb-12 lg:grid-cols-12 lg:items-start"
                 >
                   <div className="lg:col-span-5">
-                    <Link to="/research/$slug" params={{ slug: item.slug }} className="block">
-                      <EditorialImage
-                        src={item.research?.imageUrl}
-                        alt={item.title}
-                        aspectClass="aspect-[4/3]"
-                      />
-                    </Link>
+                    <EditorialImage
+                      src={item.research?.imageUrl}
+                      alt={`${item.title} — Research visual`}
+                      aspectClass="aspect-[4/3]"
+                    />
                   </div>
                   <div className="lg:col-span-7">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4A5B68]">
@@ -286,7 +278,7 @@ export function PublicationsListPage({
                       {item.research?.projectStatus && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span>{item.research.projectStatus}</span>
+                          <span>{item.research.projectStatus.replace('Program', 'Programme')}</span>
                         </>
                       )}
                       {item.research?.startDate && (
@@ -299,15 +291,16 @@ export function PublicationsListPage({
                       )}
                     </div>
                     <h2 className="mt-2 font-serif text-2xl font-medium leading-snug text-[#14212B] sm:text-3xl">
-                      <Link
-                        to="/research/$slug"
-                        params={{ slug: item.slug }}
-                        className="hover:text-[#0F5C5E]"
-                      >
-                        {item.title}
-                      </Link>
+                      {item.title}
                     </h2>
-                    <p className="mt-3 text-base leading-relaxed text-[#4A5B68]">{item.summary}</p>
+                    <div className="mt-3 space-y-3 text-sm leading-relaxed text-[#4A5B68]">
+                      {(item.body || item.summary)
+                        .split('\n\n')
+                        .filter(Boolean)
+                        .map((para, pIdx) => (
+                          <p key={pIdx}>{para}</p>
+                        ))}
+                    </div>
                     {item.research?.collaborators && item.research.collaborators.length > 0 && (
                       <p className="mt-4 text-xs text-[#4A5B68]">
                         <span className="font-medium text-[#14212B]">Key Collaborators: </span>
@@ -315,14 +308,19 @@ export function PublicationsListPage({
                       </p>
                     )}
                     <div className="mt-5">
-                      <Link
-                        to="/research/$slug"
-                        params={{ slug: item.slug }}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSearch({
+                            section: 'publications',
+                            topic: item.research?.researchArea || undefined,
+                          })
+                        }
                         className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F5C5E] hover:text-[#0B4648]"
                       >
-                        <span>Read program overview</span>
+                        <span>View related publications</span>
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </Link>
+                      </button>
                     </div>
                   </div>
                 </article>
@@ -673,7 +671,7 @@ export function PublicationDetailPage({
             <span className="font-medium text-[#0F5C5E]">Article &amp; Essay</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">
-              {(item.publishedAt || item.createdAt).slice(0, 10)}
+              {formatDisplayDate(item.publishedAt || item.createdAt)}
             </span>
             {areaLabel && (
               <>
