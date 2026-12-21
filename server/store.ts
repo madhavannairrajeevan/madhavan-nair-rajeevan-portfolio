@@ -117,7 +117,28 @@ export function createEmptyDatabase(): PortfolioDatabase {
 let cachedDb: PortfolioDatabase | null = null;
 let supabaseInitialized = false;
 let lastHydratedAt = 0;
+let inFlightHydration: Promise<void> | null = null;
 const SUPABASE_REFRESH_TTL_MS = 30000;
+const SUPABASE_HYDRATION_TIMEOUT_MS = 8000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return new Promise<T>((resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${ms}ms`));
+    }, ms);
+    promise.then(
+      (value) => {
+        if (timer) clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        if (timer) clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
 
 function ensureDirectories() {
   try {
@@ -139,24 +160,36 @@ export async function hydrateStoreFromSupabase(force = false): Promise<void> {
     return;
   }
 
-  const remote = await loadPortfolioStateFromSupabase();
-  if (remote && Array.isArray(remote.contentItems)) {
-    cachedDb = remote;
-    supabaseInitialized = true;
-    lastHydratedAt = Date.now();
+  if (inFlightHydration) {
+    await inFlightHydration;
     return;
   }
 
-  if (!supabaseInitialized) {
-    supabaseInitialized = true;
-    const initial = getDb();
-    await syncPortfolioStateToSupabase(initial);
-    const seededRemote = await loadPortfolioStateFromSupabase();
-    if (seededRemote && Array.isArray(seededRemote.contentItems)) {
-      cachedDb = seededRemote;
+  inFlightHydration = (async () => {
+    try {
+      const remote = await withTimeout(
+        loadPortfolioStateFromSupabase(),
+        SUPABASE_HYDRATION_TIMEOUT_MS,
+        'Supabase hydration'
+      );
+      if (remote && Array.isArray(remote.contentItems)) {
+        cachedDb = remote;
+        supabaseInitialized = true;
+        lastHydratedAt = Date.now();
+        return;
+      }
+
+      // Do NOT overwrite live Supabase with createEmptyDatabase() when a read returns null
+      // due to a transient error or empty response. Keep serving stale cache if present.
+      if (!supabaseInitialized) {
+        console.warn('[store] Supabase hydration returned no data; refusing to overwrite with empty defaults.');
+      }
+    } finally {
+      inFlightHydration = null;
     }
-    lastHydratedAt = Date.now();
-  }
+  })();
+
+  await inFlightHydration;
 }
 
 export function getDb(): PortfolioDatabase {

@@ -35,7 +35,7 @@
         "startDate": "2018",
         "endDate": "Ongoing",
         "projectStatus": "Active",
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-university-lecture.webp",
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-093.jpg",
         "relatedSlugs": [
           "climate-services-framework-societal-resilience-india"
         ]
@@ -72,7 +72,7 @@
         "startDate": "2015",
         "endDate": "2023",
         "projectStatus": "Institutional Program",
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-deep-ocean.webp",
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-cyclone-maha-arabian-sea.webp",
         "relatedSlugs": [
           "climate-services-framework-societal-resilience-india"
         ]
@@ -108,7 +108,7 @@
         "startDate": "2005",
         "endDate": "Ongoing",
         "projectStatus": "Active",
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-monsoon-radar.webp",
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-imd-radar.webp",
         "relatedSlugs": [
           "high-resolution-daily-gridded-rainfall-data-indian-region",
           "widespread-extreme-rainfall-events-central-india"
@@ -146,7 +146,7 @@
         "startDate": "1998",
         "endDate": "Ongoing",
         "projectStatus": "Active",
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-monsoon-atmosphere.webp",
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-monsoon-gpm.webp",
         "relatedSlugs": [
           "high-resolution-daily-gridded-rainfall-data-indian-region",
           "analysis-active-break-spells-indian-summer-monsoon"
@@ -7489,7 +7489,7 @@
       "createdAt": "2026-12-01T09:00:00+00:00",
       "updatedAt": "2026-12-01T09:00:00+00:00",
       "gallery": {
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-monsoon-atmosphere.webp",
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-monsoon-gpm.webp",
         "assetId": "ast-monsoon-atmosphere",
         "altText": "Deep layered southwest monsoon rain clouds moving across the misty ridges of the Western Ghats in India.",
         "caption": "Southwest monsoon atmospheric convection across the Western Ghats orographic barrier.",
@@ -7521,7 +7521,7 @@
       "createdAt": "2026-12-01T09:00:00+00:00",
       "updatedAt": "2026-12-01T09:00:00+00:00",
       "gallery": {
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-monsoon-radar.webp",
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-imd-radar.webp",
         "assetId": "ast-monsoon-radar",
         "altText": "White spherical Doppler weather radar dome mounted at an atmospheric observatory beneath monsoon skies.",
         "caption": "Observational radar instrumentation underpinning India’s operational monsoon and extreme-weather monitoring.",
@@ -7552,7 +7552,7 @@
       "createdAt": "2026-12-01T09:00:00+00:00",
       "updatedAt": "2026-12-01T09:00:00+00:00",
       "gallery": {
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-deep-ocean.webp",
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-cyclone-maha-arabian-sea.webp",
         "assetId": "ast-deep-ocean",
         "altText": "Oceanographic research vessel navigating deep teal waters of the Indian Ocean under a clear horizon.",
         "caption": "Ocean–atmosphere observation and India’s Deep Ocean Mission exploration horizon.",
@@ -8428,7 +8428,7 @@
           "Indian Institute of Tropical Meteorology (IITM)"
         ],
         "projectStatus": "Active",
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-monsoon-atmosphere.webp"
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-monsoon-gpm.webp"
       }
     },
     {
@@ -8525,7 +8525,7 @@
           "ISRO SHAR"
         ],
         "projectStatus": "Completed",
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-monsoon-radar.webp"
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-imd-radar.webp"
       }
     },
     {
@@ -8592,7 +8592,7 @@
           "NCPOR"
         ],
         "projectStatus": "Institutional Program",
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-deep-ocean.webp"
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-cyclone-maha-arabian-sea.webp"
       }
     },
     {

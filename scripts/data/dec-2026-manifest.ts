@@ -847,7 +847,7 @@ export const RESEARCH_PROGRAMS: ContentItem[] = [
       researchArea: 'Monsoon Variability & Prediction',
       collaborators: ['India Meteorological Department (IMD)', 'Indian Institute of Tropical Meteorology (IITM)'],
       projectStatus: 'Active',
-      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-monsoon-atmosphere.webp',
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-monsoon-gpm.webp',
     },
   },
   {
@@ -934,7 +934,7 @@ export const RESEARCH_PROGRAMS: ContentItem[] = [
       researchArea: 'Mesoscale & Atmospheric Forecasting',
       collaborators: ['National Atmospheric Research Laboratory (NARL)', 'ISRO SHAR'],
       projectStatus: 'Completed',
-      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-monsoon-radar.webp',
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-imd-radar.webp',
     },
   },
   {
@@ -992,7 +992,7 @@ export const RESEARCH_PROGRAMS: ContentItem[] = [
       researchArea: 'Development of Climate Services',
       collaborators: ['Ministry of Earth Sciences (MoES)', 'NIOT', 'INCOIS', 'NCPOR'],
       projectStatus: 'Institutional Program',
-      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-deep-ocean.webp',
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-res-cyclone-maha-arabian-sea.webp',
     },
   },
 ];
