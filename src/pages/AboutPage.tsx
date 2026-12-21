@@ -190,6 +190,7 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
           <div className="border border-[#E5E0D5] bg-[#F2EFE8]/60 p-6">
             <h2 className="font-serif text-lg font-medium text-[#14212B]">Related Sections</h2>
             <ul className="mt-3 space-y-2 text-sm text-[#0F5C5E]">
+              <li><Link to="/cv" className="hover:underline">Curriculum Vitae (HTML) →</Link></li>
               <li><Link to="/awards" className="hover:underline">Awards &amp; Recognition →</Link></li>
               <li><Link to="/publications" className="hover:underline">Research &amp; Publications →</Link></li>
               <li><Link to="/contact" className="hover:underline">Contact →</Link></li>
@@ -276,6 +277,82 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
           ))}
         </div>
       </section>
+
+      {/* Academic Activity & Ph.D. Supervision */}
+      {profile.academicActivity && (
+        <section className="mt-16 border-t border-[#E5E0D5] pt-14">
+          <p className="text-xs font-medium text-[#0F5C5E]">Research Guidance &amp; Mentorship</p>
+          <h2 className="mt-1 font-serif text-3xl font-medium text-[#14212B]">
+            Academic Activity
+          </h2>
+          <p className="mt-4 max-w-3xl text-base leading-[1.8] text-[#4A5B68]">
+            {profile.academicActivity.summary}
+          </p>
+
+          <div className="mt-6 grid grid-cols-3 gap-4 max-w-lg">
+            <div className="border border-[#E5E0D5] bg-white p-4">
+              <p className="font-serif text-2xl font-medium tabular-nums text-[#14212B]">
+                {profile.academicActivity.phdGuided}
+              </p>
+              <p className="mt-1 text-xs text-[#4A5B68]">Ph.D. Students</p>
+            </div>
+            <div className="border border-[#E5E0D5] bg-white p-4">
+              <p className="font-serif text-2xl font-medium tabular-nums text-[#14212B]">
+                {profile.academicActivity.mtechGuided}
+              </p>
+              <p className="mt-1 text-xs text-[#4A5B68]">M.Tech. Students</p>
+            </div>
+            <div className="border border-[#E5E0D5] bg-white p-4">
+              <p className="font-serif text-2xl font-medium tabular-nums text-[#14212B]">
+                {profile.academicActivity.mscGuided}
+              </p>
+              <p className="mt-1 text-xs text-[#4A5B68]">M.Sc. Students</p>
+            </div>
+          </div>
+
+          {profile.academicActivity.phdStudents.length > 0 && (
+            <div className="mt-8">
+              <h3 className="font-serif text-xl font-medium text-[#14212B]">
+                Ph.D. Students Completed
+              </h3>
+              <div className="mt-4 overflow-x-auto border border-[#E5E0D5] bg-white">
+                <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-[#E5E0D5] bg-[#F2EFE8]/60 text-xs font-medium text-[#4A5B68]">
+                      <th className="px-4 py-3 w-16">S. No.</th>
+                      <th className="px-4 py-3 w-40">Name</th>
+                      <th className="px-4 py-3 w-20">Year</th>
+                      <th className="px-4 py-3">Title of the Thesis</th>
+                      <th className="px-4 py-3 w-44">University</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E0D5]">
+                    {profile.academicActivity.phdStudents.map((student) => (
+                      <tr key={student.sNo} className="align-top">
+                        <td className="px-4 py-3.5 font-mono text-xs tabular-nums text-[#4A5B68]">
+                          {student.sNo}
+                        </td>
+                        <td className="px-4 py-3.5 font-medium text-[#14212B]">
+                          {student.name}
+                        </td>
+                        <td className="px-4 py-3.5 font-mono text-xs tabular-nums text-[#0F5C5E]">
+                          {student.year}
+                        </td>
+                        <td className="px-4 py-3.5 text-[#4A5B68] leading-relaxed">
+                          {student.thesisTitle}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-[#4A5B68]">
+                          {student.university}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

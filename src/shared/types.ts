@@ -287,6 +287,23 @@ export interface ScholarMetrics {
   asOfDate: string;
 }
 
+export interface PhdStudentRecord {
+  sNo: number;
+  name: string;
+  year: string;
+  thesisTitle: string;
+  university: string;
+}
+
+export interface AcademicActivity {
+  summary: string;
+  phdGuided: number;
+  mtechGuided: number;
+  mscGuided: number;
+  guideUniversities: string[];
+  phdStudents: PhdStudentRecord[];
+}
+
 export interface ProfileSettings {
   fullName: string;
   shortName: string;
@@ -312,6 +329,7 @@ export interface ProfileSettings {
   quotes?: ProfileQuote[];
   highlights?: ProfileHighlight[];
   scholarMetrics?: ScholarMetrics;
+  academicActivity?: AcademicActivity;
 }
 
 export interface RoutingSettings {
