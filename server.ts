@@ -373,6 +373,7 @@ app.get('/sitemap.xml', (req, res) => {
   const staticRoutes = [
     '/',
     '/about',
+    '/cv',
     '/publications',
     '/media',
     '/blog',

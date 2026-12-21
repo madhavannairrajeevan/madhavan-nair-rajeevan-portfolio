@@ -89,6 +89,7 @@ export function PrivacyNoticePage() {
 const CORE_ROUTES = [
   { to: '/', label: 'Home', desc: 'Portfolio overview, selected scholarship, and latest highlights' },
   { to: '/about', label: 'About & Biography', desc: 'Academic background and institutional leadership timeline' },
+  { to: '/cv', label: 'Curriculum Vitae', desc: 'Full searchable, print-friendly HTML CV with positions, contributions, and selected papers' },
   { to: '/publications', label: 'Research & Publications', desc: 'Research areas, peer-reviewed papers, and books' },
   { to: '/media', label: 'Media', desc: 'Recorded lectures, talks & events, and photo gallery grouped by event' },
   { to: '/blog', label: 'Blog', desc: 'Perspectives, dispatches, and notes on climate science and higher education' },

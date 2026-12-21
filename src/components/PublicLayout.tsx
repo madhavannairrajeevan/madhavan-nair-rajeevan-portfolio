@@ -66,7 +66,7 @@ export function PublicLayout({
       </a>
 
       {/* Strict 3-Column Header: equal left/right columns keep nav truly centered */}
-      <header className="sticky top-0 z-40 border-b border-[#E5E0D5] bg-[#FBF9F4]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-40 border-b border-[#E5E0D5] bg-[#FBF9F4]/95 backdrop-blur-sm print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6">
           {/* Column 1 (1fr): Single-line Brand Wordmark */}
           <div className="flex min-w-0 items-center justify-start">
@@ -283,7 +283,7 @@ export function PublicLayout({
       </main>
 
       {/* Editorial Footer */}
-      <footer className="mt-14 border-t border-[#E5E0D5] bg-[#F2EFE8]/70 sm:mt-20">
+      <footer className="mt-14 border-t border-[#E5E0D5] bg-[#F2EFE8]/70 sm:mt-20 print:hidden">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
           <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-12 md:gap-10">
             <div className="sm:col-span-2 md:col-span-5">
@@ -374,6 +374,7 @@ export function PublicLayout({
                 More
               </h2>
               <ul className="mt-4 space-y-2.5 text-sm text-[#14212B]">
+                <li><Link to="/cv" className="hover:text-[#0F5C5E]">Curriculum Vitae</Link></li>
                 <li><Link to="/articles" className="hover:text-[#0F5C5E]">Articles &amp; Press</Link></li>
                 <li><Link to="/awards" className="hover:text-[#0F5C5E]">Awards &amp; Recognition</Link></li>
                 <li><Link to="/resources" className="hover:text-[#0F5C5E]">Resources</Link></li>
