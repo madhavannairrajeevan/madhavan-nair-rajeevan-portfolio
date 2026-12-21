@@ -87,11 +87,11 @@ export const Route = createRootRoute({
     return {
       meta,
       links: [
-        {
-          rel: 'icon',
-          type: 'image/svg+xml',
-          href: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="%230F5C5E"/><text x="16" y="22" font-size="16" text-anchor="middle" fill="white" font-family="serif">R</text></svg>',
-        },
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'icon', type: 'image/png', href: '/favicon-48x48.png', sizes: '48x48' },
+        { rel: 'icon', type: 'image/png', href: '/favicon-96x96.png', sizes: '96x96' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
         { rel: 'stylesheet', href: appCss },
         ...(supabaseOrigin
           ? [{ rel: 'preconnect', href: supabaseOrigin, crossOrigin: 'anonymous' as const }]
