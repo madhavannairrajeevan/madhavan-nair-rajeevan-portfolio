@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { ConnectSidebar } from '../components/connect/ConnectSidebar';
+import { FeedbackForm } from '../components/connect/FeedbackForm';
 import { GeneralEnquiryForm } from '../components/connect/GeneralEnquiryForm';
 import {
   MeetingRequestForm,
@@ -8,7 +9,7 @@ import {
 } from '../components/connect/MeetingRequestForm';
 import type { ProfileSettings } from '../shared/types';
 
-type ConnectTab = 'meeting' | 'enquiry';
+export type ConnectTab = 'meeting' | 'enquiry' | 'feedback';
 
 const RECEIPT_STORAGE_KEY = 'mnr_connect_receipt_state';
 
@@ -16,6 +17,7 @@ interface StoredReceiptState {
   activeTab: ConnectTab;
   meeting: ConnectReceipt | null;
   enquiry: ConnectReceipt | null;
+  feedback: ConnectReceipt | null;
 }
 
 function readStoredReceipts(): StoredReceiptState | null {
@@ -24,10 +26,15 @@ function readStoredReceipts(): StoredReceiptState | null {
     const raw = window.localStorage.getItem(RECEIPT_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StoredReceiptState>;
+    const tab: ConnectTab =
+      parsed.activeTab === 'enquiry' || parsed.activeTab === 'feedback'
+        ? parsed.activeTab
+        : 'meeting';
     return {
-      activeTab: parsed.activeTab === 'enquiry' ? 'enquiry' : 'meeting',
+      activeTab: tab,
       meeting: parsed.meeting?.referenceCode ? parsed.meeting : null,
       enquiry: parsed.enquiry?.referenceCode ? parsed.enquiry : null,
+      feedback: parsed.feedback?.referenceCode ? parsed.feedback : null,
     };
   } catch {
     return null;
@@ -37,7 +44,7 @@ function readStoredReceipts(): StoredReceiptState | null {
 function writeStoredReceipts(state: StoredReceiptState) {
   if (typeof window === 'undefined') return;
   try {
-    if (!state.meeting && !state.enquiry) {
+    if (!state.meeting && !state.enquiry && !state.feedback) {
       window.localStorage.removeItem(RECEIPT_STORAGE_KEY);
       return;
     }
@@ -47,25 +54,42 @@ function writeStoredReceipts(state: StoredReceiptState) {
   }
 }
 
-export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
-  const [activeTab, setActiveTab] = useState<ConnectTab>('meeting');
+export function ConnectPage({
+  profile,
+  requestedTab,
+}: {
+  profile?: ProfileSettings;
+  requestedTab?: ConnectTab;
+}) {
+  const [activeTab, setActiveTab] = useState<ConnectTab>(requestedTab ?? 'meeting');
   const [receipts, setReceipts] = useState<{
     meeting: ConnectReceipt | null;
     enquiry: ConnectReceipt | null;
-  }>({ meeting: null, enquiry: null });
+    feedback: ConnectReceipt | null;
+  }>({ meeting: null, enquiry: null, feedback: null });
   const [formKey, setFormKey] = useState(0);
 
   useEffect(() => {
     const stored = readStoredReceipts();
     if (stored) {
-      setActiveTab(stored.activeTab);
-      setReceipts({ meeting: stored.meeting, enquiry: stored.enquiry });
+      setActiveTab(requestedTab ?? stored.activeTab);
+      setReceipts({
+        meeting: stored.meeting,
+        enquiry: stored.enquiry,
+        feedback: stored.feedback,
+      });
+    } else if (requestedTab) {
+      setActiveTab(requestedTab);
     }
-  }, []);
+  }, [requestedTab]);
 
   const persistState = (
     nextTab: ConnectTab,
-    nextReceipts: { meeting: ConnectReceipt | null; enquiry: ConnectReceipt | null }
+    nextReceipts: {
+      meeting: ConnectReceipt | null;
+      enquiry: ConnectReceipt | null;
+      feedback: ConnectReceipt | null;
+    }
   ) => {
     setActiveTab(nextTab);
     setReceipts(nextReceipts);
@@ -73,7 +97,7 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
   };
 
   const handleSuccess = (nextReceipt: ConnectReceipt) => {
-    const tabKey: ConnectTab = nextReceipt.type === 'enquiry' ? 'enquiry' : 'meeting';
+    const tabKey: ConnectTab = nextReceipt.type;
     const nextReceipts = {
       ...receipts,
       [tabKey]: nextReceipt,
@@ -141,6 +165,19 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
             >
               General Enquiry
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'feedback'}
+              onClick={() => persistState('feedback', receipts)}
+              className={`px-4 py-2.5 text-center text-sm font-medium transition-colors sm:py-2 sm:whitespace-nowrap ${
+                activeTab === 'feedback'
+                  ? 'bg-white text-[#14212B] shadow-xs'
+                  : 'text-[#4A5B68] hover:text-[#14212B]'
+              }`}
+            >
+              Feedback &amp; Questions
+            </button>
           </div>
 
           {activeReceipt ? (
@@ -154,7 +191,9 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
                   <p className="text-xs font-medium text-[#0F5C5E]">
                     {activeReceipt.type === 'meeting'
                       ? 'Meeting Request Logged'
-                      : 'Enquiry Received'}
+                      : activeReceipt.type === 'feedback'
+                        ? 'Feedback / Question Received'
+                        : 'Enquiry Received'}
                   </p>
                   <h2 className="mt-1 font-serif text-2xl font-medium text-[#14212B]">
                     Reference:{' '}
@@ -179,6 +218,8 @@ export function ConnectPage({ profile }: { profile?: ProfileSettings }) {
             </div>
           ) : activeTab === 'meeting' ? (
             <MeetingRequestForm key={`mtg-${formKey}`} onSuccess={handleSuccess} />
+          ) : activeTab === 'feedback' ? (
+            <FeedbackForm key={`fb-${formKey}`} onSuccess={handleSuccess} />
           ) : (
             <GeneralEnquiryForm key={`enq-${formKey}`} onSuccess={handleSuccess} />
           )}

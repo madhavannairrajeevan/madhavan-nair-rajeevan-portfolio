@@ -5,7 +5,7 @@ import { validateMeetingRequest } from '../../shared/validation';
 import type { MeetingMode, PreferredSlot } from '../../shared/types';
 
 export interface ConnectReceipt {
-  type: 'meeting' | 'enquiry';
+  type: 'meeting' | 'enquiry' | 'feedback';
   referenceCode: string;
   status: string;
   acknowledgement: string;

@@ -378,6 +378,7 @@ export function PublicLayout({
                 <li><Link to="/awards" className="hover:text-[#0F5C5E]">Awards &amp; Recognition</Link></li>
                 <li><Link to="/resources" className="hover:text-[#0F5C5E]">Resources</Link></li>
                 <li><Link to="/contact" className="hover:text-[#0F5C5E]">Contact &amp; Request a Meeting</Link></li>
+                <li><Link to="/contact" search={{ tab: 'feedback' }} className="hover:text-[#0F5C5E]">Feedback &amp; Questions</Link></li>
               </ul>
             </div>
           </div>

@@ -460,13 +460,20 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
               office before confirmation.
             </p>
           </div>
-          <div className="mt-6 shrink-0 lg:mt-0">
+          <div className="mt-6 flex flex-col gap-3 shrink-0 sm:flex-row lg:mt-0">
             <Link
               to="/contact"
               className="inline-flex w-full items-center justify-center gap-2 bg-[#0F5C5E] px-6 py-3 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#0B4648] sm:w-auto"
             >
               <span>Contact the Office</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/contact"
+              search={{ tab: 'feedback' }}
+              className="inline-flex w-full items-center justify-center gap-2 border border-[#14212B]/25 bg-white px-5 py-3 text-sm font-medium text-[#14212B] whitespace-nowrap transition-colors hover:border-[#0F5C5E] hover:text-[#0F5C5E] sm:w-auto"
+            >
+              <span>Feedback &amp; Questions</span>
             </Link>
           </div>
         </div>
