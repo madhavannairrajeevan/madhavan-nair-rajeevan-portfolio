@@ -85,10 +85,7 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
         {/* Margin Rail (shown first on mobile/tablet so portrait & CV are immediately visible) */}
         <aside className="order-first space-y-6 sm:space-y-8 lg:order-none lg:col-span-4">
           <EditorialImage
-            src={
-              profile.portraitUrl ||
-              (profile.portraitAssetId ? `/api/assets/${profile.portraitAssetId}` : null)
-            }
+            src="https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-official-portrait-s20.jpg"
             fallbackSrc="https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-official-portrait.jpg"
             alt={`Portrait of ${profile.fullName}`}
             aspectClass="aspect-square w-full"
