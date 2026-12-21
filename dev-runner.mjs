@@ -7,9 +7,28 @@ const apiPort = String(process.env.API_PORT || 3001);
 const tsxCli = path.resolve(import.meta.dirname, 'node_modules/tsx/dist/cli.mjs');
 const viteCli = path.resolve(import.meta.dirname, 'node_modules/vite/bin/vite.js');
 
+const useLiveSupabase = process.env.USE_LIVE_SUPABASE === 'true';
+
 const sharedEnv = {
   ...process.env,
   API_PORT: apiPort,
+  API_BASE_URL: `http://127.0.0.1:${apiPort}`,
+  APP_URL: `http://localhost:${ssrPort}`,
+  SITE_URL: `http://localhost:${ssrPort}`,
+  ...(useLiveSupabase
+    ? {}
+    : {
+        SUPABASE_URL: ' ',
+        SUPABASE_SECRET_KEY: ' ',
+        SUPABASE_SERVICE_ROLE_KEY: ' ',
+        SUPABASE_PUBLISHABLE_KEY: ' ',
+        SUPABASE_ANON_KEY: ' ',
+        RESEND_API_KEY: ' ',
+        SMTP_HOST: ' ',
+        SMTP_PORT: ' ',
+        SMTP_USER: ' ',
+        SMTP_PASS: ' ',
+      }),
 };
 
 const apiProc = spawn(process.execPath, [tsxCli, 'server.ts'], {
