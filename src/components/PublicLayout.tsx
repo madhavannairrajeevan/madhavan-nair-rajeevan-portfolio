@@ -74,7 +74,7 @@ export function PublicLayout({
               to="/"
               className="truncate font-serif text-base font-semibold tracking-tight text-[#14212B] transition-colors hover:text-[#0F5C5E] sm:text-lg lg:whitespace-nowrap lg:shrink-0"
             >
-              Dr. Madhavan Nair Rajeevan
+              Dr. M. N. Rajeevan
             </Link>
           </div>
 
@@ -351,7 +351,7 @@ export function PublicLayout({
                   to="/contact"
                   className="underline decoration-[#E5E0D5] underline-offset-4 hover:text-[#0F5C5E] hover:decoration-[#0F5C5E]"
                 >
-                  Office Enquiries
+                  Contact
                 </Link>
               </div>
             </div>
@@ -371,13 +371,13 @@ export function PublicLayout({
 
             <div className="md:col-span-4">
               <h2 className="font-sans text-xs font-semibold tracking-wider text-[#4A5B68]">
-                Archive &amp; Governance
+                More
               </h2>
               <ul className="mt-4 space-y-2.5 text-sm text-[#14212B]">
                 <li><Link to="/articles" className="hover:text-[#0F5C5E]">Articles &amp; Press</Link></li>
                 <li><Link to="/awards" className="hover:text-[#0F5C5E]">Awards &amp; Recognition</Link></li>
                 <li><Link to="/resources" className="hover:text-[#0F5C5E]">Resources</Link></li>
-                <li><Link to="/contact" className="hover:text-[#0F5C5E]">Contact &amp; Request a Meeting</Link></li>
+                <li><Link to="/contact" className="hover:text-[#0F5C5E]">Contact</Link></li>
                 <li><Link to="/contact" search={{ tab: 'feedback' }} className="hover:text-[#0F5C5E]">Feedback &amp; Questions</Link></li>
               </ul>
             </div>

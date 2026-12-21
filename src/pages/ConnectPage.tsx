@@ -123,11 +123,11 @@ export function ConnectPage({
           Office of {profile?.fullName || 'Dr. Madhavan Nair Rajeevan'}
         </p>
         <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight text-[#14212B] sm:text-5xl">
-          Contact &amp; Request a Time Slot
+          Contact
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#4A5B68]">
           Coordinate academic discussions, institutional collaborations, keynote invitations, or
-          general correspondence with the Vice Chancellor’s Office.
+          general correspondence with the Vice-Chancellor’s Office.
         </p>
       </div>
 

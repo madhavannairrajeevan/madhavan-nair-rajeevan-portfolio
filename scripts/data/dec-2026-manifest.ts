@@ -2101,9 +2101,125 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       category: 'Institutional Leadership',
     },
   },
+  'gal-mnr-025': {
+    title: 'Chairing the MoES Programme Advisory and Monitoring Committee (PAMC-AS) Meeting',
+    summary:
+      'Chairing the Ministry of Earth Sciences (MoES) Programme Advisory and Monitoring Committee for Atmospheric Sciences (PAMC-AS) meeting.',
+    gallery: {
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-025.jpg',
+      altText: 'Chairing the MoES Programme Advisory and Monitoring Committee (PAMC-AS) meeting.',
+      caption:
+        'Chairing the Ministry of Earth Sciences (MoES) Programme Advisory and Monitoring Committee (PAMC-AS) meeting.',
+      category: 'Institutional Leadership',
+    },
+  },
+  'gal-mnr-031': {
+    title: 'Felicitating Prof. Madhav Gadgil at IITM, Pune',
+    summary:
+      'Felicitating Prof. Madhav Gadgil at the Indian Institute of Tropical Meteorology (IITM), Pune.',
+    gallery: {
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-031.jpg',
+      altText: 'Felicitating Prof. Madhav Gadgil at IITM, Pune.',
+      caption:
+        'Felicitating Prof. Madhav Gadgil at the Indian Institute of Tropical Meteorology (IITM), Pune.',
+      category: 'Scientific Conferences',
+      location: 'IITM, Pune',
+    },
+  },
+  'gal-mnr-035': {
+    title: 'Inauguration of Atal Bhavan, CMLRE',
+    summary:
+      'Inauguration of Atal Bhavan at the Centre for Marine Living Resources and Ecology (CMLRE).',
+    gallery: {
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-035.jpg',
+      altText: 'Inauguration of Atal Bhavan at CMLRE.',
+      caption:
+        'Inauguration of Atal Bhavan at the Centre for Marine Living Resources and Ecology (CMLRE).',
+      category: 'Field & Ocean Science',
+    },
+  },
+  'gal-mnr-058': {
+    title: 'Speaking at the Special Symposium on Prof. Sulochana Gadgil at IITM, Pune',
+    summary:
+      'Speaking at the special symposium honouring Prof. Sulochana Gadgil at the Indian Institute of Tropical Meteorology (IITM), Pune.',
+    gallery: {
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-058.jpg',
+      altText: 'Speaking at the special symposium on Prof. Sulochana Gadgil at IITM, Pune.',
+      caption:
+        'Speaking at the special symposium honouring Prof. Sulochana Gadgil at the Indian Institute of Tropical Meteorology (IITM), Pune.',
+      category: 'Scientific Conferences',
+      location: 'Pune, India',
+    },
+  },
+  'gal-mnr-061': {
+    title: 'With Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences (MoES)',
+    summary: 'With Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences (MoES).',
+    gallery: {
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-061.jpg',
+      altText: 'With Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences.',
+      caption: 'With Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences (MoES).',
+      category: 'Institutional Leadership',
+    },
+  },
+  'gal-mnr-062': {
+    title: 'Reviewing Ministry of Earth Sciences (MoES) Programmes with Dr. Harsh Vardhan',
+    summary: 'Reviewing Ministry of Earth Sciences (MoES) programmes with Union Minister Dr. Harsh Vardhan.',
+    gallery: {
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-062.jpg',
+      altText: 'Reviewing Ministry of Earth Sciences programmes with Dr. Harsh Vardhan.',
+      caption: 'Reviewing Ministry of Earth Sciences (MoES) programmes with Union Minister Dr. Harsh Vardhan.',
+      category: 'Institutional Leadership',
+    },
+  },
+  'gal-mnr-073': {
+    title: 'With the Hon. Prime Minister during the 150th Anniversary of IMD',
+    summary:
+      'With the Hon. Prime Minister during the 150th anniversary celebrations of the India Meteorological Department (IMD).',
+    gallery: {
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-073.jpg',
+      altText: 'With the Hon. Prime Minister during the 150th anniversary of IMD.',
+      caption:
+        'With the Hon. Prime Minister during the 150th anniversary celebrations of the India Meteorological Department (IMD).',
+      category: 'Institutional Leadership',
+    },
+  },
+  'gal-mnr-074': {
+    title: 'With the MoES Programme Advisory Committee (PAMC-AS) Team at Atria University',
+    summary:
+      'With the Ministry of Earth Sciences (MoES) Programme Advisory and Monitoring Committee (PAMC-AS) team at Atria University.',
+    gallery: {
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-074.jpg',
+      altText: 'With the MoES PAMC-AS team at Atria University.',
+      caption:
+        'With the Ministry of Earth Sciences (MoES) Programme Advisory and Monitoring Committee (PAMC-AS) team at Atria University.',
+      category: 'Institutional Leadership',
+    },
+  },
+  'gal-mnr-075': {
+    title: 'With Prince Charles during his visit to the India Meteorological Department (IMD)',
+    summary: 'With Prince Charles during his visit to the India Meteorological Department (IMD).',
+    gallery: {
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-075.jpg',
+      altText: 'With Prince Charles during his visit to the India Meteorological Department.',
+      caption: 'With Prince Charles during his visit to the India Meteorological Department (IMD).',
+      category: 'Institutional Leadership',
+    },
+  },
+  'gal-official-portrait': {
+    title: 'Vice-Chancellor Official Portrait — Atria University',
+    summary: 'Dr. Madhavan Nair Rajeevan, Vice-Chancellor of Atria University, Bengaluru.',
+    gallery: {
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-official-portrait.jpg',
+      altText: 'Official portrait of Dr. Madhavan Nair Rajeevan, Vice-Chancellor of Atria University.',
+      caption: 'Dr. Madhavan Nair Rajeevan, Vice-Chancellor of Atria University, Bengaluru.',
+      category: 'Institutional Leadership',
+      capturedDate: '2025',
+      location: 'Atria University, Bengaluru',
+    },
+  },
 };
 
-// Section 9: Proofread updates for existing videos & assessment monograph categorization
+// Section 9: Proofread updates for existing videos, resources, talks & assessment monograph categorization
 export const VIDEO_AND_MISC_UPDATES: Record<string, Partial<ContentItem>> = {
   'med-yt-23': {
     title: 'NSSS 2024 — Public Lecture by Prof. M. Rajeevan: “Impacts of Climate Change on Indian Monsoons”',
@@ -2114,6 +2230,34 @@ export const VIDEO_AND_MISC_UPDATES: Record<string, Partial<ContentItem>> = {
     title: 'Interview on cloud seeding in Delhi (India Today)',
     summary:
       'Television interview discussing scientific assessment, physical constraints, and limited efficacy of cloud seeding for urban air pollution in Delhi.',
+  },
+  'med-yt-08': {
+    title: 'CFC in conversation with Dr. M. N. Rajeevan, Former Secretary, Ministry of Earth Sciences (MoES) on World Meteorological Day (2023)',
+  },
+  'med-yt-12': {
+    title: "Dr. Madhavan Nair Rajeevan (Ministry of Earth Sciences) — India's Scientific Glory",
+  },
+  'med-yt-17': {
+    title: "In Conversation: Dr. Madhavan Nair Rajeevan, Secretary, Ministry of Earth Sciences (MoES), on India's Deep Ocean Mission",
+  },
+  'rsc-ppt-027': {
+    title: 'Present Scientific Programmes and New Initiatives — IISc Earth Science Department',
+  },
+  'rsc-ppt-032': {
+    title: 'Weather and Climate Prediction Programme',
+  },
+  'talk-atria-convocation': {
+    body: 'Vice-Chancellor’s institutional address highlighting project-based STEM learning, climate sustainability research, and community responsibility.',
+    talkEvent: {
+      eventName: 'Atria University Academic Conclave',
+      eventDate: '2026-08-11',
+      venue: 'Atria University Campus, Bengaluru',
+      eventType: 'Institutional Event',
+      role: 'Vice-Chancellor & Host',
+    },
+  },
+  'talk-ims-keynote': {
+    summary: 'Keynote address on bridging dynamical earth-system modelling with district-level climate advisories.',
   },
   'pub-assessment-climate-2020': {
     writingType: 'Paper',

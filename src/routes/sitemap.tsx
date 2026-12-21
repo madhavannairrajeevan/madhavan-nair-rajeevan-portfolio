@@ -8,7 +8,7 @@ export const Route = createFileRoute('/sitemap')({
   loader: async () => {
     const [resR, resP] = await Promise.all([
       api.getPublicContent({ type: 'research' }),
-      api.getPublicContent({ type: 'publication' }),
+      api.getPublicContent({ type: 'publication', limit: 500 }),
     ]);
     return {
       research: filterPublicItems(resR.items),
@@ -19,7 +19,7 @@ export const Route = createFileRoute('/sitemap')({
     buildRouteHead({
       title: 'Sitemap — Dr. Madhavan Nair Rajeevan',
       description:
-        'Complete directory of public sections, research programs, and published academic works on the portfolio of Dr. Madhavan Nair Rajeevan.',
+        'Complete directory of public sections, research programmes, and published academic works on the portfolio of Dr. Madhavan Nair Rajeevan.',
       path: '/sitemap',
     }),
   component: SitemapRouteComponent,

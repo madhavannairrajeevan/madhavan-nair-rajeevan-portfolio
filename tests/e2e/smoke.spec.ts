@@ -21,7 +21,7 @@ const REDIRECT_CASES = [
   { from: '/connect', expectedUrl: /\/contact/ },
   {
     from: '/blog/cloud-atlas-how-indian-monsoon-is-changing',
-    expectedUrl: /\/media\/cloud-atlas-how-indian-monsoon-is-changing/,
+    expectedUrl: /\/articles\/cloud-atlas-how-indian-monsoon-is-changing/,
   },
 ];
 
@@ -41,7 +41,7 @@ test.describe('Public routes, redirects, SEO, and verification hygiene', () => {
       expect(response?.status()).toBe(200);
       await expect(page.locator('main#main-content')).toBeVisible();
       await expect(page.locator('h1').first()).toBeVisible();
-      await expect(page.getByRole('banner')).toContainText('Dr. Madhavan Nair Rajeevan');
+      await expect(page.getByRole('banner')).toContainText('Dr. M. N. Rajeevan');
     });
   }
 
@@ -73,10 +73,9 @@ test.describe('Public routes, redirects, SEO, and verification hygiene', () => {
     await expect(menu).toBeVisible();
     const items = menu.getByRole('menuitem');
     await expect(items).toHaveCount(3);
-    await expect(items.nth(0)).toContainText('Articles & Essays');
-    await expect(items.nth(0)).toContainText('Commentary, opinion pieces & technical prose');
+    await expect(items.nth(0)).toContainText('Articles & Press');
     await expect(items.nth(1)).toContainText('Awards & Recognition');
-    await expect(items.nth(1)).toContainText('Science academy fellowships & honors');
+    await expect(items.nth(1)).toContainText('Science academy fellowships & honours');
     await expect(items.nth(2)).toContainText('Resources');
     await expect(items.nth(2)).toContainText('Presentations, reports, briefings & guides');
 
@@ -109,7 +108,7 @@ test.describe('Public routes, redirects, SEO, and verification hygiene', () => {
     const mobileArchiveBtn = mobileNav.getByRole('button', { name: 'Archive' });
     await expect(mobileArchiveBtn).toBeVisible();
     await mobileArchiveBtn.click();
-    await expect(mobileNav.getByRole('link', { name: /Articles & Essays/ })).toBeVisible();
+    await expect(mobileNav.getByRole('link', { name: /Articles & Press/ })).toBeVisible();
     await expect(mobileNav.getByRole('link', { name: /Awards & Recognition/ })).toBeVisible();
     await expect(mobileNav.getByRole('link', { name: /Resources/ })).toBeVisible();
   });
@@ -121,7 +120,7 @@ test.describe('Public routes, redirects, SEO, and verification hygiene', () => {
     const areaGroup = page.getByRole('group', { name: 'Research areas' });
     await expect(areaGroup).toBeVisible();
     await expect(areaGroup.getByRole('button', { name: 'All' })).toBeVisible();
-    await expect(areaGroup.getByRole('button', { name: 'Monsoon Dynamics & Prediction' })).toBeVisible();
+    await expect(areaGroup.getByRole('button', { name: 'Monsoon Variability & Prediction' })).toBeVisible();
     await expect(page.locator('#pub-type')).toBeVisible();
     await expect(page.locator('#pub-type')).toContainText('Papers');
     await expect(page.locator('#pub-type')).toContainText('Books');
@@ -139,6 +138,15 @@ test.describe('Public routes, redirects, SEO, and verification hygiene', () => {
       'From Forecasts to Resilience: Confronting the Himalayan Flood Crisis'
     );
     await expect(page.getByRole('tab', { name: /Articles & Essays/ })).toHaveCount(0);
+  });
+
+  test('contact page supports Feedback & Questions tab via query param', async ({ page }) => {
+    await page.goto('/contact?tab=feedback', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('tab', { name: 'Feedback & Questions' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(page.locator('#fb-type')).toBeVisible();
   });
 
   test('blog posts appear on /blog and no longer appear on /publications', async ({ page }) => {

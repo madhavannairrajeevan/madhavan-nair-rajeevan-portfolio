@@ -117,7 +117,7 @@ export function MeetingRequestForm({
     >
       <div className="border border-[#E5E0D5] bg-[#FBF9F4] p-4 text-xs leading-relaxed text-[#4A5B68]">
         <strong className="font-semibold text-[#14212B]">Important notice:</strong> Submitting
-        this form records a meeting request with the Vice Chancellor’s Office and does{' '}
+        this form records a meeting request with the Vice-Chancellor’s Office and does{' '}
         <strong className="font-semibold text-[#14212B]">not</strong> automatically confirm an
         appointment. The Personal Assistant or office coordinator will review availability and
         respond directly to confirm or propose an alternative time.
@@ -413,7 +413,7 @@ export function MeetingRequestForm({
             className="mt-0.5 h-4 w-4 accent-[#0F5C5E]"
           />
           <span>
-            I acknowledge the Privacy Notice and consent to the Vice Chancellor’s Office storing
+            I acknowledge the Privacy Notice and consent to the Vice-Chancellor’s Office storing
             and reviewing these contact and scheduling details solely to process and respond to my
             meeting request. *
           </span>

@@ -191,7 +191,7 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
             <ul className="mt-3 space-y-2 text-sm text-[#0F5C5E]">
               <li><Link to="/awards" className="hover:underline">Awards &amp; Recognition →</Link></li>
               <li><Link to="/publications" className="hover:underline">Research &amp; Publications →</Link></li>
-              <li><Link to="/contact" className="hover:underline">Contact &amp; Office Enquiries →</Link></li>
+              <li><Link to="/contact" className="hover:underline">Contact →</Link></li>
             </ul>
           </div>
         </aside>

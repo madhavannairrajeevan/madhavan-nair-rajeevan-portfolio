@@ -12,7 +12,7 @@ export const PERSON_JSON_LD: Record<string, unknown> = {
   '@type': 'Person',
   name: 'Dr. Madhavan Nair Rajeevan',
   alternateName: 'M. N. Rajeevan',
-  jobTitle: 'Vice Chancellor',
+  jobTitle: 'Vice-Chancellor',
   affiliation: {
     '@type': 'Organization',
     name: 'Atria University',

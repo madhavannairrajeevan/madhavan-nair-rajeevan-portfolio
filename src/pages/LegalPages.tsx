@@ -16,8 +16,8 @@ export function PrivacyNoticePage() {
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#4A5B68]">
           This notice explains how information submitted through the official academic portfolio of
-          Dr. Madhavan Nair Rajeevan is collected, safeguarded, and handled by the Vice
-          Chancellor’s office.
+          Dr. Madhavan Nair Rajeevan is collected, safeguarded, and handled by the Vice-Chancellor’s
+          Office.
         </p>
       </div>
 
@@ -27,7 +27,7 @@ export function PrivacyNoticePage() {
             1. Information We Collect
           </h2>
           <p className="mt-3">
-            Browsing public portfolio pages—including biography, research programs, publications,
+            Browsing public portfolio pages—including biography, research programmes, publications,
             articles, media, talks, awards, resources, and the photo gallery—does not require an
             account or submission of personal information.
           </p>
@@ -46,8 +46,8 @@ export function PrivacyNoticePage() {
           <p className="mt-3">
             Submitted details are used solely to review, schedule, or respond to your academic,
             institutional, speaking, or media enquiry. Incoming requests are confidential and
-            accessible only to authorized Office of the Vice Chancellor personnel (such as the
-            Personal Assistant / Coordinator, designated Vice Chancellor viewer, and authorized
+            accessible only to authorized Office of the Vice-Chancellor personnel (such as the
+            Personal Assistant / Coordinator, designated Vice-Chancellor viewer, and authorized
             Super Administrator) via role-restricted access controls.
           </p>
           <p className="mt-3">
@@ -76,7 +76,7 @@ export function PrivacyNoticePage() {
             official correspondence and scheduling records. To request correction or deletion of a
             previous submission, please write through the{' '}
             <Link to="/contact" className="font-medium text-[#0F5C5E] underline underline-offset-4">
-              Contact &amp; Office Enquiries
+              Contact
             </Link>{' '}
             page referencing your confirmation code.
           </p>
@@ -95,7 +95,7 @@ const CORE_ROUTES = [
   { to: '/articles', label: 'Articles & Press', desc: 'Published articles, commentary, opinion pieces, and interviews' },
   { to: '/awards', label: 'Awards & Recognition', desc: 'Science academy fellowships, national honours, and medals' },
   { to: '/resources', label: 'Resources', desc: 'Downloadable presentations, reports, and approved reference guides' },
-  { to: '/contact', label: 'Contact & Request a Time Slot', desc: 'Meeting requests, general enquiries, feedback & questions, and office contact' },
+  { to: '/contact', label: 'Contact', desc: 'Meeting requests, general enquiries, feedback & questions, and office contact' },
   { to: '/privacy', label: 'Privacy Notice', desc: 'Data handling, confidentiality, and governance standards' },
 ] as const;
 

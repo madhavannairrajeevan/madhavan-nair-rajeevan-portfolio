@@ -19,7 +19,7 @@ export function ConnectSidebar({ profile }: { profile?: ProfileSettings }) {
             <div className="py-3">
               <dt className="text-xs text-[#4A5B68]">Office</dt>
               <dd className="mt-0.5 text-[#14212B]">
-                Office of the Vice Chancellor, {officeLine}
+                Office of the Vice-Chancellor, {officeLine}
               </dd>
             </div>
           )}
@@ -47,7 +47,7 @@ export function ConnectSidebar({ profile }: { profile?: ProfileSettings }) {
           <div className="py-3">
             <dt className="text-xs text-[#4A5B68]">Review Process</dt>
             <dd className="mt-0.5 text-xs leading-relaxed text-[#4A5B68]">
-              Meeting requests are routed to the designated Personal Assistant or Vice Chancellor
+              Meeting requests are routed to the designated Personal Assistant or Vice-Chancellor
               inbox configured by the office administrator. Confirmations are issued only after
               manual calendar review.
             </dd>

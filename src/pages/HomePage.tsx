@@ -450,7 +450,7 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
       <section className="mx-auto mt-16 max-w-6xl px-5 sm:px-8">
         <div className="border border-[#E5E0D5] bg-[#F2EFE8]/80 px-6 py-10 sm:px-10 lg:flex lg:items-center lg:justify-between lg:gap-10">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium text-[#0F5C5E]">Office of the Vice Chancellor</p>
+            <p className="text-xs font-medium text-[#0F5C5E]">Office of the Vice-Chancellor</p>
             <h2 className="mt-2 font-serif text-2xl font-medium text-[#14212B] sm:text-3xl">
               Academic Enquiries &amp; Meeting Requests
             </h2>

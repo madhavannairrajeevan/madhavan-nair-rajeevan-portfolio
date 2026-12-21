@@ -165,6 +165,22 @@ function applyAllUpdates(db: PortfolioDatabase): { nextDb: PortfolioDatabase; re
     p.shortName = 'Dr. M. N. Rajeevan';
     report.profileChanges.push('shortName: normalized to short logo form "Dr. M. N. Rajeevan"');
   }
+  if (p.officeAddressDisplay.includes('Vice Chancellor')) {
+    p.officeAddressDisplay = p.officeAddressDisplay.replace(/\bVice Chancellor\b/g, 'Vice-Chancellor');
+    report.profileChanges.push('officeAddressDisplay: hyphenated "Vice-Chancellor"');
+  }
+  if (Array.isArray(p.biographyParagraphs)) {
+    const fixedParas = p.biographyParagraphs.map((para) =>
+      para
+        .replace(/\bVice Chancellor\b/g, 'Vice-Chancellor')
+        .replace(/\bmodeling\b/g, 'modelling')
+        .replace(/\bprograms\b/g, 'programmes')
+    );
+    if (JSON.stringify(fixedParas) !== JSON.stringify(p.biographyParagraphs)) {
+      p.biographyParagraphs = fixedParas;
+      report.profileChanges.push('biographyParagraphs: Vice-Chancellor hyphenation & British/Indian spelling');
+    }
+  }
   for (const m of p.careerMilestones) {
     if (m.role === 'Vice Chancellor') {
       m.role = 'Vice-Chancellor';

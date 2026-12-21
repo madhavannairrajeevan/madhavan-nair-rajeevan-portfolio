@@ -30,8 +30,9 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
-# Ignore extra markdown docs (keep root README.md)
+# Ignore extra markdown docs (keep root README.md and PROOFREAD_CHANGES.md)
 *.md
 !README.md
+!PROOFREAD_CHANGES.md
 docs/
 public/assets/aistudio/
