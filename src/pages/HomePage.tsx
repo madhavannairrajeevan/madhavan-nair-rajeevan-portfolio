@@ -135,8 +135,6 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
 
               <div className="mt-12 border-t border-[#E5E0D5] pt-6">
                 <div className="flex flex-col gap-2 text-sm text-[#4A5B68] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
-                  <span>{profile.institution}</span>
-                  <span aria-hidden="true" className="hidden sm:inline">·</span>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     {[
                       { label: 'Google Scholar', href: profile.googleScholarUrl },
