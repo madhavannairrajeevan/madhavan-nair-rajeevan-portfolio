@@ -214,23 +214,72 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
         </div>
 
         <div className="mt-6 border border-[#E5E0D5] bg-white p-5 sm:p-8">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4A5B68]">
-            <span className="font-mono font-medium tabular-nums text-[#0F5C5E]">
-              {vcMilestone?.period || 'December 2023 – Present'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{vcMilestone?.institution || profile.institution || 'Atria University'}</span>
-            {(vcMilestone?.location || profile.location) && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{vcMilestone?.location || profile.location}</span>
-              </>
-            )}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4A5B68]">
+              <span className="font-mono font-medium tabular-nums text-[#0F5C5E]">
+                {vcMilestone?.period || 'December 2023 – Present'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{vcMilestone?.institution || profile.institution || 'Atria University'}</span>
+              {(vcMilestone?.location || profile.location) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{vcMilestone?.location || profile.location}</span>
+                </>
+              )}
+            </div>
+            <a
+              href="https://www.atriauniversity.edu.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 border border-[#0F5C5E] bg-[#0F5C5E] px-3.5 py-2 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#0B4648]"
+            >
+              <span>Visit Atria University</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
           </div>
-          <p className="mt-4 max-w-3xl text-base leading-[1.8] text-[#4A5B68]">
+
+          <p className="mt-4 max-w-3xl text-base leading-[1.8] text-[#14212B]">
             {vcMilestone?.summary ||
               'Serving as Vice-Chancellor of Atria University, Bengaluru, providing academic and strategic leadership across interdisciplinary science, engineering, sustainable energy, and liberal studies.'}
           </p>
+          <p className="mt-3 max-w-3xl text-sm leading-[1.8] text-[#4A5B68]">
+            Positioned as India&apos;s first Liberal STEM University, Atria University combines a
+            common foundational year in science, programming, and mathematics with intensive,
+            project-based sprint learning, embedded industry internships, and AI integrated across
+            disciplines. Students work on real-world problem statements alongside faculty and
+            industry practitioners through mission-driven Centres of Excellence and Living Labs.
+          </p>
+
+          <dl className="mt-6 grid gap-5 border-t border-[#E5E0D5] pt-5 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wider text-[#4A5B68]">
+                Academic Model
+              </dt>
+              <dd className="mt-1 text-[#14212B]">
+                Liberal STEM, project-based sprints, and up to 12 months of embedded industry
+                internships
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wider text-[#4A5B68]">
+                Key Majors
+              </dt>
+              <dd className="mt-1 text-[#14212B]">
+                Energy Sciences, eMobility, Life Sciences, Digital Transformation &amp; Interactive
+                Technologies
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wider text-[#4A5B68]">
+                Research &amp; Impact
+              </dt>
+              <dd className="mt-1 text-[#14212B]">
+                Centres of Excellence &amp; Living Labs focused on clean energy, climate
+                resilience, AI, and life sciences
+              </dd>
+            </div>
+          </dl>
         </div>
       </section>
 
