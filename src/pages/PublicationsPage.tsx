@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Search, X } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { EditorialImage } from '../components/EditorialImage';
 import { api } from '../lib/api';
@@ -636,6 +636,8 @@ export function PublicationDetailPage({
   item: ContentItem | null;
   related?: ContentItem[];
 }) {
+  const [copiedCitation, setCopiedCitation] = useState(false);
+
   useEffect(() => {
     if (item?.slug) {
       api.trackAnalyticsEvent('publication_view', item.slug);
@@ -739,60 +741,136 @@ export function PublicationDetailPage({
         <span>Back to Research &amp; Publications</span>
       </Link>
 
-      <header className="mt-5 border-b border-[#E5E0D5] pb-6">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4A5B68]">
-          <span className="font-medium text-[#0F5C5E]">{pub.publicationType}</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">{pub.publicationYear}</span>
-          <span aria-hidden="true">·</span>
-          <span>{pub.journalOrSource}</span>
-          {item.verificationStatus === 'pending_office_review' && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="text-[#9A6B2F]">Bibliographic fields pending office review</span>
-            </>
-          )}
-        </div>
-
-        <h1 className="mt-3 font-serif text-3xl font-medium leading-tight text-[#14212B] sm:text-4xl">
-          {item.title}
-        </h1>
-
-        <p className="mt-3 text-sm text-[#4A5B68]">
-          {pub.authors
-            .map((a) => (a.affiliation ? `${a.authorName} (${a.affiliation})` : a.authorName))
-            .join(' · ')}
-        </p>
-      </header>
-
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
         <div className="space-y-6 lg:col-span-8">
-          <section>
-            <h2 className="font-serif text-2xl font-medium text-[#14212B]">Abstract</h2>
-            <p className="mt-3 max-w-prose text-base leading-[1.75] text-[#4A5B68]">
-              {pub.abstract || item.summary}
-            </p>
-          </section>
+          <header className="border-b border-[#E5E0D5] pb-5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4A5B68]">
+              <span className="font-medium text-[#0F5C5E]">{pub.publicationType}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">{pub.publicationYear}</span>
+              <span aria-hidden="true">·</span>
+              <span>{pub.journalOrSource}</span>
+              {item.verificationStatus === 'pending_office_review' && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-[#9A6B2F]">Bibliographic fields pending office review</span>
+                </>
+              )}
+            </div>
+
+            <h1 className="mt-3 font-serif text-3xl font-medium leading-tight text-[#14212B] sm:text-4xl">
+              {item.title}
+            </h1>
+
+            {pub.authors && pub.authors.length > 0 && (
+              <p className="mt-3 text-sm text-[#4A5B68]">
+                {pub.authors
+                  .map((a) => (a.affiliation ? `${a.authorName} (${a.affiliation})` : a.authorName))
+                  .join(' · ')}
+              </p>
+            )}
+          </header>
 
           {(() => {
-            const abstractText = (pub.abstract || item.summary || '').trim();
+            const normText = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            const isCitationLike = (text: string) => {
+              const t = text.trim();
+              if (!t) return true;
+              const tn = normText(item.title);
+              if (tn.length >= 20 && normText(t).includes(tn) && t.length < item.title.length + 320) {
+                return true;
+              }
+              if (/^\s*[A-Z][A-Za-z'-]+,\s*[A-Z]\./.test(t) && t.length < 480) return true;
+              return false;
+            };
+
+            const rawAbstract = (pub.abstract || '').trim();
+            const hasRealAbstract =
+              rawAbstract.length >= 60 && !isCitationLike(rawAbstract);
+
+            const citationText = (
+              pub.citation ||
+              (isCitationLike(rawAbstract) ? rawAbstract : '') ||
+              (isCitationLike(item.summary || '') ? (item.summary || '').trim() : '')
+            ).trim();
+
             const rawBody = (item.body || '').trim();
-            if (!rawBody) return null;
-            if (abstractText && rawBody === abstractText) return null;
-            const remainder =
-              abstractText && rawBody.startsWith(abstractText)
-                ? rawBody.slice(abstractText.length).trim()
-                : rawBody;
-            if (!remainder) return null;
+            let notesText = '';
+            if (rawBody) {
+              let cleaned = rawBody;
+              if (rawAbstract && cleaned.startsWith(rawAbstract)) {
+                cleaned = cleaned.slice(rawAbstract.length).trim();
+              }
+              if (citationText && cleaned.startsWith(citationText)) {
+                cleaned = cleaned.slice(citationText.length).trim();
+              }
+              // Hide trivial "Published in <Journal> (<Year>)." since it's already in Bibliographic Record
+              if (cleaned && !/^Published in .+\(\d{4}\)\.?$/i.test(cleaned)) {
+                notesText = cleaned;
+              }
+            }
+
+            const handleCopyCitation = async () => {
+              if (!citationText || typeof navigator === 'undefined' || !navigator.clipboard) return;
+              try {
+                await navigator.clipboard.writeText(citationText);
+                setCopiedCitation(true);
+                setTimeout(() => setCopiedCitation(false), 2000);
+              } catch {
+                // Ignore clipboard errors in restricted contexts
+              }
+            };
+
             return (
-              <section className="border-t border-[#E5E0D5] pt-6">
-                <h2 className="font-serif text-xl font-medium text-[#14212B]">
-                  Notes &amp; Context
-                </h2>
-                <p className="mt-2.5 max-w-prose text-base leading-[1.75] text-[#4A5B68]">
-                  {remainder}
-                </p>
-              </section>
+              <>
+                {hasRealAbstract && (
+                  <section>
+                    <h2 className="font-serif text-2xl font-medium text-[#14212B]">Abstract</h2>
+                    <p className="mt-3 max-w-prose text-base leading-[1.75] text-[#4A5B68]">
+                      {rawAbstract}
+                    </p>
+                  </section>
+                )}
+
+                {citationText && (
+                  <section className={hasRealAbstract ? 'border-t border-[#E5E0D5] pt-6' : ''}>
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="font-serif text-xl font-medium text-[#14212B]">Citation</h2>
+                      <button
+                        type="button"
+                        onClick={handleCopyCitation}
+                        className="inline-flex items-center gap-1.5 border border-[#E5E0D5] bg-white px-2.5 py-1 text-xs font-medium text-[#4A5B68] transition-colors hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
+                      >
+                        {copiedCitation ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-[#0F5C5E]" aria-hidden="true" />
+                            <span className="text-[#0F5C5E]">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="mt-2.5 max-w-prose border border-[#E5E0D5] bg-white px-4 py-3 text-sm leading-relaxed text-[#4A5B68]">
+                      {citationText}
+                    </p>
+                  </section>
+                )}
+
+                {notesText && (
+                  <section className="border-t border-[#E5E0D5] pt-6">
+                    <h2 className="font-serif text-xl font-medium text-[#14212B]">
+                      Notes &amp; Context
+                    </h2>
+                    <p className="mt-2.5 max-w-prose text-base leading-[1.75] text-[#4A5B68]">
+                      {notesText}
+                    </p>
+                  </section>
+                )}
+              </>
             );
           })()}
         </div>
