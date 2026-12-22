@@ -289,30 +289,60 @@ export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings
         <h2 className="mt-1 font-serif text-3xl font-medium text-[#14212B]">Career History</h2>
 
         <div className="mt-8 divide-y divide-[#E5E0D5] border-y border-[#E5E0D5] bg-white">
-          {profile.careerMilestones.map((item) => (
-            <div key={item.id} className="grid gap-3 px-6 py-6 md:grid-cols-12">
-              <div className="font-mono text-sm tabular-nums text-[#4A5B68] md:col-span-3">
-                {item.period}
-              </div>
-              <div className="md:col-span-9">
-                <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-[#4A5B68]">
-                  <span>{item.institution}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{item.location}</span>
-                  {item.verificationStatus === 'pending_office_review' && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-[#9A6B2F]">Dates pending office confirmation</span>
-                    </>
-                  )}
+          {profile.careerMilestones.map((item) => {
+            const inst = item.institution.toLowerCase();
+            const institutionUrl = inst.includes('atria university')
+              ? 'https://atriauniversity.edu.in/'
+              : inst.includes('tropical meteorology') || inst.includes('iitm')
+                ? 'https://www.tropmet.res.in/'
+                : inst.includes('atmospheric research laboratory') || inst.includes('narl')
+                  ? 'https://www.narl.gov.in/'
+                  : inst.includes('meteorological department') || inst.includes('(imd)')
+                    ? 'https://mausam.imd.gov.in/'
+                    : inst.includes('fundamental research') || inst.includes('tifr')
+                      ? 'https://www.tifr.res.in/'
+                      : inst.includes('earth sciences') || inst.includes('moes')
+                        ? 'https://www.moes.gov.in/'
+                        : null;
+            return (
+              <div key={item.id} className="grid gap-3 px-6 py-6 md:grid-cols-12">
+                <div className="font-mono text-sm tabular-nums text-[#4A5B68] md:col-span-3">
+                  {item.period}
                 </div>
-                <h3 className="mt-1 font-serif text-xl font-medium text-[#14212B]">{item.role}</h3>
-                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#4A5B68]">
-                  {item.summary}
-                </p>
+                <div className="md:col-span-9">
+                  <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-[#4A5B68]">
+                    {institutionUrl ? (
+                      <a
+                        href={institutionUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 font-medium text-[#0F5C5E] hover:underline"
+                      >
+                        <span>{item.institution}</span>
+                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <span>{item.institution}</span>
+                    )}
+                    <span aria-hidden="true">·</span>
+                    <span>{item.location}</span>
+                    {item.verificationStatus === 'pending_office_review' && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[#9A6B2F]">Dates pending office confirmation</span>
+                      </>
+                    )}
+                  </div>
+                  <h3 className="mt-1 font-serif text-xl font-medium text-[#14212B]">
+                    {item.role}
+                  </h3>
+                  <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#4A5B68]">
+                    {item.summary}
+                  </p>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
