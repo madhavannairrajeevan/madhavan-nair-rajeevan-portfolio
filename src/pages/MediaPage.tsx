@@ -482,21 +482,15 @@ export function MediaListPage({
                           </span>
                         </button>
 
-                        <div className="mt-3 flex flex-wrap items-center gap-x-2 text-xs text-[#4A5B68]">
-                          <span className="font-medium text-[#0F5C5E]">
-                            {item.gallery?.category || 'Archive'}
-                          </span>
-                          {item.gallery?.capturedDate && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-mono tabular-nums">
-                                {formatDisplayDate(item.gallery.capturedDate)}
-                              </span>
-                            </>
-                          )}
-                        </div>
+                        {item.gallery?.capturedDate && (
+                          <div className="mt-3 text-xs text-[#4A5B68]">
+                            <span className="font-mono tabular-nums">
+                              {formatDisplayDate(item.gallery.capturedDate)}
+                            </span>
+                          </div>
+                        )}
 
-                        <h3 className="mt-1.5 font-serif text-lg font-medium leading-snug text-[#14212B]">
+                        <h3 className={`${item.gallery?.capturedDate ? 'mt-1.5' : 'mt-3'} font-serif text-lg font-medium leading-snug text-[#14212B]`}>
                           <button
                             type="button"
                             onClick={() => setLightboxIndex(flatIdx)}
