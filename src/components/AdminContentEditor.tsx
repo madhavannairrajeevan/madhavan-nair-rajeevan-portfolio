@@ -156,7 +156,7 @@ export function AdminContentEditor({
   const [galleryAltText, setGalleryAltText] = useState(initialItem?.gallery?.altText || '');
   const [galleryCaption, setGalleryCaption] = useState(initialItem?.gallery?.caption || '');
   const [galleryCategory, setGalleryCategory] = useState<
-    'Institutional Leadership' | 'Scientific Conferences' | 'Field & Ocean Science' | 'Academic & Campus'
+    'Institutional Leadership' | 'Scientific Conferences' | 'Ocean Science' | 'Academic & Campus'
   >(initialItem?.gallery?.category || 'Institutional Leadership');
   const [galleryCapturedDate, setGalleryCapturedDate] = useState(
     initialItem?.gallery?.capturedDate || String(new Date().getFullYear())

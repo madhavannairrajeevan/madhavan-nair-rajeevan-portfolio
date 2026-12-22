@@ -7,6 +7,7 @@ import {
   ARTICLES_AND_INTERVIEWS,
   ARTICLE_AND_PRESS_UPDATES,
   BOOKS_ITEMS,
+  DELETE_IDS,
   GALLERY_UPDATES,
   HERO_STATEMENT_UPDATED,
   IMPORT_ACTOR,
@@ -117,6 +118,7 @@ function applyDeepMerge(existing: ContentItem, patch: Partial<ContentItem>): Con
 
 interface ChangeReport {
   profileChanges: string[];
+  deleted: string[];
   unpublished: string[];
   awards: { created: number; updated: number; unchanged: number; items: string[] };
   research: { created: number; updated: number; unchanged: number; items: string[] };
@@ -132,6 +134,7 @@ function applyAllUpdates(db: PortfolioDatabase): { nextDb: PortfolioDatabase; re
   const nextDb: PortfolioDatabase = JSON.parse(JSON.stringify(db));
   const report: ChangeReport = {
     profileChanges: [],
+    deleted: [],
     unpublished: [],
     awards: { created: 0, updated: 0, unchanged: 0, items: [] },
     research: { created: 0, updated: 0, unchanged: 0, items: [] },
@@ -193,6 +196,15 @@ function applyAllUpdates(db: PortfolioDatabase): { nextDb: PortfolioDatabase; re
       report.profileChanges.push(`careerMilestones[${m.id}].summary: British/Indian spelling`);
     }
   }
+
+  const deleteSet = new Set(DELETE_IDS);
+  nextDb.contentItems = nextDb.contentItems.filter((item) => {
+    if (deleteSet.has(item.id)) {
+      report.deleted.push(`${item.id} (${item.title})`);
+      return false;
+    }
+    return true;
+  });
 
   const byId = new Map<string, number>();
   nextDb.contentItems.forEach((item, idx) => byId.set(item.id, idx));
@@ -316,8 +328,12 @@ async function main() {
 
   if (target === 'production') {
     await import('dotenv/config');
-    const { isSupabaseConfigured, loadPortfolioStateFromSupabase, syncPortfolioStateToSupabase } =
-      await import('../server/supabase');
+    const {
+      getSupabaseAdminClient,
+      isSupabaseConfigured,
+      loadPortfolioStateFromSupabase,
+      syncPortfolioStateToSupabase,
+    } = await import('../server/supabase');
     if (!isSupabaseConfigured()) {
       console.error('Supabase env vars missing for --target=production.');
       process.exit(1);
@@ -332,6 +348,15 @@ async function main() {
     if (!apply) {
       console.log('DRY-RUN COMPLETE (target=production): 0 writes performed.');
       return;
+    }
+    const client = getSupabaseAdminClient();
+    if (client && DELETE_IDS.length > 0) {
+      const { error: deleteErr } = await client.from('content_items').delete().in('id', DELETE_IDS);
+      if (deleteErr) {
+        console.error('Failed to delete DELETE_IDS from Supabase:', deleteErr.message);
+      } else {
+        console.log('Deleted from Supabase content_items:', DELETE_IDS.join(', '));
+      }
     }
     const syncRes = await syncPortfolioStateToSupabase(nextDb);
     console.log('Production sync result:', syncRes);

@@ -134,7 +134,7 @@ export interface GalleryPhotoDetails {
   assetId?: string | null;
   altText: string;
   caption: string;
-  category: 'Institutional Leadership' | 'Scientific Conferences' | 'Field & Ocean Science' | 'Academic & Campus';
+  category: 'Institutional Leadership' | 'Scientific Conferences' | 'Ocean Science' | 'Academic & Campus';
   capturedDate?: string;
   location?: string;
   photographerCredit?: string;

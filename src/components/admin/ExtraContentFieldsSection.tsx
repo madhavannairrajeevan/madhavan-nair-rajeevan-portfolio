@@ -24,7 +24,7 @@ export type ResourceTypeOption =
 export type GalleryCategoryOption =
   | 'Institutional Leadership'
   | 'Scientific Conferences'
-  | 'Field & Ocean Science'
+  | 'Ocean Science'
   | 'Academic & Campus';
 export type ProjectStatusOption = 'Active' | 'Completed' | 'Institutional Program';
 
@@ -578,7 +578,7 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
             >
               <option value="Institutional Leadership">Institutional Leadership</option>
               <option value="Scientific Conferences">Scientific Conferences</option>
-              <option value="Field & Ocean Science">Field &amp; Ocean Science</option>
+              <option value="Ocean Science">Ocean Science</option>
               <option value="Academic & Campus">Academic &amp; Campus</option>
             </select>
           </div>

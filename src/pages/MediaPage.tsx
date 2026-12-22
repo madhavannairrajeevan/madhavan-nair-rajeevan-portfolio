@@ -59,6 +59,24 @@ function derivePhotoEventGroup(item: ContentItem): string {
   return item.gallery?.category || 'Institutional Archive';
 }
 
+function extractPhotoNumber(title: string): number | null {
+  const match = title.match(/\s+[—-]\s+Photo\s+(\d+)$/i);
+  return match ? Number(match[1]) : null;
+}
+
+function comparePhotosWithinGroup(a: ContentItem, b: ContentItem): number {
+  const numA = extractPhotoNumber(a.title);
+  const numB = extractPhotoNumber(b.title);
+  if (numA !== null && numB !== null && numA !== numB) {
+    return numA - numB;
+  }
+  if (numA !== null && numB === null) return -1;
+  if (numA === null && numB !== null) return 1;
+  const dDiff = (b.gallery?.capturedDate || '').localeCompare(a.gallery?.capturedDate || '');
+  if (dDiff !== 0) return dDiff;
+  return a.title.localeCompare(b.title, undefined, { numeric: true });
+}
+
 function getDateSortKey(item: ContentItem): string {
   return (
     item.media?.recordedDate ||
@@ -106,9 +124,12 @@ export function MediaListPage({
   const sortedGallery = useMemo(
     () =>
       [...initialGallery].sort((a, b) => {
+        if (derivePhotoEventGroup(a) === derivePhotoEventGroup(b)) {
+          return comparePhotosWithinGroup(a, b);
+        }
         const dDiff = (b.gallery?.capturedDate || '').localeCompare(a.gallery?.capturedDate || '');
         if (dDiff !== 0) return dDiff;
-        return a.title.localeCompare(b.title);
+        return a.title.localeCompare(b.title, undefined, { numeric: true });
       }),
     [initialGallery]
   );
@@ -172,23 +193,31 @@ export function MediaListPage({
     [sortedGallery, photoCategory]
   );
 
-  const photoEventGroups = useMemo(() => {
+  const { photoEventGroups, orderedPhotos } = useMemo(() => {
     const groupMap = new Map<string, { eventName: string; items: ContentItem[]; indexOffsets: number[] }>();
-    filteredPhotos.forEach((item, flatIdx) => {
+    for (const item of filteredPhotos) {
       const eventName = derivePhotoEventGroup(item);
       const existing = groupMap.get(eventName);
       if (existing) {
         existing.items.push(item);
-        existing.indexOffsets.push(flatIdx);
       } else {
-        groupMap.set(eventName, { eventName, items: [item], indexOffsets: [flatIdx] });
+        groupMap.set(eventName, { eventName, items: [item], indexOffsets: [] });
       }
-    });
-    // Sort groups: multi-photo event groups and year-stamped highlights first
-    return Array.from(groupMap.values()).sort((a, b) => {
+    }
+    const groups = Array.from(groupMap.values()).sort((a, b) => {
       if (b.items.length !== a.items.length) return b.items.length - a.items.length;
       return a.eventName.localeCompare(b.eventName);
     });
+    const flattened: ContentItem[] = [];
+    for (const group of groups) {
+      group.items.sort(comparePhotosWithinGroup);
+      group.indexOffsets = group.items.map((item) => {
+        const flatIdx = flattened.length;
+        flattened.push(item);
+        return flatIdx;
+      });
+    }
+    return { photoEventGroups: groups, orderedPhotos: flattened };
   }, [filteredPhotos]);
 
   useEffect(() => {
@@ -202,21 +231,21 @@ export function MediaListPage({
         setLightboxIndex(null);
       } else if (e.key === 'ArrowRight') {
         setLightboxIndex((prev) =>
-          prev === null || filteredPhotos.length === 0 ? null : (prev + 1) % filteredPhotos.length
+          prev === null || orderedPhotos.length === 0 ? null : (prev + 1) % orderedPhotos.length
         );
       } else if (e.key === 'ArrowLeft') {
         setLightboxIndex((prev) =>
-          prev === null || filteredPhotos.length === 0
+          prev === null || orderedPhotos.length === 0
             ? null
-            : (prev - 1 + filteredPhotos.length) % filteredPhotos.length
+            : (prev - 1 + orderedPhotos.length) % orderedPhotos.length
         );
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lightboxIndex, filteredPhotos.length]);
+  }, [lightboxIndex, orderedPhotos.length]);
 
-  const activePhoto = lightboxIndex !== null ? filteredPhotos[lightboxIndex] ?? null : null;
+  const activePhoto = lightboxIndex !== null ? orderedPhotos[lightboxIndex] ?? null : null;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14 lg:py-20">
@@ -513,18 +542,18 @@ export function MediaListPage({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums">
-                  {lightboxIndex + 1} / {filteredPhotos.length}
+                  {lightboxIndex + 1} / {orderedPhotos.length}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                {filteredPhotos.length > 1 && (
+                {orderedPhotos.length > 1 && (
                   <>
                     <button
                       type="button"
                       aria-label="Previous photograph"
                       onClick={() =>
                         setLightboxIndex(
-                          (lightboxIndex - 1 + filteredPhotos.length) % filteredPhotos.length
+                          (lightboxIndex - 1 + orderedPhotos.length) % orderedPhotos.length
                         )
                       }
                       className="inline-flex h-9 w-9 items-center justify-center border border-[#E5E0D5] bg-white text-[#14212B] hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
@@ -534,7 +563,7 @@ export function MediaListPage({
                     <button
                       type="button"
                       aria-label="Next photograph"
-                      onClick={() => setLightboxIndex((lightboxIndex + 1) % filteredPhotos.length)}
+                      onClick={() => setLightboxIndex((lightboxIndex + 1) % orderedPhotos.length)}
                       className="inline-flex h-9 w-9 items-center justify-center border border-[#E5E0D5] bg-white text-[#14212B] hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
                     >
                       <ChevronRight className="h-4 w-4" />

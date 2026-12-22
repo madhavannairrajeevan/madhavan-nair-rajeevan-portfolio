@@ -33,6 +33,12 @@ export const UNPUBLISH_IDS: string[] = [
   'med-yt-22',
 ];
 
+export const DELETE_IDS: string[] = [
+  'gal-mnr-055',
+  'gal-mnr-080',
+  'gal-mnr-081',
+];
+
 export const PRIMARY_AND_HONOURS_AWARDS: ContentItem[] = [
   // === PRIMARY AWARDS & FELLOWSHIPS (Home Awards block + top section on /awards) ===
   {
@@ -1830,17 +1836,6 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       location: 'New Delhi',
     },
   },
-  'gal-mnr-055': {
-    title: 'Awards — Photo 4',
-    summary: 'Receiving the Ministry of Earth Sciences (MoES) Young Scientist Award in 2007.',
-    gallery: {
-      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-055.jpg',
-      altText: 'Dr. Madhavan Nair Rajeevan receiving the MoES Young Scientist Award in 2007.',
-      caption: 'Receiving the Ministry of Earth Sciences (MoES) Young Scientist Award in 2007.',
-      category: 'Awards & Honours' as any,
-      capturedDate: '2007',
-    },
-  },
 
   // Retirement group (Photo 1..3)
   'gal-mnr-032': {
@@ -2022,7 +2017,7 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-005.jpg',
       altText: 'At the 25th Foundation Day of NCPOR, Goa.',
       caption: 'At the 25th Foundation Day of the National Centre for Polar and Ocean Research (NCPOR), Goa.',
-      category: 'Field & Ocean Science',
+      category: 'Ocean Science',
       location: 'Goa, India',
     },
   },
@@ -2033,7 +2028,7 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-018.jpg',
       altText: 'At the US Marine Science and Technology engagement.',
       caption: 'Participating in the US Marine Science and Technology bilateral engagement.',
-      category: 'Field & Ocean Science',
+      category: 'Ocean Science',
     },
   },
   'gal-mnr-028': {
@@ -2043,7 +2038,7 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-028.jpg',
       altText: 'Delivering a talk on Arctic Climate and the Indian Monsoon at NCPOR.',
       caption: 'Delivering a talk on Arctic Climate and the Indian Monsoon at the National Centre for Polar and Ocean Research (NCPOR).',
-      category: 'Field & Ocean Science',
+      category: 'Ocean Science',
     },
   },
   'gal-mnr-051': {
@@ -2053,7 +2048,7 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-051.jpg',
       altText: 'Participating in the Arctic Council Meeting at Rovaniemi, Finland, 2019.',
       caption: 'Participating in the Arctic Council Meeting at Rovaniemi, Finland, 2019.',
-      category: 'Field & Ocean Science',
+      category: 'Ocean Science',
       capturedDate: '2019',
       location: 'Rovaniemi, Finland',
     },
@@ -2065,7 +2060,7 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-063.jpg',
       altText: 'With Dr. Asahiko Taira, President of JAMSTEC Japan.',
       caption: 'With Dr. Asahiko Taira, President of JAMSTEC, Japan.',
-      category: 'Field & Ocean Science',
+      category: 'Ocean Science',
       location: 'Japan',
     },
   },
@@ -2135,7 +2130,7 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       altText: 'Inauguration of Atal Bhavan at CMLRE.',
       caption:
         'Inauguration of Atal Bhavan at the Centre for Marine Living Resources and Ecology (CMLRE).',
-      category: 'Field & Ocean Science',
+      category: 'Ocean Science',
     },
   },
   'gal-mnr-058': {
@@ -2152,22 +2147,35 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
     },
   },
   'gal-mnr-061': {
-    title: 'With Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences (MoES)',
-    summary: 'With Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences (MoES).',
+    title: 'With Hon. Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences (MoES)',
+    summary: 'With Hon. Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences (MoES).',
+    body: 'With Hon. Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences (MoES). Managed in the Office CMS Photo Gallery and Media Library.',
     gallery: {
       imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-061.jpg',
-      altText: 'With Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences.',
-      caption: 'With Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences (MoES).',
+      altText: 'With Hon. Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences.',
+      caption: 'With Hon. Union Minister Dr. Harsh Vardhan, Ministry of Earth Sciences (MoES).',
       category: 'Institutional Leadership',
     },
   },
   'gal-mnr-062': {
-    title: 'Reviewing Ministry of Earth Sciences (MoES) Programmes with Dr. Harsh Vardhan',
-    summary: 'Reviewing Ministry of Earth Sciences (MoES) programmes with Union Minister Dr. Harsh Vardhan.',
+    title: 'Reviewing Ministry of Earth Sciences (MoES) Programmes with Hon. Minister Dr. Harsh Vardhan',
+    summary: 'Reviewing Ministry of Earth Sciences (MoES) programmes with Hon. Union Minister Dr. Harsh Vardhan.',
+    body: 'Reviewing Ministry of Earth Sciences (MoES) programmes with Hon. Union Minister Dr. Harsh Vardhan. Managed in the Office CMS Photo Gallery and Media Library.',
     gallery: {
       imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-062.jpg',
-      altText: 'Reviewing Ministry of Earth Sciences programmes with Dr. Harsh Vardhan.',
-      caption: 'Reviewing Ministry of Earth Sciences (MoES) programmes with Union Minister Dr. Harsh Vardhan.',
+      altText: 'Reviewing Ministry of Earth Sciences programmes with Hon. Minister Dr. Harsh Vardhan.',
+      caption: 'Reviewing Ministry of Earth Sciences (MoES) programmes with Hon. Union Minister Dr. Harsh Vardhan.',
+      category: 'Institutional Leadership',
+    },
+  },
+  'gal-mnr-065': {
+    title: 'With Hon. Minister Jitendra Singh',
+    summary: 'With Hon. Minister Jitendra Singh — archival photograph from Dr. Madhavan Nair Rajeevan’s institutional and scientific engagements.',
+    body: 'With Hon. Minister Jitendra Singh. Managed in the Office CMS Photo Gallery and Media Library.',
+    gallery: {
+      imageUrl: 'https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-065.jpg',
+      altText: 'With Hon. Minister Jitendra Singh',
+      caption: 'With Hon. Minister Jitendra Singh',
       category: 'Institutional Leadership',
     },
   },

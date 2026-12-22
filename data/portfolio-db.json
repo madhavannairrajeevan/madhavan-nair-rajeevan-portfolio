@@ -5036,34 +5036,6 @@
       }
     },
     {
-      "id": "gal-mnr-080",
-      "contentType": "gallery",
-      "title": "Official Office Portrait — Dr. Madhavan Nair Rajeevan",
-      "slug": "official-office-portrait-dr-madhavan-nair-rajeevan-globe",
-      "summary": "Seated official office portrait of Dr. Madhavan Nair Rajeevan alongside a world globe.",
-      "body": "Seated official office portrait of Dr. Madhavan Nair Rajeevan alongside a world globe.",
-      "status": "published",
-      "featured": false,
-      "verificationStatus": "verified",
-      "tags": [
-        "Gallery",
-        "Institutional Leadership"
-      ],
-      "createdBy": "08643ad2-2777-4e46-a23d-2c36a615090f",
-      "updatedBy": "08643ad2-2777-4e46-a23d-2c36a615090f",
-      "publishedAt": "2026-12-20T16:25:16.021+00:00",
-      "createdAt": "2026-12-20T16:25:16.021+00:00",
-      "updatedAt": "2026-12-20T16:25:16.021+00:00",
-      "gallery": {
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-080.jpg",
-        "assetId": "ast-gal-080",
-        "altText": "Dr. Madhavan Nair Rajeevan seated in a navy blazer beside a globe in his office",
-        "caption": "Seated official office portrait of Dr. Madhavan Nair Rajeevan.",
-        "category": "Institutional Leadership",
-        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
-      }
-    },
-    {
       "id": "gal-mnr-084",
       "contentType": "gallery",
       "title": "1st SOA–MoES Joint Committee on Marine Science and Technology",
@@ -5210,34 +5182,6 @@
         "caption": "At the China Ocean Sample Repository beside the Jiaolong submersible model.",
         "category": "Field & Ocean Science",
         "location": "China",
-        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
-      }
-    },
-    {
-      "id": "gal-mnr-081",
-      "contentType": "gallery",
-      "title": "Formal Portrait — Dr. Madhavan Nair Rajeevan",
-      "slug": "formal-portrait-dr-madhavan-nair-rajeevan",
-      "summary": "Formal portrait of Dr. Madhavan Nair Rajeevan in a dark suit.",
-      "body": "Formal portrait of Dr. Madhavan Nair Rajeevan in a dark suit.",
-      "status": "published",
-      "featured": false,
-      "verificationStatus": "verified",
-      "tags": [
-        "Gallery",
-        "Institutional Leadership"
-      ],
-      "createdBy": "08643ad2-2777-4e46-a23d-2c36a615090f",
-      "updatedBy": "08643ad2-2777-4e46-a23d-2c36a615090f",
-      "publishedAt": "2026-12-20T16:25:16.021+00:00",
-      "createdAt": "2026-12-20T16:25:16.021+00:00",
-      "updatedAt": "2026-12-20T16:25:16.021+00:00",
-      "gallery": {
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-081.jpg",
-        "assetId": "ast-gal-081",
-        "altText": "Formal portrait of Dr. Madhavan Nair Rajeevan wearing a dark suit",
-        "caption": "Formal portrait of Dr. Madhavan Nair Rajeevan.",
-        "category": "Institutional Leadership",
         "photographerCredit": "Archive of Dr. M. N. Rajeevan"
       }
     },
@@ -6788,34 +6732,6 @@
         "altText": "Dr. Madhavan Nair Rajeevan receiving the Biennial Mausam Award for best research paper.",
         "caption": "Receiving the Biennial Mausam Award for best research paper.",
         "category": "Awards & Honours",
-        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
-      }
-    },
-    {
-      "id": "gal-mnr-055",
-      "contentType": "gallery",
-      "title": "Awards — Photo 4",
-      "slug": "receiving-the-moes-young-scientist-award-in-2007",
-      "summary": "Receiving the Ministry of Earth Sciences (MoES) Young Scientist Award in 2007.",
-      "body": "Receiving the MoES Young Scientist Award in 2007. Managed in the Office CMS Photo Gallery and Media Library.",
-      "status": "published",
-      "featured": false,
-      "verificationStatus": "verified",
-      "tags": [
-        "Institutional Leadership"
-      ],
-      "createdBy": "08643ad2-2777-4e46-a23d-2c36a615090f",
-      "updatedBy": "import-dec-2026",
-      "publishedAt": "2026-10-30T04:00:00+00:00",
-      "createdAt": "2026-12-12T11:09:10.617+00:00",
-      "updatedAt": "2026-12-21T08:00:00.000Z",
-      "gallery": {
-        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-055.jpg",
-        "assetId": "ast-gal-055",
-        "altText": "Dr. Madhavan Nair Rajeevan receiving the MoES Young Scientist Award in 2007.",
-        "caption": "Receiving the Ministry of Earth Sciences (MoES) Young Scientist Award in 2007.",
-        "category": "Awards & Honours",
-        "capturedDate": "2007",
         "photographerCredit": "Archive of Dr. M. N. Rajeevan"
       }
     },
@@ -19392,21 +19308,21 @@
   "auditLogs": [],
   "analytics": {
     "pageViews": {
-      "/blog": 4,
-      "/media": 8,
-      "/": 27,
-      "/about": 12,
-      "/publications": 8,
-      "/articles": 4,
-      "/awards": 4,
-      "/resources": 1
+      "/blog": 7,
+      "/media": 15,
+      "/": 39,
+      "/about": 14,
+      "/publications": 12,
+      "/articles": 7,
+      "/awards": 7,
+      "/resources": 2
     },
     "publicationViews": {},
     "searchTerms": {},
     "outboundClicks": {},
     "meetingCompletions": 0,
     "enquiryCompletions": 0,
-    "updatedAt": "2026-12-21T08:32:52.397Z"
+    "updatedAt": "2026-12-22T10:07:50.201Z"
   },
   "counters": {
     "meetingSeq": 0,
