@@ -374,7 +374,7 @@ export function PublicLayout({
                 More
               </h2>
               <ul className="mt-4 space-y-2.5 text-sm text-[#14212B]">
-                <li><Link to="/cv" className="hover:text-[#0F5C5E]">Curriculum Vitae</Link></li>
+                <li><Link to="/cv" className="hover:text-[#0F5C5E]">CV</Link></li>
                 <li><Link to="/articles" className="hover:text-[#0F5C5E]">Articles &amp; Press</Link></li>
                 <li><Link to="/awards" className="hover:text-[#0F5C5E]">Awards &amp; Recognition</Link></li>
                 <li><Link to="/resources" className="hover:text-[#0F5C5E]">Resources</Link></li>
