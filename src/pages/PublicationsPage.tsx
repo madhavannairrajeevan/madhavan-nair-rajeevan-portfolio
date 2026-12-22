@@ -821,21 +821,6 @@ export function PublicationDetailPage({
                 </dd>
               </div>
             )}
-            {pub.doi && (
-              <div>
-                <dt className="text-xs text-[#4A5B68]">DOI</dt>
-                <dd className="mt-0.5 break-all font-mono text-xs text-[#0F5C5E]">
-                  <a
-                    href={pub.doi.startsWith('http') ? pub.doi : `https://doi.org/${pub.doi}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:underline"
-                  >
-                    {pub.doi}
-                  </a>
-                </dd>
-              </div>
-            )}
             <div>
               <dt className="text-xs text-[#4A5B68]">Research Area</dt>
               <dd className="mt-0.5 text-[#14212B]">{pub.researchArea}</dd>
