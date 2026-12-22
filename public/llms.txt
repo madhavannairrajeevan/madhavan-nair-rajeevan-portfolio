@@ -1,0 +1,37 @@
+# Dr. Madhavan Nair Rajeevan
+
+> Official academic and professional portfolio of Dr. Madhavan Nair Rajeevan — Vice-Chancellor, Atria University, Bengaluru, and Former Secretary to the Government of India, Ministry of Earth Sciences (MoES).
+
+## Summary
+
+- **Full Name:** Dr. Madhavan Nair Rajeevan (M. N. Rajeevan)
+- **Current Role:** Vice-Chancellor, Atria University, Bengaluru (since December 2023)
+- **Former National Role:** Secretary to the Government of India, Ministry of Earth Sciences (December 2015 – July 2021); MoES Distinguished Scientist (February 2022 – December 2023)
+- **Education:** M.Sc. (Physics), Madurai Kamaraj University; Ph.D. (Physics), University of Pune
+- **Research Specializations:** Indian Summer Monsoon variability and seasonal prediction, Northeast Monsoon, climate variability and climate change, extreme rainfall and Indian heatwaves, mesoscale convective systems, cloud–radiation interaction, satellite meteorology, and aerosol radiative forcing
+- **Fellowships & Honours:** Fellow of the Indian Academy of Sciences (IASc), Indian National Science Academy (INSA), and National Academy of Sciences, India (NASI); Academician, International Academy of Astronautics (IAA), Paris; Expert Member, Research Board, World Meteorological Organization (WMO); Sir Gilbert Walker Gold Medal (2023)
+- **Scholarly Metrics (Google Scholar, as of 21 December 2026):** 210 peer-reviewed papers, 15 conference proceedings, 23,510 citations, h-index 69, i10-index 188
+
+## Key Books
+
+- *South Asian Summer Monsoon: Processes, Prediction and Societal Impacts* (Elsevier, 2025) — M. Rajeevan, Partha Mukhopadhyay & Arindam Chakraborty
+- *Social and Economic Impact of Earth Sciences* (Springer Singapore, 2022) — V. K. Gahalaut & M. Rajeevan (Eds.)
+- *Observed Climate Variability and Change over the Indian Region* (Springer Geology, 2016) — M. Rajeevan & Shailesh Nayak (Eds.)
+
+## Core Sections
+
+- [Home](https://madhavanrajeevan.com/): Portfolio overview, highlights, selected awards, and recent scholarship
+- [About & Biography](https://madhavanrajeevan.com/about): Full academic biography, career chronology, and institutional leadership
+- [Curriculum Vitae (HTML)](https://madhavanrajeevan.com/cv): Complete searchable, print-friendly HTML CV including positions, contributions, Ph.D. supervision, books, and 178 unique selected papers with DOIs
+- [Research & Publications](https://madhavanrajeevan.com/publications): Research programmes, peer-reviewed papers, and books with filtering and DOI links
+- [Awards & Recognition](https://madhavanrajeevan.com/awards): Science academy fellowships, national honours, and advisory distinctions
+- [Articles & Press](https://madhavanrajeevan.com/articles): Commentary, opinion pieces, and media interviews
+- [Media](https://madhavanrajeevan.com/media): Recorded lectures, talks & events, and photo gallery
+- [Blog](https://madhavanrajeevan.com/blog): Perspectives and notes on climate science and higher education
+- [Resources](https://madhavanrajeevan.com/resources): Presentations, reports, and reference documents
+- [Contact](https://madhavanrajeevan.com/contact): Meeting requests, general enquiries, and feedback
+
+## Official Profiles
+
+- [Google Scholar](https://scholar.google.com/citations?user=ibTFfv8AAAAJ&hl=en)
+- [LinkedIn](https://www.linkedin.com/in/madhavan-nair-rajeevan-38822526/)

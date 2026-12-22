@@ -12,11 +12,24 @@ export const PERSON_JSON_LD: Record<string, unknown> = {
   '@type': 'Person',
   name: 'Dr. Madhavan Nair Rajeevan',
   alternateName: 'M. N. Rajeevan',
+  url: 'https://madhavanrajeevan.com',
+  description:
+    'Atmospheric physicist, Vice-Chancellor of Atria University, Bengaluru, and Former Secretary to the Government of India in the Ministry of Earth Sciences (MoES).',
   jobTitle: 'Vice-Chancellor',
   affiliation: {
     '@type': 'Organization',
     name: 'Atria University',
   },
+  alumniOf: [
+    {
+      '@type': 'CollegeOrUniversity',
+      name: 'Madurai Kamaraj University',
+    },
+    {
+      '@type': 'CollegeOrUniversity',
+      name: 'University of Pune',
+    },
+  ],
   knowsAbout: [
     'Indian Summer Monsoon',
     'Climate Dynamics',
