@@ -507,7 +507,7 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
       updated_at: string;
     }> = [];
 
-    if (db.siteSettings.profile?.fullName?.trim()) {
+    if (db.siteSettings.profile?.fullName?.trim() && db.siteSettings.profile?.heroStatement?.trim()) {
       settingsRows.push({
         key: 'profile',
         value: db.siteSettings.profile,
@@ -515,7 +515,7 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
         updated_at: now,
       });
     } else {
-      console.warn('[supabase] Refusing to upsert empty profile into site_settings.');
+      console.warn('[supabase] Refusing to upsert empty or incomplete profile into site_settings.');
     }
 
     if (db.siteSettings.routing?.paEmail?.trim() || db.siteSettings.routing?.vcEmail?.trim()) {
@@ -827,6 +827,33 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
 // ============================================================================
 // DISTRIBUTED RATE LIMITING & SESSION REVOCATION (Serverless-safe)
 // ============================================================================
+export async function updateAnalyticsInSupabase(
+  analytics: AnalyticsSummary
+): Promise<{ ok: boolean; error?: string }> {
+  const client = getSupabaseAdminClient();
+  if (!client) return { ok: false, error: 'Supabase not configured' };
+
+  try {
+    const { error } = await client.from('site_settings').upsert(
+      {
+        key: 'analytics',
+        value: analytics,
+        updated_by: 'analytics',
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key' }
+    );
+    if (error) {
+      console.error('[supabase] analytics upsert error:', error.message);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown analytics upsert error';
+    return { ok: false, error: message };
+  }
+}
+
 export async function checkDistributedRateLimitInSupabase(
   key: string,
   maxRequests: number,

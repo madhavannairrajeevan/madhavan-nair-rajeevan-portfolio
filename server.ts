@@ -83,6 +83,7 @@ import {
   signInViaSupabaseAuth,
   SUPABASE_PUBLIC_BUCKET,
   unenrollSupabaseTotpFactor,
+  updateAnalyticsInSupabase,
   updateCountersInSupabase,
   updateSupabaseAdminUser,
   updateSupabasePasswordWithToken,
@@ -973,7 +974,11 @@ app.post('/api/public/analytics/event', async (req, res) => {
     return;
   }
   analytics.updatedAt = new Date().toISOString();
-  saveDb(db);
+  if (isSupabaseConfigured()) {
+    void updateAnalyticsInSupabase(analytics);
+  } else {
+    saveDb(db);
+  }
   res.status(204).end();
 });
 
