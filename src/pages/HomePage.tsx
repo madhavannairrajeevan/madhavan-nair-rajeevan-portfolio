@@ -236,20 +236,19 @@ export function HomePage({ initialData }: { initialData?: PublicOverviewResponse
             <div className="space-y-4 text-base leading-[1.75] text-[#4A5B68] lg:col-span-8">
               <p>
                 Prior to joining Atria University, he served as Secretary to the Government of
-                India, Ministry of Earth Sciences (MoES), from December 2015 to July 2021, steering
-                India&apos;s national programmes in dynamical weather and seasonal monsoon
-                forecasting, high-performance earth system modelling, ocean sciences and technology,
+                India, Ministry of Earth Sciences (MoES) from December 2015 to July 2021, steering
+                India&apos;s national programmes in weather and seasonal monsoon forecasting, earth
+                system modelling, Ocean Sciences and Technology, Polar and Seismological research,
                 and the Deep Ocean Mission.
               </p>
               <p>
-                Across his research career at the India Meteorological Department (IMD),
-                ISRO&apos;s National Atmospheric Research Laboratory (NARL), the Indian Institute of
-                Tropical Meteorology (IITM) and the National Centre for Earth Science Studies (NCESS),
-                his scholarship in atmospheric science, climate and meteorology produced foundational
-                high-resolution gridded rainfall datasets (1° × 1° and 0.25° × 0.25°), advanced
-                statistical models for seasonal monsoon prediction, objective diagnostics of active
-                and break monsoon spells, and landmark studies on Indian heat waves and trends in
-                extreme precipitation.
+                Across his research career at the India Meteorological Department (IMD), the
+                National Atmospheric Research Laboratory (NARL), Department of Space, and the Indian
+                Institute of Tropical Meteorology (IITM), his scholarship produced foundational
+                high-resolution gridded rainfall and temperature datasets (1° × 1° and 0.25° ×
+                0.25°), developed advanced statistical monsoon seasonal prediction models, objective
+                onset and active–break monsoon diagnostics, and landmark studies on Indian heatwaves
+                and extreme precipitation trends.
               </p>
             </div>
           </div>
