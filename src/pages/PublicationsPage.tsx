@@ -739,7 +739,7 @@ export function PublicationDetailPage({
         <span>Back to Research &amp; Publications</span>
       </Link>
 
-      <header className="mt-6 border-b border-[#E5E0D5] pb-8">
+      <header className="mt-5 border-b border-[#E5E0D5] pb-6">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4A5B68]">
           <span className="font-medium text-[#0F5C5E]">{pub.publicationType}</span>
           <span aria-hidden="true">·</span>
@@ -758,18 +758,110 @@ export function PublicationDetailPage({
           {item.title}
         </h1>
 
-        <p className="mt-4 text-sm text-[#4A5B68]">
+        <p className="mt-3 text-sm text-[#4A5B68]">
           {pub.authors
             .map((a) => (a.affiliation ? `${a.authorName} (${a.affiliation})` : a.authorName))
             .join(' · ')}
         </p>
       </header>
 
-      <div className="mt-10 grid gap-12 lg:grid-cols-12">
-        <div className="space-y-8 lg:col-span-8">
+      <div className="mt-6 space-y-6">
+        {/* Compact Bibliographic Record Card (visible above the fold) */}
+        <div className="border border-[#E5E0D5] bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E0D5] pb-4">
+            <h2 className="font-serif text-lg font-medium text-[#14212B]">Bibliographic Record</h2>
+            <div className="flex flex-wrap items-center gap-3">
+              {pub.sourceUrl && (
+                <a
+                  href={pub.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 bg-[#0F5C5E] px-4 py-2 text-sm font-medium text-white hover:bg-[#0B4648]"
+                >
+                  <span>Open Publisher / Index Link</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
+              {pub.pdfAuthorizedForPublic && pub.pdfAssetId && (
+                <a
+                  href={`/api/assets/${pub.pdfAssetId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 border border-[#14212B]/25 bg-white px-4 py-2 text-sm font-medium text-[#14212B] hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
+                >
+                  <span>View Authorized PDF</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          </div>
+
+          <dl className="mt-4 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="text-xs text-[#4A5B68]">Journal / Publisher</dt>
+              <dd className="mt-0.5 text-[#14212B]">{pub.journalOrSource}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[#4A5B68]">Year</dt>
+              <dd className="mt-0.5 font-mono tabular-nums text-[#14212B]">
+                {pub.publicationYear}
+              </dd>
+            </div>
+            {(pub.volume || pub.issue || pub.pages) && (
+              <div>
+                <dt className="text-xs text-[#4A5B68]">Volume / Issue / Pages</dt>
+                <dd className="mt-0.5 font-mono tabular-nums text-[#14212B]">
+                  {[
+                    pub.volume ? `Vol. ${pub.volume}` : null,
+                    pub.issue ? `No. ${pub.issue}` : null,
+                    pub.pages ? `pp. ${pub.pages}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </dd>
+              </div>
+            )}
+            {pub.doi && (
+              <div>
+                <dt className="text-xs text-[#4A5B68]">DOI</dt>
+                <dd className="mt-0.5 break-all font-mono text-xs text-[#0F5C5E]">
+                  <a
+                    href={pub.doi.startsWith('http') ? pub.doi : `https://doi.org/${pub.doi}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
+                    {pub.doi}
+                  </a>
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-xs text-[#4A5B68]">Research Area</dt>
+              <dd className="mt-0.5 text-[#14212B]">{pub.researchArea}</dd>
+            </div>
+            {item.tags.length > 0 && (
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-[#4A5B68]">Keywords</dt>
+                <dd className="mt-0.5 text-xs leading-relaxed text-[#4A5B68]">
+                  {item.tags.join(' · ')}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          {!(pub.pdfAuthorizedForPublic && pub.pdfAssetId) && (
+            <p className="mt-4 border-t border-[#E5E0D5] pt-3 text-xs leading-relaxed text-[#4A5B68]">
+              Full-text PDF downloads are enabled only when publisher copyright permissions allow
+              public distribution.
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-6">
           <section>
             <h2 className="font-serif text-2xl font-medium text-[#14212B]">Abstract</h2>
-            <p className="mt-4 max-w-prose text-base leading-[1.8] text-[#4A5B68]">
+            <p className="mt-3 max-w-4xl text-base leading-[1.75] text-[#4A5B68]">
               {pub.abstract || item.summary}
             </p>
           </section>
@@ -785,106 +877,17 @@ export function PublicationDetailPage({
                 : rawBody;
             if (!remainder) return null;
             return (
-              <section className="border-t border-[#E5E0D5] pt-8">
+              <section className="border-t border-[#E5E0D5] pt-6">
                 <h2 className="font-serif text-xl font-medium text-[#14212B]">
                   Notes &amp; Context
                 </h2>
-                <p className="mt-3 max-w-prose text-base leading-[1.8] text-[#4A5B68]">
+                <p className="mt-2.5 max-w-4xl text-base leading-[1.75] text-[#4A5B68]">
                   {remainder}
                 </p>
               </section>
             );
           })()}
         </div>
-
-        <aside className="space-y-6 lg:col-span-4">
-          <div className="border border-[#E5E0D5] bg-white p-6">
-            <h2 className="font-serif text-lg font-medium text-[#14212B]">Bibliographic Record</h2>
-            <dl className="mt-4 divide-y divide-[#E5E0D5] text-sm">
-              <div className="py-3">
-                <dt className="text-xs text-[#4A5B68]">Journal / Publisher</dt>
-                <dd className="mt-0.5 text-[#14212B]">{pub.journalOrSource}</dd>
-              </div>
-              <div className="py-3">
-                <dt className="text-xs text-[#4A5B68]">Year</dt>
-                <dd className="mt-0.5 font-mono tabular-nums text-[#14212B]">
-                  {pub.publicationYear}
-                </dd>
-              </div>
-              {(pub.volume || pub.issue || pub.pages) && (
-                <div className="py-3">
-                  <dt className="text-xs text-[#4A5B68]">Volume / Issue / Pages</dt>
-                  <dd className="mt-0.5 font-mono tabular-nums text-[#14212B]">
-                    {[
-                      pub.volume ? `Vol. ${pub.volume}` : null,
-                      pub.issue ? `No. ${pub.issue}` : null,
-                      pub.pages ? `pp. ${pub.pages}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(', ')}
-                  </dd>
-                </div>
-              )}
-              {pub.doi && (
-                <div className="py-3">
-                  <dt className="text-xs text-[#4A5B68]">DOI</dt>
-                  <dd className="mt-0.5 break-all font-mono text-xs text-[#0F5C5E]">
-                    <a
-                      href={pub.doi.startsWith('http') ? pub.doi : `https://doi.org/${pub.doi}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:underline"
-                    >
-                      {pub.doi}
-                    </a>
-                  </dd>
-                </div>
-              )}
-              <div className="py-3">
-                <dt className="text-xs text-[#4A5B68]">Research Area</dt>
-                <dd className="mt-0.5 text-[#14212B]">{pub.researchArea}</dd>
-              </div>
-              {item.tags.length > 0 && (
-                <div className="py-3">
-                  <dt className="text-xs text-[#4A5B68]">Keywords</dt>
-                  <dd className="mt-1 text-xs leading-relaxed text-[#4A5B68]">
-                    {item.tags.join(' · ')}
-                  </dd>
-                </div>
-              )}
-            </dl>
-
-            <div className="mt-5 space-y-3 border-t border-[#E5E0D5] pt-5">
-              {pub.sourceUrl && (
-                <a
-                  href={pub.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 bg-[#0F5C5E] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648]"
-                >
-                  <span>Open Publisher / Index Link</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-              )}
-              {pub.pdfAuthorizedForPublic && pub.pdfAssetId ? (
-                <a
-                  href={`/api/assets/${pub.pdfAssetId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 border border-[#14212B]/25 bg-white px-4 py-2.5 text-sm font-medium text-[#14212B] hover:border-[#0F5C5E] hover:text-[#0F5C5E]"
-                >
-                  <span>View Authorized PDF</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-              ) : (
-                <p className="text-xs leading-relaxed text-[#4A5B68]">
-                  Full-text PDF downloads are enabled only when publisher copyright permissions
-                  allow public distribution.
-                </p>
-              )}
-            </div>
-          </div>
-        </aside>
       </div>
 
       {related.length > 0 && (
