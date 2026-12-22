@@ -74,6 +74,7 @@ export interface PublicationDetails {
   issue?: string;
   pages?: string;
   abstract: string;
+  citation?: string;
   sourceUrl?: string;
   researchArea: string;
   authors: PublicationAuthor[];
