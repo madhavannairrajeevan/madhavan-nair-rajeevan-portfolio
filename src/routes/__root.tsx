@@ -9,6 +9,7 @@ import {
   useRouterState,
 } from '@tanstack/react-router';
 import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { PublicLayout } from '../components/PublicLayout';
 import appCss from '../index.css?url';
 import { api } from '../lib/api';
@@ -134,6 +135,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       <body className="bg-[#FBF9F4] text-[#14212B] antialiased selection:bg-[#0F5C5E]/15 selection:text-[#14212B]">
         {children}
         <Analytics />
+        <SpeedInsights />
         <Scripts />
       </body>
     </html>

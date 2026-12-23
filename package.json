@@ -21,6 +21,7 @@
     "@tanstack/react-start": "1.170.1",
     "@types/nodemailer": "^8.0.2",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
