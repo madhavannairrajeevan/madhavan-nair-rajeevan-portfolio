@@ -19740,22 +19740,28 @@
     "pageViews": {
       "/blog": 10,
       "/media": 17,
-      "/": 57,
+      "/": 73,
       "/about": 15,
-      "/publications": 12,
+      "/publications": 17,
       "/articles": 7,
       "/awards": 7,
       "/resources": 2,
       "/blog/resilience-through-predictions": 1,
       "/blog/artificial-intelligence-machine-learning-weather-climate-forecasting": 1,
-      "/contact": 1
+      "/contact": 1,
+      "/sitemap": 1,
+      "/publications/long-term-trends-of-heat-stress-over-the-coastal-regions-of-india-2026-1": 8,
+      "/publications/reactive-chlorine-sulfur-and-nitrogen-containing-volatile-organic-compounds-impact-atmospheric-c-2024-14b": 1
     },
-    "publicationViews": {},
+    "publicationViews": {
+      "long-term-trends-of-heat-stress-over-the-coastal-regions-of-india-2026-1": 12,
+      "reactive-chlorine-sulfur-and-nitrogen-containing-volatile-organic-compounds-impact-atmospheric-c-2024-14b": 2
+    },
     "searchTerms": {},
     "outboundClicks": {},
     "meetingCompletions": 0,
     "enquiryCompletions": 0,
-    "updatedAt": "2026-12-23T10:14:34.124Z"
+    "updatedAt": "2026-12-23T11:22:20.925Z"
   },
   "counters": {
     "meetingSeq": 0,
