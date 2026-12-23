@@ -18755,25 +18755,25 @@
       "title": "Predicting extreme rainfall events using probabilistic forecasts",
       "slug": "predicting-extreme-rainfall-events-using-probabilistic-forecasts-2023",
       "summary": "Explanatory article in The Hindu on ensemble prediction, probabilistic forecasting, and extreme rainfall in southern Tamil Nadu.",
-      "body": "Authored commentary originally published in The Hindu (December 2023; exact publication day to verify) explaining ensemble prediction methods and risk communication for extreme rainfall events.",
+      "body": "Published in The Hindu on 23 December 2023, this explanatory article highlights how probabilistic and ensemble forecasting systems help anticipate extreme rainfall events such as the December 2023 deluge across southern Tamil Nadu and support risk communication.",
       "status": "published",
       "featured": false,
       "verificationStatus": "verified",
       "tags": [
         "Probabilistic Forecasting",
         "Ensemble Prediction",
-        "DATE TO VERIFY"
+        "The Hindu"
       ],
       "researchArea": "Mesoscale & Atmospheric Forecasting",
       "writingType": "Article & Essay",
       "articleType": "Article",
       "pressOutlet": "The Hindu",
-      "externalSourceUrl": "https://www.inkl.com/news/predicting-extreme-rainfall-events-using-probabilistic-forecasts",
+      "externalSourceUrl": "https://www.thehindu.com/sci-tech/science/predicting-extreme-rainfall-events-using-probabilistic-forecasts/article67666205.ece",
       "createdBy": "import-dec-2026",
-      "updatedBy": "import-dec-2026",
-      "publishedAt": "2023-12-23T08:00:00+00:00",
+      "updatedBy": "Admin",
+      "publishedAt": "2023-12-23T15:34:17+00:00",
       "createdAt": "2026-12-21T08:00:00.000Z",
-      "updatedAt": "2026-12-21T08:00:00.000Z"
+      "updatedAt": "2026-12-23T09:00:00+00:00"
     },
     {
       "id": "art-ie-monsoon-battered-north-india-2023",
@@ -19124,6 +19124,436 @@
         "role": "Session Speaker",
         "externalUrl": "https://www.asianmedia.org.in/acj/home/event_details/233"
       }
+    },
+    {
+      "id": "blg-ai-ml-weather-climate-forecasting",
+      "contentType": "blog",
+      "title": "Artificial Intelligence and Machine Learning: Transforming the Future of Weather and Climate Forecasting",
+      "slug": "artificial-intelligence-machine-learning-weather-climate-forecasting",
+      "summary": "How Artificial Intelligence and Machine Learning are complementing physics-based numerical weather prediction to transform medium-range, extreme-weather, seasonal monsoon, and Earth-system forecasting.",
+      "body": "Weather and climate forecasting is undergoing a major technological transformation, driven by rapid advances in Artificial Intelligence (AI) and Machine Learning (ML). For decades, weather prediction has relied primarily on three dimensional global Numerical Weather Prediction (NWP) models, which solve complex mathematical equations like Navier-Stokes equation governing atmospheric dynamics and thermodynamics. These physics-based models have made remarkable progress in improving forecast accuracy, but they require enormous computational resources, sophisticated supercomputing infrastructure and substantial time to generate forecasts.\n\nThe emergence of AI/ML is opening up new possibilities. By learning complex patterns and relationships from vast amounts of historical weather observations and numerical model simulations, AI-based models can predict the future evolution of the atmosphere at a fraction of the computational cost of conventional models. This is not merely an incremental improvement; it could fundamentally change how weather and climate forecasts are generated and delivered.\n\n## How is AI/ML being used in weather forecasting?\n\nMachine Learning algorithms identify relationships between different atmospheric variables by analysing large datasets. Unlike traditional numerical models, which explicitly solve governing physical equations, data-driven models learn the evolution of atmospheric conditions from historical data.\n\nSeveral AI-based global weather prediction systems have emerged in recent years. These include GraphCast developed by Google DeepMind, Pangu-Weather developed by Huawei, FourCastNet developed by NVIDIA and the Artificial Intelligence Forecasting System (AIFS) developed by the European Centre for Medium-Range Weather Forecasts (ECMWF).\n\nThese models have demonstrated forecast skills comparable to, and in several cases better than, conventional numerical models for important medium-range forecasting parameters. Google DeepMind's GenCast has also demonstrated the ability to generate probabilistic forecasts, providing a range of possible weather scenarios rather than a single deterministic prediction.\n\nOne of the most significant advantages is computational efficiency. Once trained, these AI models can generate global forecasts within minutes, compared with the substantial computing resources and time required by conventional NWP systems. This creates opportunities to generate forecasts more frequently and produce larger ensembles, thereby improving our understanding of forecast uncertainty.\n\n## Applications beyond medium-range weather prediction\n\nThe applications of AI/ML extend well beyond conventional weather forecasting.\n\n**1. Short-range forecasting and nowcasting:** Deep learning techniques can analyse weather radar and satellite imagery to predict the movement and development of thunderstorms, intense rainfall and other rapidly evolving weather systems. Such applications are particularly important for urban flood forecasting and disaster preparedness.\n\n**2. Extreme weather prediction:** AI can help identify atmospheric conditions associated with tropical cyclones, heatwaves, extreme rainfall and severe storms. By learning from historical events and combining information from different observations, AI-based systems can potentially improve the early identification of high-impact weather events.\n\n**3. Seasonal forecasting:** Predicting the Indian summer monsoon several months in advance remains a major scientific challenge. AI/ML offers new opportunities to identify complex relationships between ocean temperatures, atmospheric circulation, land conditions and monsoon rainfall. These techniques could improve predictions of monsoon onset, seasonal rainfall, active and break spells, and regional rainfall distribution.\n\n**4. Climate modelling and projections:** Machine learning is increasingly being used to improve climate simulations, particularly through better representation of small-scale physical processes that conventional climate models cannot explicitly resolve. AI can also help with statistical downscaling, generating high-resolution climate information from relatively coarse-resolution global climate simulations. This could substantially improve regional climate projections and assessments of future climate risks.\n\n**5. Data assimilation and observations:** AI/ML can improve the processing and interpretation of satellite, radar and conventional observations. It can also help identify observational errors, fill gaps in observational datasets and improve the estimation of initial atmospheric conditions required for weather prediction.\n\n## What does the future hold?\n\nThe future of weather and climate prediction is unlikely to be dominated exclusively by either physics-based models or AI-based models. Instead, the most promising direction is the development of hybrid forecasting systems that combine the strengths of both approaches.\n\nPhysics-based models provide a fundamental understanding of atmospheric processes and ensure consistency with established physical laws. AI/ML can complement these models by learning complex relationships, improving computational efficiency, correcting systematic errors and representing unresolved physical processes. Such integration could significantly improve both forecast accuracy and computational efficiency.\n\nAnother exciting development is the emergence of foundation models for the Earth system. Trained using enormous quantities of atmospheric, oceanic, land and satellite data, these models could provide a common framework for predicting multiple components of the Earth system. In the future, AI-based systems may generate seamless predictions ranging from hours to decades, connecting weather forecasting, seasonal prediction and climate projections.\n\nFor India, these developments offer enormous opportunities. Our weather and climate systems are strongly influenced by complex interactions between the tropical oceans, the Indian monsoon, the Himalayas and regional land-atmosphere processes. Developing AI models trained on high-quality Indian observational datasets, including rainfall, temperature, satellite and radar observations, could improve predictions of monsoon variability and extreme weather events. Institutions such as IMD, NCMRWF, IITM and academic research centres have an important role in developing and evaluating these technologies.\n\nHowever, several challenges remain. AI models depend heavily on the quality and representativeness of training datasets. Their performance during unprecedented extreme events, under changing climatic conditions and in regions with sparse observations requires careful evaluation. Ensuring physical consistency, quantifying forecast uncertainty and developing reliable predictions at local scales are equally important. AI should therefore complement, rather than replace, the scientific understanding and expertise developed through decades of atmospheric research.\n\nAI/ML represents one of the most exciting developments in weather and climate science. It offers the possibility of faster, more efficient and potentially more accurate predictions, while opening new avenues for understanding complex Earth system processes. However, the real scientific opportunity lies not simply in replacing conventional numerical models with data-driven alternatives, but in integrating artificial intelligence with fundamental physical science.\n\nThe future of weather and climate prediction will depend on how effectively we combine observations, physical understanding, advanced numerical modelling and artificial intelligence. This convergence could transform early warning systems, climate services and our ability to prepare for an increasingly variable and changing climate.",
+      "status": "published",
+      "featured": true,
+      "verificationStatus": "verified",
+      "tags": [
+        "AI & Machine Learning",
+        "Weather Forecasting",
+        "Climate Modelling"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00"
+    },
+    {
+      "id": "art-dh-imd-seasonal-successes-2024",
+      "contentType": "article",
+      "title": "IMD's seasonal successes and forecast failures",
+      "slug": "imds-seasonal-successes-and-forecast-failures-2024",
+      "summary": "Analysis in Deccan Herald examining how the India Meteorological Department’s predictions have improved in recent years alongside emerging challenges from climate change and monsoon variability.",
+      "body": "Published in Deccan Herald on 5 May 2024, this article examines the India Meteorological Department's seasonal forecasting achievements as well as continuing challenges posed by climate change and monsoon variability.\n\nRead the full article at Deccan Herald via the external link above.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Deccan Herald",
+        "Monsoon Forecasting",
+        "IMD"
+      ],
+      "articleType": "Article",
+      "pressOutlet": "Deccan Herald",
+      "writingType": "Article & Essay",
+      "researchArea": "Monsoon Variability & Prediction",
+      "externalSourceUrl": "https://www.deccanherald.com/india/imd-s-seasonal-successes-and-forecast-failures-3008183",
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2024-05-04T22:34:21+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00"
+    },
+    {
+      "id": "art-hindu-cyclone-new-category-2024",
+      "contentType": "article",
+      "title": "Increasing tropical cyclones of higher intensity necessitates a new category",
+      "slug": "increasing-tropical-cyclones-higher-intensity-new-category-2024",
+      "summary": "Science commentary in The Hindu on the intensification of tropical cyclones due to global warming and the debate around introducing Category 6 on the Saffir-Simpson scale.",
+      "body": "Published in The Hindu on 30 March 2024, this article discusses how ocean warming drives higher-intensity tropical cyclones and evaluates proposals for a new Category 6 classification on the Saffir-Simpson hurricane wind scale.\n\nRead the full article at The Hindu via the external link above.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "The Hindu",
+        "Tropical Cyclones",
+        "Climate Change"
+      ],
+      "articleType": "Article",
+      "pressOutlet": "The Hindu",
+      "writingType": "Article & Essay",
+      "researchArea": "Climate Change & Extremes",
+      "externalSourceUrl": "https://www.thehindu.com/sci-tech/science/increasing-tropical-cyclones-of-higher-intensity-necessitates-a-new-category/article68006554.ece",
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2024-03-30T15:44:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00"
+    },
+    {
+      "id": "art-ht-cyclone-michaung-urban-crisis-2023",
+      "contentType": "article",
+      "title": "Cyclone Michaung points to a looming urban crisis",
+      "slug": "cyclone-michaung-points-to-a-looming-urban-crisis-2023",
+      "summary": "Opinion piece in Hindustan Times on how surging urban floods reflect the interplay of rapid urbanisation, inadequate drainage planning, and the climate crisis.",
+      "body": "Published in Hindustan Times on 11 December 2023 following Cyclone Michaung, this opinion column examines why urban flooding poses a growing crisis driven by urbanisation, planning gaps, and extreme rainfall.\n\nRead the full piece at Hindustan Times via the external link above.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Hindustan Times",
+        "Urban Flooding",
+        "Cyclone Michaung"
+      ],
+      "articleType": "Opinion",
+      "pressOutlet": "Hindustan Times",
+      "writingType": "Article & Essay",
+      "researchArea": "Mesoscale & Atmospheric Forecasting",
+      "externalSourceUrl": "https://www.hindustantimes.com/opinion/cyclone-michaung-points-to-a-looming-urban-crisis-101702301914685.html",
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2023-12-11T16:30:01+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00"
+    },
+    {
+      "id": "gal-mnr-125",
+      "contentType": "gallery",
+      "title": "With DESK Faculty and Participants at IITM Pune",
+      "slug": "with-desk-faculty-and-participants-iitm-pune",
+      "summary": "Group photograph outside the Development of Skilled Manpower in Earth System Science (DESK) and Library, Information and Publications Division building at IITM, Pune.",
+      "body": "Group photograph outside the Development of Skilled Manpower in Earth System Science (DESK) and Library, Information and Publications Division building at IITM, Pune. Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Institutional Leadership"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-125.jpg",
+        "assetId": "ast-gal-125",
+        "altText": "Dr. Madhavan Nair Rajeevan in a group photograph outside the DESK and Library, Information and Publications Division building at IITM Pune.",
+        "caption": "Group photograph outside the Development of Skilled Manpower in Earth System Science (DESK) and Library, Information and Publications Division building at IITM, Pune.",
+        "category": "Institutional Leadership",
+        "location": "Pune, India",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
+    },
+    {
+      "id": "gal-mnr-126",
+      "contentType": "gallery",
+      "title": "Delivering Remarks at the DST Secretary Expert Talk, Atria University",
+      "slug": "delivering-remarks-dst-secretary-expert-talk-atria-university",
+      "summary": "Dr. Madhavan Nair Rajeevan addressing the audience during the expert talk programme at Atria University, Bengaluru.",
+      "body": "Dr. Madhavan Nair Rajeevan addressing the audience during the expert talk programme at Atria University, Bengaluru. Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Atria University"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-126.jpg",
+        "assetId": "ast-gal-126",
+        "altText": "Dr. Madhavan Nair Rajeevan speaking at the podium during an expert talk at Atria University, Bengaluru.",
+        "caption": "Dr. Madhavan Nair Rajeevan addressing the audience during the expert talk programme at Atria University, Bengaluru.",
+        "category": "Atria University",
+        "location": "Atria University, Bengaluru",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
+    },
+    {
+      "id": "gal-mnr-127",
+      "contentType": "gallery",
+      "title": "With Prof. Umesh Waghmare, Secretary, DST at the Expert Talk, Atria University",
+      "slug": "with-prof-umesh-waghmare-secretary-dst-atria-university",
+      "summary": "Dr. Madhavan Nair Rajeevan on stage with Prof. Umesh Waghmare, Secretary, Department of Science and Technology (DST), Government of India, at Atria University.",
+      "body": "Dr. Madhavan Nair Rajeevan on stage with Prof. Umesh Waghmare, Secretary, Department of Science and Technology (DST), Government of India, at Atria University. Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Atria University"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-127.jpg",
+        "assetId": "ast-gal-127",
+        "altText": "Dr. Madhavan Nair Rajeevan seated on stage alongside Prof. Umesh Waghmare, Secretary, DST at Atria University.",
+        "caption": "Dr. Madhavan Nair Rajeevan on stage with Prof. Umesh Waghmare, Secretary, Department of Science and Technology (DST), Government of India, at Atria University.",
+        "category": "Atria University",
+        "location": "Atria University, Bengaluru",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
+    },
+    {
+      "id": "gal-mnr-128",
+      "contentType": "gallery",
+      "title": "Welcoming Prof. Umesh Waghmare, Secretary, DST at Atria University",
+      "slug": "welcoming-prof-umesh-waghmare-secretary-dst-atria-university",
+      "summary": "Dr. Madhavan Nair Rajeevan and Atria University colleagues welcoming Prof. Umesh Waghmare, Secretary, Department of Science and Technology (DST), Government of India.",
+      "body": "Dr. Madhavan Nair Rajeevan and Atria University colleagues welcoming Prof. Umesh Waghmare, Secretary, Department of Science and Technology (DST), Government of India. Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Atria University"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-128.jpg",
+        "assetId": "ast-gal-128",
+        "altText": "Welcoming Prof. Umesh Waghmare, Secretary, DST at Atria University, Bengaluru.",
+        "caption": "Dr. Madhavan Nair Rajeevan and Atria University colleagues welcoming Prof. Umesh Waghmare, Secretary, Department of Science and Technology (DST), Government of India.",
+        "category": "Atria University",
+        "location": "Atria University, Bengaluru",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
+    },
+    {
+      "id": "gal-mnr-129",
+      "contentType": "gallery",
+      "title": "Group Photograph with Prof. Umesh Waghmare at Atria University Campus",
+      "slug": "group-photograph-prof-umesh-waghmare-atria-university-campus",
+      "summary": "Faculty and institutional leadership group photograph with Prof. Umesh Waghmare, Secretary, DST, on the Atria University campus.",
+      "body": "Faculty and institutional leadership group photograph with Prof. Umesh Waghmare, Secretary, DST, on the Atria University campus. Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Atria University"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-129.jpg",
+        "assetId": "ast-gal-129",
+        "altText": "Outdoor group photograph with Prof. Umesh Waghmare and colleagues at Atria University campus.",
+        "caption": "Faculty and institutional leadership group photograph with Prof. Umesh Waghmare, Secretary, DST, on the Atria University campus.",
+        "category": "Atria University",
+        "location": "Atria University, Bengaluru",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
+    },
+    {
+      "id": "gal-mnr-130",
+      "contentType": "gallery",
+      "title": "Expert Talk by Prof. Umesh Waghmare on Emerging Opportunities in Science, Technology and Research in India",
+      "slug": "expert-talk-prof-umesh-waghmare-science-technology-research-india",
+      "summary": "Prof. Umesh Waghmare, Secretary, Department of Science and Technology (DST), delivering the expert talk on \"Emerging Opportunities in Science, Technology and Research in India\" at Atria University.",
+      "body": "Prof. Umesh Waghmare, Secretary, Department of Science and Technology (DST), delivering the expert talk on \"Emerging Opportunities in Science, Technology and Research in India\" at Atria University. Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Atria University"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-130.jpg",
+        "assetId": "ast-gal-130",
+        "altText": "Prof. Umesh Waghmare speaking at the lectern during the expert talk at Atria University.",
+        "caption": "Prof. Umesh Waghmare, Secretary, Department of Science and Technology (DST), delivering the expert talk on \"Emerging Opportunities in Science, Technology and Research in India\" at Atria University.",
+        "category": "Atria University",
+        "location": "Atria University, Bengaluru",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
+    },
+    {
+      "id": "gal-mnr-131",
+      "contentType": "gallery",
+      "title": "Presenting on India’s Blue Economy Initiatives at BRICS Working Group (2026)",
+      "slug": "indias-blue-economy-initiatives-brics-working-group-2026",
+      "summary": "Dr. Madhavan Nair Rajeevan speaking on \"India’s Blue Economy Initiatives\" at the BRICS India 2026 Working Group on Ocean and Polar Science and Technology (12–14 August 2026).",
+      "body": "Dr. Madhavan Nair Rajeevan speaking on \"India’s Blue Economy Initiatives\" at the BRICS India 2026 Working Group on Ocean and Polar Science and Technology (12–14 August 2026). Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Ocean Science"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-131.jpg",
+        "assetId": "ast-gal-131",
+        "altText": "Dr. Madhavan Nair Rajeevan speaking on India’s Blue Economy Initiatives at the BRICS India 2026 Working Group on Ocean and Polar Science and Technology.",
+        "caption": "Dr. Madhavan Nair Rajeevan speaking on \"India’s Blue Economy Initiatives\" at the BRICS India 2026 Working Group on Ocean and Polar Science and Technology (12–14 August 2026).",
+        "category": "Ocean Science",
+        "capturedDate": "2026-08",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
+    },
+    {
+      "id": "gal-mnr-132",
+      "contentType": "gallery",
+      "title": "Presenting the Indian Meteorological Society (IMS) Lifetime Achievement Award",
+      "slug": "indian-meteorological-society-lifetime-achievement-award-presentation",
+      "summary": "Dr. Madhavan Nair Rajeevan presenting the Indian Meteorological Society (IMS) Lifetime Achievement Award during the society ceremony.",
+      "body": "Dr. Madhavan Nair Rajeevan presenting the Indian Meteorological Society (IMS) Lifetime Achievement Award during the society ceremony. Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Scientific Conferences"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-132.jpg",
+        "assetId": "ast-gal-132",
+        "altText": "Dr. Madhavan Nair Rajeevan presenting the Indian Meteorological Society Lifetime Achievement Award.",
+        "caption": "Dr. Madhavan Nair Rajeevan presenting the Indian Meteorological Society (IMS) Lifetime Achievement Award during the society ceremony.",
+        "category": "Scientific Conferences",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
+    },
+    {
+      "id": "gal-mnr-133",
+      "contentType": "gallery",
+      "title": "Group Photograph at the Indian Meteorological Society (IMS) Award Ceremony",
+      "slug": "group-photograph-ims-lifetime-achievement-award-ceremony",
+      "summary": "Group photograph on stage with awardees and officials at the Indian Meteorological Society (IMS) Lifetime Achievement Award ceremony.",
+      "body": "Group photograph on stage with awardees and officials at the Indian Meteorological Society (IMS) Lifetime Achievement Award ceremony. Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Scientific Conferences"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-133.jpg",
+        "assetId": "ast-gal-133",
+        "altText": "Group photograph on stage at the Indian Meteorological Society award ceremony.",
+        "caption": "Group photograph on stage with awardees and officials at the Indian Meteorological Society (IMS) Lifetime Achievement Award ceremony.",
+        "category": "Scientific Conferences",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
+    },
+    {
+      "id": "gal-mnr-134",
+      "contentType": "gallery",
+      "title": "Delivering a Lecture on Prof. P. V. Joseph’s Monsoon Research Contributions",
+      "slug": "lecture-prof-p-v-joseph-monsoon-research-contributions",
+      "summary": "Dr. Madhavan Nair Rajeevan presenting on Prof. P. V. Joseph’s major monsoon research contributions and national awards at an atmospheric sciences symposium.",
+      "body": "Dr. Madhavan Nair Rajeevan presenting on Prof. P. V. Joseph’s major monsoon research contributions and national awards at an atmospheric sciences symposium. Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Scientific Conferences"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-134.jpg",
+        "assetId": "ast-gal-134",
+        "altText": "Dr. Madhavan Nair Rajeevan speaking beside a slide highlighting Prof. P. V. Joseph’s monsoon research contributions and awards.",
+        "caption": "Dr. Madhavan Nair Rajeevan presenting on Prof. P. V. Joseph’s major monsoon research contributions and national awards at an atmospheric sciences symposium.",
+        "category": "Scientific Conferences",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
+    },
+    {
+      "id": "gal-mnr-135",
+      "contentType": "gallery",
+      "title": "Book Release — Agrometeorology for Sustainable Agricultural Production in South Asia",
+      "slug": "book-release-agrometeorology-sustainable-agricultural-production-south-asia",
+      "summary": "Release of the volume \"Agrometeorology for Sustainable Agricultural Production in South Asia\" alongside co-presenters during the conference programme.",
+      "body": "Release of the volume \"Agrometeorology for Sustainable Agricultural Production in South Asia\" alongside co-presenters during the conference programme. Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Scientific Conferences"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-135.jpg",
+        "assetId": "ast-gal-135",
+        "altText": "Dr. Madhavan Nair Rajeevan and colleagues holding copies of Agrometeorology for Sustainable Agricultural Production in South Asia on stage.",
+        "caption": "Release of the volume \"Agrometeorology for Sustainable Agricultural Production in South Asia\" alongside co-presenters during the conference programme.",
+        "category": "Scientific Conferences",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
+    },
+    {
+      "id": "gal-mnr-136",
+      "contentType": "gallery",
+      "title": "Nameless — Photo 1",
+      "slug": "nameless-photo-1",
+      "summary": "Ceremonial tree planting photograph with colleagues (event details unnamed).",
+      "body": "Ceremonial tree planting photograph with colleagues (event details unnamed). Managed in the Office CMS Photo Gallery and Media Library.",
+      "status": "published",
+      "featured": false,
+      "verificationStatus": "verified",
+      "tags": [
+        "Institutional Leadership"
+      ],
+      "createdBy": "Admin",
+      "updatedBy": "Admin",
+      "publishedAt": "2026-12-23T09:00:00+00:00",
+      "createdAt": "2026-12-23T09:00:00+00:00",
+      "updatedAt": "2026-12-23T09:00:00+00:00",
+      "gallery": {
+        "imageUrl": "https://ajfpdpjfaqaypchcycim.supabase.co/storage/v1/object/public/portfolio-public/ast-gal-136.jpg",
+        "assetId": "ast-gal-136",
+        "altText": "Dr. Madhavan Nair Rajeevan planting a sapling alongside colleagues outdoors.",
+        "caption": "Ceremonial tree planting photograph with colleagues (event details unnamed).",
+        "category": "Institutional Leadership",
+        "photographerCredit": "Archive of Dr. M. N. Rajeevan"
+      }
     }
   ],
   "assets": [],
@@ -19310,7 +19740,7 @@
     "pageViews": {
       "/blog": 7,
       "/media": 15,
-      "/": 39,
+      "/": 41,
       "/about": 14,
       "/publications": 12,
       "/articles": 7,
@@ -19322,7 +19752,7 @@
     "outboundClicks": {},
     "meetingCompletions": 0,
     "enquiryCompletions": 0,
-    "updatedAt": "2026-12-22T10:07:50.201Z"
+    "updatedAt": "2026-12-23T09:05:15.119Z"
   },
   "counters": {
     "meetingSeq": 0,

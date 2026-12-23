@@ -9,6 +9,19 @@ function estimateReadingMinutes(item: ContentItem): number {
   return Math.max(1, Math.round(words / 220));
 }
 
+function renderInlineBold(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={i} className="font-semibold text-[#14212B]">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      part
+    )
+  );
+}
+
 function RelatedContentLink({ item }: { item: ContentItem }) {
   if (item.contentType === 'publication') {
     return (
@@ -319,11 +332,24 @@ export function BlogDetailPage({
         {item.body
           .split('\n\n')
           .filter(Boolean)
-          .map((para, idx) => (
-            <p key={idx} className={idx === 0 ? 'text-[#14212B]' : 'text-[#4A5B68]'}>
-              {para}
-            </p>
-          ))}
+          .map((para, idx) => {
+            const trimmed = para.trim();
+            if (trimmed.startsWith('## ')) {
+              return (
+                <h2
+                  key={idx}
+                  className="pt-4 font-serif text-2xl font-medium leading-snug text-[#14212B]"
+                >
+                  {trimmed.slice(3).trim()}
+                </h2>
+              );
+            }
+            return (
+              <p key={idx} className={idx === 0 ? 'text-[#14212B]' : 'text-[#4A5B68]'}>
+                {renderInlineBold(trimmed)}
+              </p>
+            );
+          })}
       </div>
 
       {related.length > 0 && (

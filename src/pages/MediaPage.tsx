@@ -205,6 +205,9 @@ export function MediaListPage({
       }
     }
     const groups = Array.from(groupMap.values()).sort((a, b) => {
+      const aIsNameless = a.eventName.toLowerCase() === 'nameless';
+      const bIsNameless = b.eventName.toLowerCase() === 'nameless';
+      if (aIsNameless !== bIsNameless) return aIsNameless ? 1 : -1;
       if (b.items.length !== a.items.length) return b.items.length - a.items.length;
       return a.eventName.localeCompare(b.eventName);
     });
