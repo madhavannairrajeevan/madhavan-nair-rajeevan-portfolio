@@ -1994,7 +1994,7 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       altText: 'Felicitation with a shawl and memento following an academic lecture at the University of Hyderabad.',
       caption: 'Felicitation with a shawl and memento following an academic lecture at the University of Hyderabad.',
       category: 'Scientific Conferences',
-      location: 'Hyderabad, India',
+      location: 'University of Hyderabad',
     },
   },
 
@@ -2039,7 +2039,6 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       altText: 'Delivering a talk on Arctic Climate and the Indian Monsoon at NCPOR.',
       caption: 'Delivering a talk on Arctic Climate and the Indian Monsoon at the National Centre for Polar and Ocean Research (NCPOR).',
       category: 'Ocean Science',
-      location: 'Goa, India',
     },
   },
   'gal-mnr-051': {
@@ -2073,7 +2072,7 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       altText: 'With Prof. Rajat Moona, Director of IIT Gandhinagar.',
       caption: 'With Prof. Rajat Moona, Director of IIT Gandhinagar.',
       category: 'Scientific Conferences',
-      location: 'Gandhinagar, Gujarat',
+      location: 'IIT Gandhinagar, Gujarat',
     },
   },
   'gal-mnr-069': {
@@ -2223,7 +2222,7 @@ export const GALLERY_UPDATES: Record<string, Partial<ContentItem>> = {
       caption: 'Dr. Madhavan Nair Rajeevan, Vice-Chancellor of Atria University, Bengaluru.',
       category: 'Institutional Leadership',
       capturedDate: '2025',
-      location: 'Bengaluru, India',
+      location: 'Atria University, Bengaluru',
     },
   },
 };
