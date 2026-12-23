@@ -5,11 +5,11 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-ivory: #F5F2EB;
-  --color-ivory-muted: #ECE7DC;
-  --color-limestone: #E0DACE;
+  --color-ivory: #E6E0D2;
+  --color-ivory-muted: #DCD5C4;
+  --color-limestone: #CFC6B4;
   --color-slate-ink: #14212B;
-  --color-slate-muted: #4A5B68;
+  --color-slate-muted: #1E2C36;
   --color-earth-teal: #0F5C5E;
   --color-earth-teal-hover: #0B4648;
   --color-earth-ochre: #9A6B2F;
@@ -18,7 +18,7 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #F5F2EB;
+    background-color: #E6E0D2;
     color: #14212B;
     scroll-behavior: smooth;
     overflow-x: clip;
@@ -26,7 +26,7 @@
   }
 
   body {
-    background-color: #F5F2EB;
+    background-color: #E6E0D2;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -35,17 +35,20 @@
 
   /* Local preview: slightly soften stark ivory & white surfaces across all pages */
   .bg-\[\#FBF9F4\] {
-    background-color: #F5F2EB !important;
+    background-color: #E6E0D2 !important;
   }
   .bg-\[\#F2EFE8\],
   .bg-\[\#F2EFE8\]\/60 {
-    background-color: #ECE7DC !important;
+    background-color: #DCD5C4 !important;
   }
   .bg-white {
-    background-color: #FAF8F3 !important;
+    background-color: #EEE9DD !important;
   }
   .border-\[\#E5E0D5\] {
-    border-color: #E0DACE !important;
+    border-color: #CFC6B4 !important;
+  }
+  .text-\[\#4A5B68\] {
+    color: #1E2C36 !important;
   }
 
   h1, h2, h3, .font-editorial {
