@@ -358,6 +358,45 @@ export function AdminPortalPage({
     }
   };
 
+  const handleUpdateDisplayOrder = async (item: ContentItem, nextOrder: number | null) => {
+    if (!token || !user) return;
+    try {
+      const res = await api.updateContent(token, item.id, {
+        displayOrder: nextOrder === null ? (null as unknown as undefined) : nextOrder,
+      });
+      setContentItems((prev) => prev.map((c) => (c.id === res.item.id ? res.item : c)));
+      showNotice(
+        'success',
+        nextOrder === null
+          ? `Reset "${item.title}" to automatic order.`
+          : `Set display order #${nextOrder} for "${item.title}".`
+      );
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Order update failed.');
+    }
+  };
+
+  const handleSwapDisplayOrder = async (
+    itemA: ContentItem,
+    orderA: number,
+    itemB: ContentItem,
+    orderB: number
+  ) => {
+    if (!token || !user) return;
+    try {
+      const resA = await api.updateContent(token, itemA.id, { displayOrder: orderA });
+      const resB = await api.updateContent(token, itemB.id, { displayOrder: orderB });
+      setContentItems((prev) =>
+        prev.map((c) =>
+          c.id === resA.item.id ? resA.item : c.id === resB.item.id ? resB.item : c
+        )
+      );
+      showNotice('success', `Reordered "${itemA.title}" (#${orderA}).`);
+    } catch (err) {
+      showNotice('error', err instanceof ApiError ? err.message : 'Reorder failed.');
+    }
+  };
+
   const handleSaveMeetingUpdate = async () => {
     if (!token || !user || !selectedMeeting) return;
     try {
@@ -873,6 +912,8 @@ export function AdminPortalPage({
               newContentType={newContentType}
               setNewContentType={setNewContentType}
               onQuickStatus={handleQuickStatus}
+              onUpdateDisplayOrder={handleUpdateDisplayOrder}
+              onSwapDisplayOrder={handleSwapDisplayOrder}
               onAssetCreated={handleAssetCreated}
               onSaved={async (saved) => {
                 setEditingItem(undefined);

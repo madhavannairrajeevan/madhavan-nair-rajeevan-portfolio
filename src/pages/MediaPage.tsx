@@ -48,7 +48,16 @@ function resolveGallerySrc(item: ContentItem): string | null {
   return null;
 }
 
+function getDisplayOrder(item: ContentItem): number {
+  return typeof item.displayOrder === 'number' && Number.isFinite(item.displayOrder)
+    ? item.displayOrder
+    : Number.POSITIVE_INFINITY;
+}
+
 function derivePhotoEventGroup(item: ContentItem): string {
+  if (item.eventGroup?.trim()) {
+    return item.eventGroup.trim();
+  }
   const titleMatch = item.title.match(/^(.+?)\s+[—-]\s+Photo\s+\d+$/i);
   if (titleMatch?.[1]) {
     return titleMatch[1].trim();
@@ -65,6 +74,9 @@ function extractPhotoNumber(title: string): number | null {
 }
 
 function comparePhotosWithinGroup(a: ContentItem, b: ContentItem): number {
+  const orderA = getDisplayOrder(a);
+  const orderB = getDisplayOrder(b);
+  if (orderA !== orderB) return orderA - orderB;
   const numA = extractPhotoNumber(a.title);
   const numB = extractPhotoNumber(b.title);
   if (numA !== null && numB !== null && numA !== numB) {
@@ -118,7 +130,11 @@ export function MediaListPage({
       merged.push(item);
     }
 
-    return merged.sort((a, b) => getDateSortKey(b).localeCompare(getDateSortKey(a)));
+    return merged.sort((a, b) => {
+      const orderDiff = getDisplayOrder(a) - getDisplayOrder(b);
+      if (orderDiff !== 0) return orderDiff;
+      return getDateSortKey(b).localeCompare(getDateSortKey(a));
+    });
   }, [initialMedia, initialTalks]);
 
   const sortedGallery = useMemo(
@@ -127,6 +143,8 @@ export function MediaListPage({
         if (derivePhotoEventGroup(a) === derivePhotoEventGroup(b)) {
           return comparePhotosWithinGroup(a, b);
         }
+        const orderDiff = getDisplayOrder(a) - getDisplayOrder(b);
+        if (orderDiff !== 0) return orderDiff;
         const dDiff = (b.gallery?.capturedDate || '').localeCompare(a.gallery?.capturedDate || '');
         if (dDiff !== 0) return dDiff;
         return a.title.localeCompare(b.title, undefined, { numeric: true });
@@ -205,6 +223,9 @@ export function MediaListPage({
       }
     }
     const groups = Array.from(groupMap.values()).sort((a, b) => {
+      const aMinOrder = Math.min(...a.items.map(getDisplayOrder));
+      const bMinOrder = Math.min(...b.items.map(getDisplayOrder));
+      if (aMinOrder !== bMinOrder) return aMinOrder - bMinOrder;
       const aIsNameless = a.eventName.toLowerCase() === 'nameless';
       const bIsNameless = b.eventName.toLowerCase() === 'nameless';
       if (aIsNameless !== bIsNameless) return aIsNameless ? 1 : -1;

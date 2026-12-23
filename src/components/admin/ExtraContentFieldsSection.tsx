@@ -21,11 +21,17 @@ export type ResourceTypeOption =
   | 'Policy Brief'
   | 'Dataset Guide'
   | 'Curriculum Vitae';
-export type GalleryCategoryOption =
-  | 'Institutional Leadership'
-  | 'Scientific Conferences'
-  | 'Ocean Science'
-  | 'Academic & Campus';
+export const GALLERY_CATEGORIES = [
+  'Institutional Leadership',
+  'Scientific Conferences',
+  'Ocean Science',
+  'Academic & Campus',
+  'Academic Lectures',
+  'Atria University',
+  'Awards & Honours',
+  'Books & Monographs',
+] as const;
+export type GalleryCategoryOption = string;
 export type ProjectStatusOption = 'Active' | 'Completed' | 'Institutional Program';
 
 interface ExtraContentFieldsSectionProps {
@@ -98,6 +104,10 @@ interface ExtraContentFieldsSectionProps {
   setGalleryLocation: (v: string) => void;
   galleryCredit: string;
   setGalleryCredit: (v: string) => void;
+  displayOrder: string;
+  setDisplayOrder: (v: string) => void;
+  eventGroup: string;
+  setEventGroup: (v: string) => void;
   imageAssets: AssetRecord[];
 }
 
@@ -370,6 +380,23 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
             />
           </div>
         </div>
+        <div className="max-w-xs">
+          <label htmlFor="med-e-order" className="block text-xs font-medium text-[#14212B]">
+            Display Order (Optional)
+          </label>
+          <input
+            id="med-e-order"
+            type="number"
+            step="1"
+            value={props.displayOrder}
+            onChange={(e) => props.setDisplayOrder(e.target.value)}
+            placeholder="Auto (newest first)"
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
+          />
+          <p className="mt-1 text-[11px] text-[#4A5B68]">
+            Lower numbers appear first on Media &rarr; Videos. Leave blank for automatic date order.
+          </p>
+        </div>
       </div>
     );
   }
@@ -444,6 +471,23 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
               className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-2 py-2 text-sm"
             />
           </div>
+        </div>
+        <div className="sm:col-span-2 max-w-xs">
+          <label htmlFor="evt-e-order" className="block text-xs font-medium text-[#14212B]">
+            Display Order (Optional)
+          </label>
+          <input
+            id="evt-e-order"
+            type="number"
+            step="1"
+            value={props.displayOrder}
+            onChange={(e) => props.setDisplayOrder(e.target.value)}
+            placeholder="Auto (newest first)"
+            className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
+          />
+          <p className="mt-1 text-[11px] text-[#4A5B68]">
+            Lower numbers appear first on Media &rarr; Videos. Leave blank for automatic date order.
+          </p>
         </div>
       </div>
     );
@@ -570,17 +614,20 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
             <label htmlFor="gal-e-cat" className="block text-xs font-medium text-[#14212B]">
               Gallery Category
             </label>
-            <select
+            <input
               id="gal-e-cat"
+              type="text"
+              list="gallery-categories-list"
               value={props.galleryCategory}
-              onChange={(e) => props.setGalleryCategory(e.target.value as GalleryCategoryOption)}
+              onChange={(e) => props.setGalleryCategory(e.target.value)}
+              placeholder="Choose or type a category"
               className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
-            >
-              <option value="Institutional Leadership">Institutional Leadership</option>
-              <option value="Scientific Conferences">Scientific Conferences</option>
-              <option value="Ocean Science">Ocean Science</option>
-              <option value="Academic & Campus">Academic &amp; Campus</option>
-            </select>
+            />
+            <datalist id="gallery-categories-list">
+              {GALLERY_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat} />
+              ))}
+            </datalist>
           </div>
           <div>
             <label htmlFor="gal-e-asset" className="block text-xs font-medium text-[#14212B]">
@@ -716,6 +763,42 @@ export function ExtraContentFieldsSection(props: ExtraContentFieldsSectionProps)
               onChange={(e) => props.setGalleryCredit(e.target.value)}
               className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
             />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="gal-e-group" className="block text-xs font-medium text-[#14212B]">
+              Event Group / Album Name (Optional)
+            </label>
+            <input
+              id="gal-e-group"
+              type="text"
+              value={props.eventGroup}
+              onChange={(e) => props.setEventGroup(e.target.value)}
+              placeholder="e.g. Atria University Convocation 2025"
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 text-sm"
+            />
+            <p className="mt-1 text-[11px] text-[#4A5B68]">
+              Overrides automatic grouping on Media &rarr; Photos so photos with the same name appear together.
+            </p>
+          </div>
+          <div>
+            <label htmlFor="gal-e-order" className="block text-xs font-medium text-[#14212B]">
+              Display Order (Optional)
+            </label>
+            <input
+              id="gal-e-order"
+              type="number"
+              step="1"
+              value={props.displayOrder}
+              onChange={(e) => props.setDisplayOrder(e.target.value)}
+              placeholder="Auto (photo number / date)"
+              className="mt-1 w-full border border-[#E5E0D5] bg-[#FBF9F4] px-3 py-2 font-mono text-sm"
+            />
+            <p className="mt-1 text-[11px] text-[#4A5B68]">
+              Lower numbers appear first within an album and promote the album higher on Media &rarr; Photos.
+            </p>
           </div>
         </div>
       </div>

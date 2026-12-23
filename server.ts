@@ -1782,6 +1782,14 @@ app.post('/api/admin/content', requireAuth, requirePermission('content:create_ed
     award: contentType === 'award' ? body.award : undefined,
     resource: contentType === 'resource' ? body.resource : undefined,
     gallery: contentType === 'gallery' ? body.gallery : undefined,
+    displayOrder:
+      typeof body.displayOrder === 'number' && Number.isFinite(body.displayOrder)
+        ? body.displayOrder
+        : undefined,
+    eventGroup:
+      typeof body.eventGroup === 'string' && body.eventGroup.trim()
+        ? body.eventGroup.trim()
+        : undefined,
     createdBy: req.authUser!.id,
     updatedBy: req.authUser!.id,
     publishedAt: desiredStatus === 'published' ? now : null,
@@ -1876,6 +1884,18 @@ app.patch('/api/admin/content/:id', requireAuth, requirePermission('content:crea
     award: existing.contentType === 'award' ? { ...existing.award, ...body.award } : undefined,
     resource: existing.contentType === 'resource' ? { ...existing.resource, ...body.resource } : undefined,
     gallery: existing.contentType === 'gallery' ? { ...existing.gallery, ...body.gallery } : undefined,
+    displayOrder:
+      'displayOrder' in body
+        ? typeof body.displayOrder === 'number' && Number.isFinite(body.displayOrder)
+          ? body.displayOrder
+          : undefined
+        : existing.displayOrder,
+    eventGroup:
+      'eventGroup' in body
+        ? typeof body.eventGroup === 'string' && body.eventGroup.trim()
+          ? body.eventGroup.trim()
+          : undefined
+        : existing.eventGroup,
     updatedBy: req.authUser!.id,
     updatedAt: now,
   };

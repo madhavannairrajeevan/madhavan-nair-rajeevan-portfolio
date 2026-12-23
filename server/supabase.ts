@@ -191,6 +191,12 @@ function mapRelationalRowToContentItem(row: Record<string, any>): ContentItem {
   if (meta.writingType) item.writingType = meta.writingType;
   if (meta.articleType) item.articleType = meta.articleType;
   if (typeof meta.pressOutlet === 'string' && meta.pressOutlet) item.pressOutlet = meta.pressOutlet;
+  if (typeof meta.displayOrder === 'number' && Number.isFinite(meta.displayOrder)) {
+    item.displayOrder = meta.displayOrder;
+  }
+  if (typeof meta.eventGroup === 'string' && meta.eventGroup.trim()) {
+    item.eventGroup = meta.eventGroup.trim();
+  }
 
   return item;
 }
@@ -593,6 +599,11 @@ export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promi
           articleType: item.articleType ?? null,
           pressOutlet: item.pressOutlet ?? null,
           citation: item.publication?.citation ?? null,
+          displayOrder:
+            typeof item.displayOrder === 'number' && Number.isFinite(item.displayOrder)
+              ? item.displayOrder
+              : null,
+          eventGroup: item.eventGroup ?? null,
         },
         created_by: item.createdBy,
         updated_by: item.updatedBy,

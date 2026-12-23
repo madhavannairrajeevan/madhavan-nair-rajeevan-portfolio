@@ -135,7 +135,7 @@ export interface GalleryPhotoDetails {
   assetId?: string | null;
   altText: string;
   caption: string;
-  category: 'Institutional Leadership' | 'Scientific Conferences' | 'Ocean Science' | 'Academic & Campus';
+  category: string;
   capturedDate?: string;
   location?: string;
   photographerCredit?: string;
@@ -164,6 +164,8 @@ export interface ContentItem {
   award?: AwardDetails;
   resource?: ResourceDetails;
   gallery?: GalleryPhotoDetails;
+  displayOrder?: number;
+  eventGroup?: string;
   createdBy: string;
   updatedBy: string;
   publishedAt?: string | null;

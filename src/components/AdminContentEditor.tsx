@@ -155,9 +155,9 @@ export function AdminContentEditor({
   const [galleryAssetId, setGalleryAssetId] = useState(initialItem?.gallery?.assetId || '');
   const [galleryAltText, setGalleryAltText] = useState(initialItem?.gallery?.altText || '');
   const [galleryCaption, setGalleryCaption] = useState(initialItem?.gallery?.caption || '');
-  const [galleryCategory, setGalleryCategory] = useState<
-    'Institutional Leadership' | 'Scientific Conferences' | 'Ocean Science' | 'Academic & Campus'
-  >(initialItem?.gallery?.category || 'Institutional Leadership');
+  const [galleryCategory, setGalleryCategory] = useState<string>(
+    initialItem?.gallery?.category || 'Institutional Leadership'
+  );
   const [galleryCapturedDate, setGalleryCapturedDate] = useState(
     initialItem?.gallery?.capturedDate || String(new Date().getFullYear())
   );
@@ -165,6 +165,12 @@ export function AdminContentEditor({
   const [galleryCredit, setGalleryCredit] = useState(
     initialItem?.gallery?.photographerCredit || 'Office of the Vice Chancellor'
   );
+  const [displayOrder, setDisplayOrder] = useState(
+    typeof initialItem?.displayOrder === 'number' && Number.isFinite(initialItem.displayOrder)
+      ? String(initialItem.displayOrder)
+      : ''
+  );
+  const [eventGroup, setEventGroup] = useState(initialItem?.eventGroup || '');
 
   const [dupWarning, setDupWarning] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -220,6 +226,14 @@ export function AdminContentEditor({
           : undefined,
       pressOutlet: contentType === 'media' && mediaType === 'Press' ? pressOutlet.trim() || undefined : undefined,
       externalSourceUrl: externalSourceUrl.trim() || undefined,
+      displayOrder:
+        displayOrder.trim() !== '' && Number.isFinite(Number(displayOrder))
+          ? Number(displayOrder)
+          : (null as unknown as undefined),
+      eventGroup:
+        contentType === 'gallery'
+          ? eventGroup.trim() || (null as unknown as undefined)
+          : undefined,
     };
 
     if (contentType === 'publication') {
@@ -587,6 +601,10 @@ export function AdminContentEditor({
             setGalleryLocation={setGalleryLocation}
             galleryCredit={galleryCredit}
             setGalleryCredit={setGalleryCredit}
+            displayOrder={displayOrder}
+            setDisplayOrder={setDisplayOrder}
+            eventGroup={eventGroup}
+            setEventGroup={setEventGroup}
             imageAssets={imageAssets}
           />
         )}
