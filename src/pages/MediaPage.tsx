@@ -591,12 +591,6 @@ export function MediaListPage({
               <h2 className="font-serif text-2xl font-medium text-[#14212B]">
                 {activePhoto.title}
               </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#4A5B68]">
-                {activePhoto.gallery?.caption || activePhoto.summary}
-              </p>
-              {activePhoto.body && (
-                <p className="mt-3 text-sm leading-relaxed text-[#4A5B68]">{activePhoto.body}</p>
-              )}
               <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#E5E0D5] pt-4 text-xs text-[#4A5B68]">
                 {activePhoto.gallery?.location && (
                   <span>Location: {activePhoto.gallery.location}</span>
