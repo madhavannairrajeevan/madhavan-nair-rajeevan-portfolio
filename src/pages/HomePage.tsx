@@ -23,10 +23,13 @@ function formatInstitutionLocation(institution?: string, location?: string): str
 }
 
 export function HomePage({ initialData }: { initialData?: PublicOverviewResponse }) {
-  if (!initialData) {
+  if (!initialData || !initialData.profile?.fullName) {
     return (
       <div className="mx-auto max-w-4xl px-5 py-20 text-center sm:px-8">
-        <h1 className="font-serif text-3xl text-[#14212B]">Unable to load portfolio</h1>
+        <h1 className="font-serif text-3xl text-[#14212B]">Temporarily loading portfolio</h1>
+        <p className="mt-3 text-sm text-[#4A5B68]">
+          The server is refreshing data from the database. Please retry in a moment.
+        </p>
         <button
           type="button"
           onClick={() => window.location.reload()}

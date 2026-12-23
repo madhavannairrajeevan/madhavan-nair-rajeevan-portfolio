@@ -5,10 +5,20 @@ import type { ProfileSettings } from '../shared/types';
 import { EditorialImage } from '../components/EditorialImage';
 
 export function AboutPage({ initialProfile }: { initialProfile?: ProfileSettings }) {
-  if (!initialProfile) {
+  if (!initialProfile || !initialProfile.fullName) {
     return (
-      <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8">
-        <h1 className="font-serif text-3xl text-[#14212B]">Profile unavailable</h1>
+      <div className="mx-auto max-w-4xl px-5 py-20 text-center sm:px-8">
+        <h1 className="font-serif text-3xl text-[#14212B]">Temporarily loading profile</h1>
+        <p className="mt-3 text-sm text-[#4A5B68]">
+          The server is refreshing data from the database. Please retry in a moment.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-6 bg-[#0F5C5E] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648]"
+        >
+          Retry
+        </button>
       </div>
     );
   }
