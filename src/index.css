@@ -5,9 +5,9 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-ivory: #FBF9F4;
-  --color-ivory-muted: #F2EFE8;
-  --color-limestone: #E5E0D5;
+  --color-ivory: #F5F2EB;
+  --color-ivory-muted: #ECE7DC;
+  --color-limestone: #E0DACE;
   --color-slate-ink: #14212B;
   --color-slate-muted: #4A5B68;
   --color-earth-teal: #0F5C5E;
@@ -18,7 +18,7 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #FBF9F4;
+    background-color: #F5F2EB;
     color: #14212B;
     scroll-behavior: smooth;
     overflow-x: clip;
@@ -26,10 +26,26 @@
   }
 
   body {
+    background-color: #F5F2EB;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-overflow-scrolling: touch;
+  }
+
+  /* Local preview: slightly soften stark ivory & white surfaces across all pages */
+  .bg-\[\#FBF9F4\] {
+    background-color: #F5F2EB !important;
+  }
+  .bg-\[\#F2EFE8\],
+  .bg-\[\#F2EFE8\]\/60 {
+    background-color: #ECE7DC !important;
+  }
+  .bg-white {
+    background-color: #FAF8F3 !important;
+  }
+  .border-\[\#E5E0D5\] {
+    border-color: #E0DACE !important;
   }
 
   h1, h2, h3, .font-editorial {

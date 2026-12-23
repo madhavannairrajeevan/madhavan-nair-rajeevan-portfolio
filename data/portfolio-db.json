@@ -19740,21 +19740,22 @@
     "pageViews": {
       "/blog": 10,
       "/media": 17,
-      "/": 48,
-      "/about": 14,
+      "/": 57,
+      "/about": 15,
       "/publications": 12,
       "/articles": 7,
       "/awards": 7,
       "/resources": 2,
       "/blog/resilience-through-predictions": 1,
-      "/blog/artificial-intelligence-machine-learning-weather-climate-forecasting": 1
+      "/blog/artificial-intelligence-machine-learning-weather-climate-forecasting": 1,
+      "/contact": 1
     },
     "publicationViews": {},
     "searchTerms": {},
     "outboundClicks": {},
     "meetingCompletions": 0,
     "enquiryCompletions": 0,
-    "updatedAt": "2026-12-23T09:25:24.822Z"
+    "updatedAt": "2026-12-23T10:14:34.124Z"
   },
   "counters": {
     "meetingSeq": 0,
