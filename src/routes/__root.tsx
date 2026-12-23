@@ -105,6 +105,13 @@ export const Route = createRootRoute({
       ],
       scripts: [
         {
+          src: 'https://www.googletagmanager.com/gtm.js?id=GTM-KRZTQNL9',
+          async: true,
+        },
+        {
+          children: `window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());`,
+        },
+        {
           id: 'structured-data-person',
           type: 'application/ld+json',
           children: JSON.stringify(personJsonLd),
