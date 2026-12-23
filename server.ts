@@ -2837,6 +2837,32 @@ app.patch('/api/admin/settings/profile', requireAuth, requirePermission('setting
       asOfDate: typeof sm.asOfDate === 'string' ? sm.asOfDate.trim() : '',
     };
   }
+  if (incoming.academicActivity && typeof incoming.academicActivity === 'object') {
+    const aa = incoming.academicActivity as Record<string, unknown>;
+    p.academicActivity = {
+      summary: typeof aa.summary === 'string' ? aa.summary.trim() : '',
+      phdGuided: Math.max(0, Number(aa.phdGuided) || 0),
+      mtechGuided: Math.max(0, Number(aa.mtechGuided) || 0),
+      mscGuided: Math.max(0, Number(aa.mscGuided) || 0),
+      guideUniversities: Array.isArray(aa.guideUniversities)
+        ? (aa.guideUniversities as unknown[])
+            .filter((u): u is string => typeof u === 'string' && Boolean(u.trim()))
+            .map((u) => u.trim())
+        : [],
+      phdStudents: Array.isArray(aa.phdStudents)
+        ? (aa.phdStudents as unknown[])
+            .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === 'object'))
+            .map((s, idx) => ({
+              sNo: Number(s.sNo) || idx + 1,
+              name: typeof s.name === 'string' ? s.name.trim() : '',
+              year: typeof s.year === 'string' ? s.year.trim() : '',
+              thesisTitle: typeof s.thesisTitle === 'string' ? s.thesisTitle.trim() : '',
+              university: typeof s.university === 'string' ? s.university.trim() : '',
+            }))
+            .filter((s) => s.name && s.thesisTitle)
+        : [],
+    };
+  }
 
   db.siteSettings.updatedBy = req.authUser!.id;
   db.siteSettings.updatedAt = new Date().toISOString();
