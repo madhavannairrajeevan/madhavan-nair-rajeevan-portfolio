@@ -485,15 +485,7 @@ export function MediaListPage({
                           </span>
                         </button>
 
-                        {item.gallery?.capturedDate && (
-                          <div className="mt-3 text-xs text-[#4A5B68]">
-                            <span className="font-mono tabular-nums">
-                              {formatDisplayDate(item.gallery.capturedDate)}
-                            </span>
-                          </div>
-                        )}
-
-                        <h3 className={`${item.gallery?.capturedDate ? 'mt-1.5' : 'mt-3'} font-serif text-lg font-medium leading-snug text-[#14212B]`}>
+                        <h3 className="mt-3 font-serif text-lg font-medium leading-snug text-[#14212B]">
                           <button
                             type="button"
                             onClick={() => setLightboxIndex(flatIdx)}
@@ -594,11 +586,6 @@ export function MediaListPage({
               <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#E5E0D5] pt-4 text-xs text-[#4A5B68]">
                 {activePhoto.gallery?.location && (
                   <span>Location: {activePhoto.gallery.location}</span>
-                )}
-                {activePhoto.gallery?.capturedDate && (
-                  <span className="font-mono tabular-nums">
-                    Date: {formatDisplayDate(activePhoto.gallery.capturedDate)}
-                  </span>
                 )}
                 {activePhoto.gallery?.photographerCredit && (
                   <span>Credit: {activePhoto.gallery.photographerCredit}</span>
