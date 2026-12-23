@@ -545,8 +545,15 @@ app.get('/api/public/overview', (_req, res) => {
     .sort((a, b) => (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt))
     .slice(0, 3);
 
+  const safeProfile = sanitizePublicProfile(db.siteSettings.profile);
+  if (!safeProfile.fullName) {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.status(503).json({ error: 'Portfolio profile is temporarily unavailable. Please retry.' });
+    return;
+  }
+
   res.json({
-    profile: sanitizePublicProfile(db.siteSettings.profile),
+    profile: safeProfile,
     officeTimezone: db.siteSettings.routing.officeTimezone || 'Asia/Kolkata',
     featuredResearch: published.filter((i) => i.contentType === 'research').slice(0, 4),
     featuredPublications,
@@ -563,8 +570,14 @@ app.get('/api/public/overview', (_req, res) => {
 
 app.get('/api/public/profile', (_req, res) => {
   const db = getDb();
+  const safeProfile = sanitizePublicProfile(db.siteSettings.profile);
+  if (!safeProfile.fullName) {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.status(503).json({ error: 'Portfolio profile is temporarily unavailable. Please retry.' });
+    return;
+  }
   res.json({
-    profile: sanitizePublicProfile(db.siteSettings.profile),
+    profile: safeProfile,
     officeTimezone: db.siteSettings.routing.officeTimezone || 'Asia/Kolkata',
   });
 });
