@@ -8,6 +8,7 @@ import {
   useRouter,
   useRouterState,
 } from '@tanstack/react-router';
+import { Analytics } from '@vercel/analytics/react';
 import { PublicLayout } from '../components/PublicLayout';
 import appCss from '../index.css?url';
 import { api } from '../lib/api';
@@ -132,6 +133,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       </head>
       <body className="bg-[#FBF9F4] text-[#14212B] antialiased selection:bg-[#0F5C5E]/15 selection:text-[#14212B]">
         {children}
+        <Analytics />
         <Scripts />
       </body>
     </html>
