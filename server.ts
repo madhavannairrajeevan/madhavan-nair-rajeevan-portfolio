@@ -552,6 +552,15 @@ app.get('/api/public/overview', (_req, res) => {
     return;
   }
 
+  const pinnedMediaOrder = ['med-yt-02', 'med-yt-03', 'med-yt-01'];
+  const pinnedMedia = pinnedMediaOrder
+    .map((id) => sortedMedia.find((m) => m.id === id))
+    .filter((m): m is NonNullable<typeof m> => Boolean(m));
+  const fallbackFeaturedMedia = (sortedMedia.filter((m) => m.featured).length > 0
+    ? sortedMedia.filter((m) => m.featured)
+    : sortedMedia
+  ).slice(0, 3);
+
   res.json({
     profile: safeProfile,
     officeTimezone: db.siteSettings.routing.officeTimezone || 'Asia/Kolkata',
@@ -559,10 +568,7 @@ app.get('/api/public/overview', (_req, res) => {
     featuredPublications,
     featuredArticles,
     featuredBlogPosts: published.filter((i) => i.contentType === 'blog' && i.featured).slice(0, 3),
-    featuredMedia: (sortedMedia.filter((m) => m.featured).length > 0
-      ? sortedMedia.filter((m) => m.featured)
-      : sortedMedia
-    ).slice(0, 3),
+    featuredMedia: pinnedMedia.length === 3 ? pinnedMedia : fallbackFeaturedMedia,
     featuredTalks: published.filter((i) => i.contentType === 'talk_event').slice(0, 3),
     featuredAwards,
   });
