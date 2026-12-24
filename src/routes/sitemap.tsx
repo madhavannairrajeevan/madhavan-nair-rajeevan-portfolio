@@ -6,14 +6,18 @@ import { SitemapPage } from '../pages/LegalPages';
 
 export const Route = createFileRoute('/sitemap')({
   loader: async () => {
-    const [resR, resP] = await Promise.all([
-      api.getPublicContent({ type: 'research' }),
-      api.getPublicContent({ type: 'publication', limit: 500 }),
-    ]);
-    return {
-      research: filterPublicItems(resR.items),
-      publications: filterPublicItems(resP.items),
-    };
+    try {
+      const [resR, resP] = await Promise.all([
+        api.getPublicContent({ type: 'research' }),
+        api.getPublicContent({ type: 'publication', limit: 500 }),
+      ]);
+      return {
+        research: filterPublicItems(resR.items),
+        publications: filterPublicItems(resP.items),
+      };
+    } catch {
+      return { research: [], publications: [] };
+    }
   },
   head: () =>
     buildRouteHead({

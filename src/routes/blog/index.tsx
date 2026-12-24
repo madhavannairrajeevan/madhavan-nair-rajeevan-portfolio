@@ -6,8 +6,12 @@ import { BlogListPage } from '../../pages/BlogPage';
 
 export const Route = createFileRoute('/blog/')({
   loader: async () => {
-    const res = await api.getPublicContent({ type: 'blog', limit: 100 });
-    return filterPublicItems(res.items);
+    try {
+      const res = await api.getPublicContent({ type: 'blog', limit: 100 });
+      return filterPublicItems(res.items);
+    } catch {
+      return [];
+    }
   },
   head: () =>
     buildRouteHead({

@@ -37,6 +37,7 @@ import {
   requireAuth,
   requirePermission,
   resolveSessionUser,
+  resolveSessionUserFromProfiles,
   revokeSession,
   setSessionCookie,
   timingSafeStringEqual,
@@ -56,6 +57,7 @@ import {
 import {
   getDb,
   hydrateStoreFromSupabase,
+  isStoreHydrated,
   recordAuditLog,
   saveDb,
   saveDbAsync,
@@ -75,6 +77,9 @@ import {
   isSupabaseConfigured,
   listAuditLogsFromSupabase,
   listSupabaseMfaFactors,
+  loadAuthSnapshotFromSupabase,
+  loadProfileSnapshotFromSupabase,
+  loadVersionSnapshotFromSupabase,
   logAuditToSupabase,
   provisionSupabaseAuthUser,
   queryPublishedContentFromSupabase,
@@ -187,9 +192,16 @@ app.use((req, res, next) => {
   next();
 });
 
-// Hydrate from Supabase PostgreSQL once on cold start when credentials are configured
+// Hydrate from Supabase PostgreSQL once on cold start when credentials are configured.
+// Lightweight read-only endpoints use targeted snapshot queries instead of the full 7-table join.
+const SKIP_FULL_HYDRATION_PATHS = new Set([
+  '/api/health',
+  '/api/auth/status',
+  '/api/public/profile',
+  '/api/public/version',
+]);
 app.use(async (req, _res, next) => {
-  if (req.path === '/api/health' || req.path.startsWith('/api/webhooks/')) {
+  if (SKIP_FULL_HYDRATION_PATHS.has(req.path) || req.path.startsWith('/api/webhooks/')) {
     next();
     return;
   }
@@ -433,8 +445,18 @@ app.use('/api/public', (_req, res, next) => {
   next();
 });
 
-app.get('/api/public/version', (_req, res) => {
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=5, must-revalidate');
+app.get('/api/public/version', async (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, must-revalidate');
+  if (isSupabaseConfigured() && !isStoreHydrated()) {
+    const version = await loadVersionSnapshotFromSupabase();
+    if (version) {
+      res.json({ version });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.status(503).json({ error: 'Version temporarily unavailable.' });
+    return;
+  }
   const db = getDb();
   let latestContent = '';
   let publishedCount = 0;
@@ -574,7 +596,20 @@ app.get('/api/public/overview', (_req, res) => {
   });
 });
 
-app.get('/api/public/profile', (_req, res) => {
+app.get('/api/public/profile', async (_req, res) => {
+  if (isSupabaseConfigured() && !isStoreHydrated()) {
+    const snap = await loadProfileSnapshotFromSupabase();
+    if (snap && snap.profile.fullName) {
+      res.json({
+        profile: snap.profile,
+        officeTimezone: snap.officeTimezone,
+      });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.status(503).json({ error: 'Portfolio profile is temporarily unavailable. Please retry.' });
+    return;
+  }
   const db = getDb();
   const safeProfile = sanitizePublicProfile(db.siteSettings.profile);
   if (!safeProfile.fullName) {
@@ -1046,10 +1081,32 @@ function getConfiguredCanonicalOrigin(): string | null {
 }
 
 app.get('/api/auth/status', async (req, res) => {
-  const db = getDb();
   const { token } = extractSessionToken(req);
-  const user = token ? await resolveSessionUser(token) : null;
   const envConfigured = isEnvPasscodeConfigured();
+
+  if (isSupabaseConfigured() && !isStoreHydrated()) {
+    const snap = await loadAuthSnapshotFromSupabase();
+    if (!snap) {
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
+      res.status(503).json({
+        error: 'Office authentication service is temporarily slow. Please retry.',
+      });
+      return;
+    }
+    const user = token ? await resolveSessionUserFromProfiles(token, snap.profiles) : null;
+    const needsBootstrap = !envConfigured && !snap.adminBootstrapped;
+    res.json({
+      authenticated: Boolean(user),
+      user,
+      needsBootstrap,
+      envPasscodeActive: envConfigured,
+      canonicalOrigin: getConfiguredCanonicalOrigin(),
+    });
+    return;
+  }
+
+  const db = getDb();
+  const user = token ? await resolveSessionUser(token) : null;
   const needsBootstrap = !envConfigured && !db.adminBootstrapped;
 
   res.json({

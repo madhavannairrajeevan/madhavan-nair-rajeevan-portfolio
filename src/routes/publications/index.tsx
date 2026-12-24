@@ -73,10 +73,23 @@ export const Route = createFileRoute('/publications/')({
     page: search.page ?? 1,
   }),
   loader: async ({ deps }): Promise<ResearchPublicationsData> => {
-    const [researchRes, pubRes] = await Promise.all([
-      api.getPublicContent({ type: 'research', limit: 50 }),
-      api.getPublicContent({ type: 'publication', limit: 500 }),
-    ]);
+    let researchRes: Awaited<ReturnType<typeof api.getPublicContent>>;
+    let pubRes: Awaited<ReturnType<typeof api.getPublicContent>>;
+    try {
+      [researchRes, pubRes] = await Promise.all([
+        api.getPublicContent({ type: 'research', limit: 50 }),
+        api.getPublicContent({ type: 'publication', limit: 500 }),
+      ]);
+    } catch {
+      return {
+        items: [],
+        total: 0,
+        researchItems: [],
+        researchAreas: [],
+        tabCounts: { all: 0, papers: 0, books: 0 },
+        years: [],
+      };
+    }
 
     const visibleResearch = filterPublicItems(researchRes.items);
     const allWritings = filterPublicItems(pubRes.items).sort((a, b) => {

@@ -5,7 +5,13 @@ import { filterPublicOverview } from '../lib/visibility';
 import { HomePage } from '../pages/HomePage';
 
 export const Route = createFileRoute('/')({
-  loader: async () => filterPublicOverview(await api.getPublicOverview()),
+  loader: async () => {
+    try {
+      return filterPublicOverview(await api.getPublicOverview());
+    } catch {
+      return undefined;
+    }
+  },
   head: () =>
     buildRouteHead({
       title: 'Dr. Madhavan Nair Rajeevan — Academic & Professional Portfolio',

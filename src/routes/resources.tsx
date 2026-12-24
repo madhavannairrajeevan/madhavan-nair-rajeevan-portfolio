@@ -6,8 +6,12 @@ import { ResourcesPage } from '../pages/ArchiveModulesPage';
 
 export const Route = createFileRoute('/resources')({
   loader: async () => {
-    const res = await api.getPublicContent({ type: 'resource', limit: 200 });
-    return filterPublicItems(res.items);
+    try {
+      const res = await api.getPublicContent({ type: 'resource', limit: 200 });
+      return filterPublicItems(res.items);
+    } catch {
+      return [];
+    }
   },
   head: () =>
     buildRouteHead({

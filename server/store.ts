@@ -118,8 +118,13 @@ let cachedDb: PortfolioDatabase | null = null;
 let supabaseInitialized = false;
 let lastHydratedAt = 0;
 let inFlightHydration: Promise<void> | null = null;
-const SUPABASE_REFRESH_TTL_MS = 30000;
-const SUPABASE_HYDRATION_TIMEOUT_MS = 8000;
+const SUPABASE_REFRESH_TTL_MS = 120000;
+const SUPABASE_HYDRATION_TIMEOUT_MS = 15000;
+const SUPABASE_RETRY_COOLDOWN_MS = 15000;
+
+export function isStoreHydrated(): boolean {
+  return !isSupabaseConfigured() || (supabaseInitialized && Boolean(cachedDb));
+}
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -183,7 +188,17 @@ export async function hydrateStoreFromSupabase(force = false): Promise<void> {
       // due to a transient error or empty response. Keep serving stale cache if present.
       if (!supabaseInitialized) {
         console.warn('[store] Supabase hydration returned no data; refusing to overwrite with empty defaults.');
+      } else {
+        // Apply brief cooldown so concurrent requests do not stampede Supabase
+        lastHydratedAt = Date.now() - SUPABASE_REFRESH_TTL_MS + SUPABASE_RETRY_COOLDOWN_MS;
       }
+    } catch (err) {
+      if (supabaseInitialized && cachedDb) {
+        console.warn('[store] Refresh failed; continuing with warm cache briefly:', (err as Error).message);
+        lastHydratedAt = Date.now() - SUPABASE_REFRESH_TTL_MS + SUPABASE_RETRY_COOLDOWN_MS;
+        return;
+      }
+      throw err;
     } finally {
       inFlightHydration = null;
     }

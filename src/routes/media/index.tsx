@@ -18,16 +18,20 @@ export const Route = createFileRoute('/media/')({
     if (sp.get('tab') === 'press') {
       throw redirect({ to: '/articles', statusCode: 301 });
     }
-    const [mediaRes, talksRes, galleryRes] = await Promise.all([
-      api.getPublicContent({ type: 'media', limit: 200 }),
-      api.getPublicContent({ type: 'talk_event', limit: 100 }),
-      api.getPublicContent({ type: 'gallery', limit: 200 }),
-    ]);
-    return {
-      media: filterPublicItems(mediaRes.items),
-      talks: filterPublicItems(talksRes.items),
-      gallery: filterPublicItems(galleryRes.items),
-    };
+    try {
+      const [mediaRes, talksRes, galleryRes] = await Promise.all([
+        api.getPublicContent({ type: 'media', limit: 200 }),
+        api.getPublicContent({ type: 'talk_event', limit: 100 }),
+        api.getPublicContent({ type: 'gallery', limit: 200 }),
+      ]);
+      return {
+        media: filterPublicItems(mediaRes.items),
+        talks: filterPublicItems(talksRes.items),
+        gallery: filterPublicItems(galleryRes.items),
+      };
+    } catch {
+      return { media: [], talks: [], gallery: [] };
+    }
   },
   head: () =>
     buildRouteHead({

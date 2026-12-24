@@ -6,8 +6,12 @@ import { AboutPage } from '../pages/AboutPage';
 
 export const Route = createFileRoute('/about')({
   loader: async () => {
-    const res = await api.getPublicProfile();
-    return filterPublicProfile(res.profile);
+    try {
+      const res = await api.getPublicProfile();
+      return filterPublicProfile(res.profile);
+    } catch {
+      return undefined;
+    }
   },
   head: () =>
     buildRouteHead({

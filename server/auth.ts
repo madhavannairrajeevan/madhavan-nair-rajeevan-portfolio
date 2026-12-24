@@ -187,6 +187,32 @@ export async function resolveSessionUser(token: string): Promise<UserProfile | n
   return ctx.user;
 }
 
+export async function resolveSessionUserFromProfiles(
+  token: string,
+  profiles: UserProfile[]
+): Promise<UserProfile | null> {
+  if (!token) return null;
+  const parsed = verifySignedToken(token);
+  if (parsed) {
+    if (isSupabaseConfigured() && (await isSessionRevokedInSupabase(parsed.sid))) {
+      return null;
+    }
+    return profiles.find((p) => p.id === parsed.uid && p.status === 'active') ?? null;
+  }
+  if (isSupabaseConfigured() && token.split('.').length === 3) {
+    const supaUser = await verifySupabaseAuthUser(token);
+    if (!supaUser) return null;
+    return (
+      profiles.find(
+        (p) =>
+          p.status === 'active' &&
+          (p.id === supaUser.id || p.email.toLowerCase() === supaUser.email.toLowerCase())
+      ) ?? null
+    );
+  }
+  return null;
+}
+
 export function parseCookies(cookieHeader: string | undefined): Record<string, string> {
   if (!cookieHeader) return {};
   const result: Record<string, string> = {};

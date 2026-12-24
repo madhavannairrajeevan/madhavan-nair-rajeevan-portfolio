@@ -83,6 +83,8 @@ export function AdminPortalPage({
 }) {
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
+  const [authCheckError, setAuthCheckError] = useState<string | null>(null);
+  const [authRetrySeq, setAuthRetrySeq] = useState(0);
 
   const [tab, setTab] = useState<AdminTab>(readInitialAdminTab);
 
@@ -168,9 +170,17 @@ export function AdminPortalPage({
   });
 
   useEffect(() => {
+    if (token === 'cookie-session' && user && !recoveryActive) {
+      setLoadingAuth(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingAuth(true);
+    setAuthCheckError(null);
     api
       .getAuthStatus(token)
       .then((res) => {
+        if (cancelled) return;
         if (
           typeof window !== 'undefined' &&
           res.canonicalOrigin &&
@@ -188,8 +198,21 @@ export function AdminPortalPage({
           onLogin('cookie-session', res.user);
         }
       })
-      .finally(() => setLoadingAuth(false));
-  }, [token, recoveryActive]);
+      .catch((err) => {
+        if (cancelled) return;
+        setAuthCheckError(
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to reach the Office authentication service. Please retry.'
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingAuth(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, recoveryActive, authRetrySeq]);
 
   const refreshAuditLogs = async (activeToken: string, activeUser: UserProfile) => {
     if (!canPerformRoleAction(activeUser.role, 'audit:view')) return;
@@ -312,7 +335,7 @@ export function AdminPortalPage({
       }
     };
 
-    const interval = window.setInterval(() => void silentSync(), 15000);
+    const interval = window.setInterval(() => void silentSync(), 45000);
     const onVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
         void silentSync();
@@ -704,6 +727,26 @@ export function AdminPortalPage({
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FBF9F4]">
         <p className="text-sm text-[#4A5B68]">Checking office session...</p>
+      </div>
+    );
+  }
+
+  if (authCheckError && !token) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#FBF9F4] px-5">
+        <div className="w-full max-w-md border border-[#E5E0D5] bg-white p-8 text-center">
+          <h1 className="font-serif text-2xl font-medium text-[#14212B]">
+            Office Portal Temporarily Unavailable
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-[#4A5B68]">{authCheckError}</p>
+          <button
+            type="button"
+            onClick={() => setAuthRetrySeq((n) => n + 1)}
+            className="mt-6 bg-[#0F5C5E] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648]"
+          >
+            Retry Session Check
+          </button>
+        </div>
       </div>
     );
   }

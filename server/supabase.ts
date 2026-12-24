@@ -495,6 +495,120 @@ export async function loadPortfolioStateFromSupabase(): Promise<PortfolioDatabas
   }
 }
 
+// ============================================================================
+// LIGHTWEIGHT SNAPSHOT QUERIES (Fast cold-start paths without 7-table join)
+// ============================================================================
+export async function loadProfileSnapshotFromSupabase(): Promise<{
+  profile: ProfileSettings;
+  officeTimezone: string;
+} | null> {
+  const client = getSupabaseAdminClient();
+  if (!client) return null;
+  try {
+    const { data, error } = await client
+      .from('site_settings')
+      .select('key, value')
+      .in('key', ['profile', 'routing']);
+    if (error || !data) return null;
+
+    let profile: ProfileSettings | null = null;
+    let officeTimezone = 'Asia/Kolkata';
+    for (const row of data) {
+      if (row.key === 'profile' && row.value) {
+        profile = { ...(row.value as ProfileSettings) };
+      } else if (row.key === 'routing' && row.value && typeof (row.value as any).officeTimezone === 'string') {
+        officeTimezone = (row.value as any).officeTimezone || 'Asia/Kolkata';
+      }
+    }
+    if (!profile || !profile.fullName?.trim()) return null;
+
+    if (profile.portraitAssetId && (!profile.portraitUrl || profile.portraitUrl.startsWith('/api/assets/'))) {
+      const { data: assetRow } = await client
+        .from('assets')
+        .select('storage_path')
+        .eq('id', profile.portraitAssetId)
+        .maybeSingle();
+      if (assetRow?.storage_path) {
+        const { data: pub } = client.storage
+          .from(SUPABASE_PUBLIC_BUCKET)
+          .getPublicUrl(assetRow.storage_path);
+        if (pub?.publicUrl) {
+          profile.portraitUrl = pub.publicUrl;
+        }
+      }
+    }
+
+    return { profile, officeTimezone };
+  } catch (err) {
+    console.error('[supabase] Profile snapshot query failed:', err);
+    return null;
+  }
+}
+
+export async function loadAuthSnapshotFromSupabase(): Promise<{
+  adminBootstrapped: boolean;
+  profiles: UserProfile[];
+} | null> {
+  const client = getSupabaseAdminClient();
+  if (!client) return null;
+  try {
+    const [authMetaRes, profilesRes] = await Promise.all([
+      client.from('site_settings').select('value').eq('key', 'auth_meta').maybeSingle(),
+      client.from('profiles').select('*').order('created_at', { ascending: true }),
+    ]);
+    if (profilesRes.error) return null;
+
+    const profiles: UserProfile[] = (profilesRes.data ?? []).map((p: any) => ({
+      id: p.id,
+      email: p.email,
+      displayName: p.display_name,
+      role: normalizeUserRole(p.role),
+      status: p.status,
+      createdAt: p.created_at,
+      updatedAt: p.updated_at,
+    }));
+    const authMeta = (authMetaRes.data?.value ?? {}) as { adminBootstrapped?: boolean };
+    const hasSupabaseSuperAdmin = profiles.some(
+      (p) => p.role === 'super_admin' && p.status === 'active'
+    );
+    return {
+      adminBootstrapped: Boolean(authMeta.adminBootstrapped) || hasSupabaseSuperAdmin,
+      profiles,
+    };
+  } catch (err) {
+    console.error('[supabase] Auth snapshot query failed:', err);
+    return null;
+  }
+}
+
+export async function loadVersionSnapshotFromSupabase(): Promise<string | null> {
+  const client = getSupabaseAdminClient();
+  if (!client) return null;
+  try {
+    const [profileRes, countRes, latestRes] = await Promise.all([
+      client.from('site_settings').select('updated_at').eq('key', 'profile').maybeSingle(),
+      client
+        .from('content_items')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'published'),
+      client
+        .from('content_items')
+        .select('updated_at')
+        .eq('status', 'published')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    if (profileRes.error && countRes.error) return null;
+    const siteUpdated = profileRes.data?.updated_at || '';
+    const publishedCount = countRes.count ?? 0;
+    const latestContent = latestRes.data?.updated_at || '';
+    return `${siteUpdated}|${publishedCount}|${latestContent}`;
+  } catch {
+    return null;
+  }
+}
+
 export async function syncPortfolioStateToSupabase(db: PortfolioDatabase): Promise<{
   ok: boolean;
   error?: string;

@@ -6,8 +6,12 @@ import { AwardsPage } from '../pages/ArchiveModulesPage';
 
 export const Route = createFileRoute('/awards')({
   loader: async () => {
-    const res = await api.getPublicContent({ type: 'award' });
-    return filterPublicItems(res.items);
+    try {
+      const res = await api.getPublicContent({ type: 'award' });
+      return filterPublicItems(res.items);
+    } catch {
+      return [];
+    }
   },
   head: () =>
     buildRouteHead({

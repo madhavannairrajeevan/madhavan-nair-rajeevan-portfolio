@@ -17,7 +17,10 @@ import { PERSON_JSON_LD } from '../lib/seo';
 import { filterPublicProfile } from '../lib/visibility';
 
 export const Route = createRootRoute({
-  loader: async () => {
+  loader: async ({ location }) => {
+    if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) {
+      return { profile: undefined };
+    }
     try {
       const res = await api.getPublicProfile();
       return { profile: filterPublicProfile(res.profile) };
@@ -124,6 +127,7 @@ export const Route = createRootRoute({
   shellComponent: RootDocument,
   component: RootComponent,
   notFoundComponent: RootNotFoundComponent,
+  errorComponent: RootErrorComponent,
 });
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
@@ -241,6 +245,45 @@ function RootNotFoundComponent() {
         >
           Browse Publications
         </Link>
+      </div>
+    </section>
+  );
+}
+
+function RootErrorComponent({ error, reset }: { error: unknown; reset?: () => void }) {
+  const message =
+    error instanceof Error && error.message
+      ? error.message
+      : 'A temporary connection issue interrupted loading this page.';
+  return (
+    <section className="mx-auto max-w-4xl px-5 py-20 text-center sm:px-8">
+      <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#0F5C5E]">
+        Temporary Issue
+      </p>
+      <h1 className="mt-3 font-serif text-3xl font-medium text-[#14212B]">
+        Unable to load this page right now
+      </h1>
+      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#4A5B68]">{message}</p>
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            if (reset) reset();
+            else if (typeof window !== 'undefined') window.location.reload();
+          }}
+          className="bg-[#0F5C5E] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#0B4648]"
+        >
+          Retry
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== 'undefined') window.location.reload();
+          }}
+          className="border border-[#E5E0D5] bg-white px-5 py-2.5 text-sm font-medium text-[#14212B] hover:border-[#0F5C5E]"
+        >
+          Reload Page
+        </button>
       </div>
     </section>
   );
